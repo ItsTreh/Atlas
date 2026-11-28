@@ -2104,8 +2104,9 @@ void main() {
              clamp(shade, mix(0.45, 0.8, vivid), 1.0);
   c = mix(c, ink, min(1.0, etched * (1.0 + 0.35 * vivid)));
 
-  // Chosen muscles keep a fine border just inside their seams, as a map
+  // Selected muscles keep a fine border just inside their seams, as a map
   // draws a territory's edge; hover alone has none, so the two never read alike.
+  // A program lit on the body has none either: its traces alone show it.
   float border = (1.0 - smoothstep(0.4 * uLineWidth, 0.4 * uLineWidth + 0.8,
                                    abs(px - 3.0 * uLineWidth))) *
                  (1.0 - smoothstep(0.3, 0.6, vSeam)) * facing * (1.0 - vFocus) * uBorder;
@@ -2113,7 +2114,7 @@ void main() {
   // compete with the shared curves in overview; retain them in detail mode.
   border *= vFlowGuide < 0.0 ? mix(0.2, 1.0, uDetailed) : 1.0;
   c = mix(c, ink,
-          border * max(selected * 0.32 * min(uMarkWeight, 1.5), lit * mix(0.3, 0.6, drawn)));
+          border * selected * 0.32 * min(uMarkWeight, 1.5));
 
   // Keyboard focus keeps a strong edge independent of point density.
   float ring = (1.0 - smoothstep(2.4 * uLineWidth - 0.6, 2.4 * uLineWidth + 0.6, px)) *
