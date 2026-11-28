@@ -597,13 +597,15 @@ class AnatomySculpture {
   }
 
   /**
-   * The surface moves only during exploration, or while the page highlights
-   * muscles (a session pointed at, drawn as a hover); resting selections
-   * stay still.
+   * The surface moves only during exploration, or while the page shows
+   * muscles (a session or a family drawn as a hover, a program lit on the
+   * body); resting selections stay still. A lit program leaves the body to
+   * the pointer, so it can be explored as anywhere else; a tinted family
+   * holds it (its row, not the body, is pointed at).
    */
   flowing(visible = !document.hidden) {
-    const exploring = this.interactive && this.hovered && this.pointer && !this.focused && !this.previewing;
-    const showing = (this.highlighting && (!this.marked || this.marked.pointed)) || (this.interactive && this.previewFamily);
+    const exploring = this.interactive && this.hovered && this.pointer && !this.focused && !this.previewFamily;
+    const showing = (this.highlighting && (!this.marked || this.marked.pointed)) || (this.interactive && this.previewing);
     return !!(this.ready && (exploring || showing) && this.calm() && visible &&
       !(this.reducedMotion && this.reducedMotion.matches));
   }
@@ -1159,7 +1161,7 @@ class AnatomySculpture {
     // Only use the space between the sculpture and rails; small screens keep
     // the existing caption instead of putting a floating panel over the body.
     const width = Math.min(174, cw * 0.5 - SCULPTURE_LABEL_CLEAR - halfWidth - 24);
-    const show = muscle && this.interactive && this.calm() && !this.previewing &&
+    const show = muscle && this.interactive && this.calm() && !this.previewFamily &&
       !this.mobile && (compact || width >= 124) && (this.pointer || this.focused);
     root.classList.toggle("visible", !!show);
     if (!show) { this.labelSide = null; delete root.dataset.muscle; return; }
@@ -1300,7 +1302,8 @@ class AnatomySculpture {
    * under the pointer or keyboard focus, both are 1 for the muscles the
    * page highlights (a session pointed at reads as a selected group hovered
    * on Targets), lit is 1 for a muscle a program pointed at would work. While a program is pointed at, selected
-   * muscles outside it are set aside. Off Targets only the highlight shows.
+   * muscles outside it are set aside, and the muscle under the pointer still
+   * draws as pointed at. Off Targets only the highlight shows.
    */
   targets() {
     const n = this.model.regions.length;
@@ -1313,7 +1316,8 @@ class AnatomySculpture {
         if (this.previewing) {
           const shown = this.previewing.has(id) ? 1 : 0;
           selected *= shown;
-          if (this.previewFamily) pointed = shown; else lit = shown;
+          if (this.previewFamily) pointed = shown;
+          else { lit = shown; pointed = id === this.hovered ? 1 : 0; }
         } else pointed = id === this.hovered ? 1 : 0;
       }
       // A session reads as a selected group hovered on Targets: still traces
@@ -1365,7 +1369,7 @@ class AnatomySculpture {
     const onBody = this.interactive && this.calm() &&
       (this.focused || (this.pointer && this.regionAt(...this.pointer) >= 0));
     this.mapPresence = follow(this.mapPresence, onBody ? 1 : 0, 130, 0.005);
-    const responding = onBody && this.pointer && !this.focused && !this.previewing && !instant;
+    const responding = onBody && this.pointer && !this.focused && !this.previewFamily && !instant;
     this.mapInfluence = follow(this.mapInfluence || 0, responding ? 1 : 0, 110, 0.005);
     // The traces lean toward the pointer only while it responds; otherwise
     // the point just follows it, without frames of its own.
@@ -2081,8 +2085,9 @@ void main() {
   float inset = smoothstep(0.08, 0.85, vSeam);
   float facing = smoothstep(0.08, 0.5, n.z);
   float visible = (1.0 - smoothstep(0.2, 0.5, footprint)) * inset * facing;
-  // Lit muscles (a program or session pointed at) draw their lines in along
-  // their length once, a slightly darker head leading, then rest fully drawn.
+  // Lit muscles (a program shown on the body) draw their lines in along
+  // their length once, a slightly darker head leading; once drawn, the same
+  // tapered accents run along them as along a hover, over a steady line.
   float reveal = data(region, ROW_REVEAL).x;   // this region's own draw-in
   float front = mix(-1.5, 2.5, reveal);
   float drawn = 1.0 - smoothstep(front - 0.3, front, along);
@@ -2090,7 +2095,7 @@ void main() {
   float head = exp(-ahead * ahead) * (1.0 - reveal);
   float etched = trace * visible * min(0.8,
     selected * mix(0.07, 0.26, dark) * uMarkWeight +
-    lit * (drawn * mix(0.24, 0.5, dark) + head * 0.3) +
+    lit * (drawn * mix(0.24, 0.5, dark) * mix(1.0, 0.55 + 0.45 * current, reveal) + head * 0.3) +
     pointed * drift * 0.48);
   // A family's hue keeps its chroma: on a light sculpture it darkens less in
   // shadow and draws a little stronger, so it reads as colour, not as grey.
@@ -2099,8 +2104,9 @@ void main() {
              clamp(shade, mix(0.45, 0.8, vivid), 1.0);
   c = mix(c, ink, min(1.0, etched * (1.0 + 0.35 * vivid)));
 
-  // Chosen muscles keep a fine border just inside their seams, as a map
+  // Selected muscles keep a fine border just inside their seams, as a map
   // draws a territory's edge; hover alone has none, so the two never read alike.
+  // A program lit on the body has none either: its traces alone show it.
   float border = (1.0 - smoothstep(0.4 * uLineWidth, 0.4 * uLineWidth + 0.8,
                                    abs(px - 3.0 * uLineWidth))) *
                  (1.0 - smoothstep(0.3, 0.6, vSeam)) * facing * (1.0 - vFocus) * uBorder;
@@ -2108,7 +2114,7 @@ void main() {
   // compete with the shared curves in overview; retain them in detail mode.
   border *= vFlowGuide < 0.0 ? mix(0.2, 1.0, uDetailed) : 1.0;
   c = mix(c, ink,
-          border * max(selected * 0.32 * min(uMarkWeight, 1.5), lit * mix(0.3, 0.6, drawn)));
+          border * selected * 0.32 * min(uMarkWeight, 1.5));
 
   // Keyboard focus keeps a strong edge independent of point density.
   float ring = (1.0 - smoothstep(2.4 * uLineWidth - 0.6, 2.4 * uLineWidth + 0.6, px)) *
