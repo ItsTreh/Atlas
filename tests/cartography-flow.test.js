@@ -195,7 +195,7 @@ test("continuous flow runs only during visible pointer exploration", () => {
   expect(flowing({}, false)).toBe(false);
   for (const changes of [
     { ready: false }, { interactive: false }, { hovered: null }, { pointer: null },
-    { focused: { id: "chest" } }, { previewing: new Set(["chest"]) },
+    { focused: { id: "chest" } },
     { reducedMotion: { matches: true } }, { calm: () => false }
   ]) expect(flowing(changes)).toBe(false);
 });
@@ -222,15 +222,25 @@ test("pointer deformation responds on selected surfaces and settles after leavin
   expect(r.mapInfluence).toBe(0);
 });
 
-test("a program pointed at lights its muscles and sets aside the rest of the selection", () => {
+test("a program pointed at lights its muscles, sets aside the rest of the selection, and leaves hover to the pointer", () => {
   const r = { model: { regions: ["a", "b", "c"] }, muscleOf: ["chest", "back", "quads"],
     interactive: true, hovered: "quads", highlighting: null,
     selection: { has: id => id === "chest" || id === "back" },
     previewing: new Set(["chest", "quads"]) };
   const t = [...AnatomySculpture.prototype.targets.call(r)];
-  expect(t).toEqual([1, 0, 1, 0, 0, 0, 0, 0, 1]);           // [selected, pointed, lit] per region
+  expect(t).toEqual([1, 0, 1, 0, 0, 0, 0, 1, 1]);           // [selected, pointed, lit] per region
   r.previewing = null;
   expect([...AnatomySculpture.prototype.targets.call(r)]).toEqual([1, 0, 0, 1, 0, 0, 0, 1, 0]);
+});
+
+test("a program lit on the body flows, and the body under it can still be explored", () => {
+  const flow = changes => AnatomySculpture.prototype.flowing.call({ ready: true, interactive: true,
+    hovered: null, pointer: null, focused: null, highlighting: null, previewFamily: null,
+    previewing: new Set(["chest"]), reducedMotion: { matches: false }, calm: () => true, ...changes }, true);
+  expect(flow()).toBe(true);
+  expect(flow({ previewing: null, hovered: "quads", pointer: [10, 10] })).toBe(true);
+  expect(flow({ reducedMotion: { matches: true } })).toBe(false);
+  expect(flow({ previewing: null })).toBe(false);
 });
 
 test("a session pointed at off Targets draws as a selected group hovered on Targets, flowing", () => {
