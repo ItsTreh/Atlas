@@ -85,6 +85,15 @@ const Stages = {
   get narrow() { return matchMedia(STAGE_NARROW).matches; },
   get wide() { return matchMedia("(min-width: 1240px)").matches; },
   get still() { return matchMedia("(prefers-reduced-motion: reduce)").matches; },
+  /**
+   * How much the frame and Targets are scaled up (CSS --ui-k, zoom). They
+   * are drawn for a 1440 × 900 screen; on a larger one they grow with it,
+   * by the same measure as the plates of the other three stages, so the
+   * page keeps its proportions instead of spreading out. Never below 1:
+   * a smaller screen keeps its own layouts, and a phone is never scaled.
+   */
+  get k() { return this.narrow ? 1 : Math.max(1, Math.min(innerWidth / 1440, innerHeight / 900)); },
+  scaleUi() { document.documentElement.style.setProperty("--ui-k", this.k.toFixed(4)); },
 
   /**
    * The gallery light follows the pointer on the start screen, on Targets
@@ -360,6 +369,8 @@ const Stages = {
   },
 
   wire() {
+    this.scaleUi();
+    addEventListener("resize", () => this.scaleUi());
     // The masthead's stages, the phone's numbered dots, and any
     // "Change"-style link to a stage (data-goto) anywhere on the page.
     // While a change runs, a stage's controls are fading out, not yet in, or
