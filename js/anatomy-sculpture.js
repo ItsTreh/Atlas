@@ -148,6 +148,105 @@ const SCULPTURE_REGION_LIMIT = 65535;
 /** The region at byte `o` of a pick buffer read back as RGBA, or -1 for none. */
 const pickedRegion = (pixels, o) => pixels[o] + pixels[o + 1] * 256 - 1;
 
+/* How far from a seam, in cm, the group seam distance is measured; past it
+   a vertex keeps its region's own (never nearer). The selected border fades
+   out by 0.6 cm, so nothing drawn reads beyond this. */
+const SCULPTURE_GROUP_SEAM_REACH = 1.2;
+
+/**
+ * Each vertex's distance to the edge of its training group, as a byte on
+ * the scale of the model's own seam byte (0 … seamMax cm). The baked seam
+ * distance measures to every painted region's edge, so the deltoid's heads
+ * or the obliques' parts each have one; the selected border and the focus
+ * edge outline a group, so they read this instead. `groupOf` gives each
+ * region's group (its app muscle id); regions with none are each their own.
+ *
+ * A seam is an edge whose two triangles lie in different groups, or the
+ * mesh's open edge. Vertices are welded by their stored position, since
+ * regions meet on duplicated vertices. Where the nearest group seam is the
+ * region's own, the baked byte is kept, so the group's outline draws exactly
+ * where it did.
+ */
+function sculptureGroupSeams(model, bytes, groupOf) {
+  const stride = model.vertexBytes, n = model.vertexCount, seamMax = model.seamMax;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const indexStart = n * stride, wide = model.wideIndices;
+  const index = i => wide ? view.getUint32(indexStart + i * 4, true) : view.getUint16(indexStart + i * 2, true);
+  const { min, max } = model.bounds;
+  const pos = new Float32Array(n * 3);
+  for (let v = 0; v < n; v++)
+    for (let k = 0; k < 3; k++) pos[v * 3 + k] = min[k] + view.getUint16(v * stride + k * 2, true) / 65535 * (max[k] - min[k]);
+  // Only an edge with both ends on a region seam (seam byte 0) can be a
+  // group seam, so only those vertices are welded and only those edges kept.
+  const onSeam = v => view.getUint8(v * stride + 12) === 0;
+  const weld = new Int32Array(n).fill(-1), welded = new Map(), keys = [];
+  for (let v = 0; v < n; v++) {
+    if (!onSeam(v)) continue;
+    const key = (view.getUint16(v * stride, true) * 65536 + view.getUint16(v * stride + 2, true)) * 65536 +
+                view.getUint16(v * stride + 4, true);
+    let w = welded.get(key);
+    if (w === undefined) { w = keys.length; welded.set(key, w); keys.push(v); }
+    weld[v] = w;
+  }
+  const groups = new Map();
+  const group = r => { const g = groupOf(r) ?? "#" + r; if (!groups.has(g)) groups.set(g, groups.size); return groups.get(g); };
+  const region = v => view.getUint8(v * stride + 10) + view.getUint8(v * stride + 13) * 256;
+  // Each welded edge: the group on its first side, -1 once two differ; and how often it was used.
+  const edges = new Map(), W = keys.length;
+  for (let t = 0; t < model.indexCount; t += 3) {
+    const tri = [index(t), index(t + 1), index(t + 2)];
+    if (weld[tri[0]] < 0 && weld[tri[1]] < 0) continue;
+    let g = null;
+    for (let k = 0; k < 3; k++) {
+      const a = weld[tri[k]], b = weld[tri[(k + 1) % 3]];
+      if (a < 0 || b < 0) continue;
+      if (g === null) g = group(region(tri[0]));
+      const key = a < b ? a * W + b : b * W + a, e = edges.get(key);
+      if (!e) edges.set(key, { g, uses: 1, a, b });
+      else { e.uses++; if (e.g !== g) e.g = -1; }
+    }
+  }
+  // The seams, bucketed in cubes of `reach`, so each vertex looks only at
+  // the 27 cubes round it.
+  const reach = SCULPTURE_GROUP_SEAM_REACH, grid = new Map();
+  const cellOf = (x, y, z) => ((Math.floor(x / reach) + 512) * 1024 + Math.floor(y / reach) + 512) * 1024 + Math.floor(z / reach) + 512;
+  const list = [...edges.values()].filter(e => e.g === -1 || e.uses === 1);
+  const seg = new Float32Array(list.length * 6);
+  list.forEach((e, s) => {
+    const a = keys[e.a] * 3, b = keys[e.b] * 3;
+    for (let k = 0; k < 3; k++) { seg[s * 6 + k] = pos[a + k]; seg[s * 6 + 3 + k] = pos[b + k]; }
+    const lo = [0, 1, 2].map(k => Math.floor(Math.min(pos[a + k], pos[b + k]) / reach));
+    const hi = [0, 1, 2].map(k => Math.floor(Math.max(pos[a + k], pos[b + k]) / reach));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+      const c = ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
+      if (!grid.has(c)) grid.set(c, []);
+      grid.get(c).push(s);
+    }
+  });
+  const toByte = d => Math.round(Math.min(1, d / seamMax) * 255);
+  const out = new Uint8Array(n);
+  for (let v = 0; v < n; v++) {
+    const own = view.getUint8(v * stride + 12);
+    if (own / 255 * seamMax >= reach) { out[v] = own; continue; }
+    const px = pos[v * 3], py = pos[v * 3 + 1], pz = pos[v * 3 + 2];
+    let best2 = reach * reach;
+    const c = cellOf(px, py, pz);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const near = grid.get(c + (dx * 1024 + dy) * 1024 + dz);
+      if (near) for (let i = 0; i < near.length; i++) {
+        const o = near[i] * 6, ax = seg[o], ay = seg[o + 1], az = seg[o + 2];
+        const ux = seg[o + 3] - ax, uy = seg[o + 4] - ay, uz = seg[o + 5] - az, l2 = ux * ux + uy * uy + uz * uz;
+        const t = l2 ? Math.min(1, Math.max(0, ((px - ax) * ux + (py - ay) * uy + (pz - az) * uz) / l2)) : 0;
+        const ex = px - ax - ux * t, ey = py - ay - uy * t, ez = pz - az - uz * t, d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 < best2) best2 = d2;
+      }
+    }
+    const byte = toByte(Math.sqrt(best2));
+    out[v] = Math.abs(byte - own) <= 1 ? own : Math.max(byte, own);
+  }
+  return out;
+}
+
 // How far in from each edge of the canvas the side rails reach on Targets
 // (the page's 48 px padding and a 320 px rail, css/styles.css), plus 4 px
 // of air: the hover label keeps between the body and that line.
@@ -387,6 +486,13 @@ class AnatomySculpture {
     gl.vertexAttribPointer(1, 2, gl.SHORT, true, stride, 6);              // normal
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, stride, 10);    // region, occlusion, seam
+    // The training group's seam distance, worked out once and kept across
+    // context recovery, like the flow frames (sculptureGroupSeams).
+    this.groupSeams = this.groupSeams || sculptureGroupSeams(m, bytes, r => this.muscleOf[r]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, this.groupSeams, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);           // group seam
     gl.bindVertexArray(null);
     this.indexType = m.wideIndices ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
 
@@ -1845,6 +1951,7 @@ const SCULPTURE_VERTEX = `
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec2 aOct;
 layout(location = 2) in vec4 aAttr;       // region, occlusion, seam distance, spare
+layout(location = 3) in float aGroupSeam; // seam distance to the training group's edge (sculptureGroupSeams)
 uniform vec3 uMin, uExt;
 uniform mat4 uMatrix;
 uniform mat3 uNormal;
@@ -1853,6 +1960,7 @@ uniform vec3 uForm, uMuscle, uSelected;   // surfaces before light, sRGB
 out vec3 vNormal;
 out float vOcclusion;
 out float vSeam;
+out float vGroupSeam;
 out vec3 vSurface;
 flat out vec3 vMapState;
 flat out vec3 vAlbedo;                    // linear
@@ -1884,6 +1992,7 @@ void main() {
   vNormal = uNormal * octDecode(aOct);
   vOcclusion = aAttr.y / 255.0;
   vSeam = aAttr.z / 255.0 * SEAM_MAX;
+  vGroupSeam = aGroupSeam / 255.0 * SEAM_MAX;
   vec4 region = texelFetch(uData, ivec2(index, ROW_STATE), 0);
   float tone = region.z > 0.5 ? 0.0 : region.x;
   vAlbedo = toLinear(region.z > 0.5 ? uForm : mix(uMuscle, uSelected, tone * 0.07));
@@ -1903,6 +2012,7 @@ precision highp float;
 in vec3 vNormal;
 in float vOcclusion;
 in float vSeam;
+in float vGroupSeam;
 in vec3 vSurface;
 flat in vec3 vMapState;
 flat in vec3 vAlbedo;
@@ -1977,6 +2087,12 @@ void main() {
   float px = vSeam / max(fwidth(vSeam), 1e-4);
   float near = 1.0 - smoothstep(0.2, 0.45, vSeam);
   float seam = (1.0 - smoothstep(uLineWidth - 0.6, uLineWidth + 0.6, px)) * near;
+  // The border and the focus edge outline a training group, so they measure
+  // from its edge, not from every painted region's: a selected group shows
+  // one outline, not one per deltoid head or oblique part. Detail mode,
+  // which names each region, measures from the region's own seams.
+  float outline = mix(vGroupSeam, vSeam, uDetailed);
+  float outlinePx = outline / max(fwidth(outline), 1e-4);
 
   // A region that is not selected, lit, pointed at or focused draws no
   // traces, border or focus edge: each would mix in with weight exactly 0,
@@ -2104,21 +2220,22 @@ void main() {
              clamp(shade, mix(0.45, 0.8, vivid), 1.0);
   c = mix(c, ink, min(1.0, etched * (1.0 + 0.35 * vivid)));
 
-  // Selected muscles keep a fine border just inside their seams, as a map
+  // Selected muscles keep a fine border just inside their group's seams, as a map
   // draws a territory's edge; hover alone has none, so the two never read alike.
   // A program lit on the body has none either: its traces alone show it.
   float border = (1.0 - smoothstep(0.4 * uLineWidth, 0.4 * uLineWidth + 0.8,
-                                   abs(px - 3.0 * uLineWidth))) *
-                 (1.0 - smoothstep(0.3, 0.6, vSeam)) * facing * (1.0 - vFocus) * uBorder;
-  // These guides span several small regions. Their individual inset borders
-  // compete with the shared curves in overview; retain them in detail mode.
+                                   abs(outlinePx - 3.0 * uLineWidth))) *
+                 (1.0 - smoothstep(0.3, 0.6, outline)) * facing * (1.0 - vFocus) * uBorder;
+  // These guides span several small regions. Their inner borders once
+  // competed with the shared curves; the outline now leaves those out in the
+  // overview, so this only keeps the guides' own outline quieter there.
   border *= vFlowGuide < 0.0 ? mix(0.2, 1.0, uDetailed) : 1.0;
   c = mix(c, ink,
           border * selected * 0.32 * min(uMarkWeight, 1.5));
 
   // Keyboard focus keeps a strong edge independent of point density.
-  float ring = (1.0 - smoothstep(2.4 * uLineWidth - 0.6, 2.4 * uLineWidth + 0.6, px)) *
-               (1.0 - smoothstep(0.5, 0.8, vSeam)) * vFocus;
+  float ring = (1.0 - smoothstep(2.4 * uLineWidth - 0.6, 2.4 * uLineWidth + 0.6, outlinePx)) *
+               (1.0 - smoothstep(0.5, 0.8, outline)) * vFocus;
   c = mix(c, toLinear(uInk), ring);
   }
 

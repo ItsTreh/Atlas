@@ -109,6 +109,15 @@ obliques keep their per-region fields, as does any region without usable
 landmarks. Inset borders inside a shared guide are quieter in the overview and
 full weight in detail mode.
 
+**The outline.** The selected border and the keyboard focus edge outline a
+training group, so in the overview they measure from the group's edge, not
+from every painted region's: a selected Forearms draws one outline, not one
+round each forearm muscle. `sculptureGroupSeams` works that distance out
+once when the sculpture loads (about 40 ms), from the regions'
+`ANATOMY_REGIONS` groups, and keeps the baked seam byte wherever the group's
+edge is the region's own, so the outline sits exactly where the region seam
+put it. Detail mode, which names each region, measures from the region seams.
+
 How a guide draws is its kind, named in `FLOW_GUIDE_KINDS` (pelvis,
 trapezius, scapula, limb, spine, lat) and given to the shader as `KIND_*`
 defines, so neither side holds a bare number. `flowGuideSlots()` lays the
@@ -153,6 +162,7 @@ or build step is needed for any of this.
 | `tests/shader-budget.test.js` | no uniform array sized by the figure; both shaders within the minimum |
 | `tests/sculpture-data.test.js` | each value lands on the texel the shaders read |
 | `tests/pick-ids.test.js` | region ids past 255, in the vertices and the pick buffer |
+| `tests/sculpture-group-seams.test.js` | the outline: unchanged on seams between groups, no border on seams inside one |
 
 In a browser, check both themes; hover over time; the still selected state;
 keyboard and reduced motion; Front/Back and the drag; narrow layouts; program
