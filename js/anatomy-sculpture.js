@@ -2184,19 +2184,25 @@ void main() {
   float lean = dot(gradient, offset) / ((length(gradient) + 1e-4) * (length(offset) + 18.0));
   float reach = exp(-dot(offset, offset) / (105.0 * 105.0));
   phase += 0.3 * lean * reach * uMapInfluence * max(hover, chosen);
-  float footprint = max(fwidth(phase), 0.0001);
+  // The phase's true change per pixel, so a line is as wide whichever way it
+  // runs on screen (fwidth, |x| + |y|, reads diagonal lines as denser and
+  // draws them thinner).
+  float footprint = max(length(vec2(dFdx(phase), dFdy(phase))), 0.0001);
   float linePx = abs(fract(phase + 0.5) - 0.5) / footprint;
-  // Engraved weight: lines swell in shadow and thin in the light, so the
-  // traces model the form instead of laying a pattern over it.
-  float dark = 1.0 - smoothstep(0.35, 0.95, shade);
-  float weight = mix(0.75, 1.35, dark) * max(1.0, sqrt(uTraceScale)) * mix(1.0, sqrt(uMarkWeight), selected);
+  // One even weight everywhere, as on the chest: lines no longer swell in
+  // shade and thin or fade in the light (the user's call, 2026-12-12).
+  float weight = max(1.0, sqrt(uTraceScale)) * mix(1.0, sqrt(uMarkWeight), selected);
   float trace = 1.0 - smoothstep(0.25 * uDpr * weight, 0.85 * uDpr * weight, linePx);
   // Tapered accents travel together along the field. They reveal short arcs
   // instead of drawing a fixed set of stripes across the entire muscle.
   float travel = 0.5 + 0.5 * cos(along * 3.6 - uFlowTime * 1.05 + angle * 2.1);
   float current = pow(travel, 3.0);
   float drift = 0.28 + 0.72 * current;
-  float inset = smoothstep(0.08, 0.85, vSeam);
+  // Lines ease out before a seam. A guide's field runs on across the seams
+  // inside its group, so there they ease out only at the group's edge, not
+  // part way along each line.
+  float insetSeam = abs(vFlowGuide) > 0.5 ? mix(vGroupSeam, vSeam, uDetailed) : vSeam;
+  float inset = smoothstep(0.08, 0.85, insetSeam);
   float facing = smoothstep(0.08, 0.5, n.z);
   float visible = (1.0 - smoothstep(0.2, 0.5, footprint)) * inset * facing;
   // Lit muscles (a program shown on the body) draw their lines in along
@@ -2208,8 +2214,8 @@ void main() {
   float ahead = (along - front) / 0.22;
   float head = exp(-ahead * ahead) * (1.0 - reveal);
   float etched = trace * visible * min(0.8,
-    selected * mix(0.07, 0.26, dark) * uMarkWeight +
-    lit * (drawn * mix(0.24, 0.5, dark) * mix(1.0, 0.55 + 0.45 * current, reveal) + head * 0.3) +
+    selected * 0.12 * uMarkWeight +
+    lit * (drawn * 0.33 * mix(1.0, 0.55 + 0.45 * current, reveal) + head * 0.3) +
     pointed * drift * 0.48);
   // A family's hue keeps its chroma: on a light sculpture it darkens less in
   // shadow and draws a little stronger, so it reads as colour, not as grey.
