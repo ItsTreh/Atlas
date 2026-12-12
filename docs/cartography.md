@@ -11,11 +11,13 @@ designed; change it only when asked.
 ## What it shows
 
 Neutral ink matches the page; the sculpture itself is marble
-(`--sculpt-form`), a shade warmer than the page's cool ground. Lines are
-engraved: they swell in shadow and thin in the light, so the traces model
-the form rather than lie over it. Where the gallery light moves
-(`setLight`, on the start screen and Targets), the engraving follows the
-light with the surface.
+(`--sculpt-form`), a shade warmer than the page's cool ground. Lines keep
+one even width and strength across the body, as on the chest, whichever way
+they run and however the light falls (the user's call, 2026-12-12: lines
+that swelled in shade and thinned or faded in the light read as uneven).
+Their ink still darkens with the surface, so they stay in the stone. Within
+a shared guide (below) they run on across the seams inside the group and
+ease out only at its edge.
 
 | State | How it draws |
 |---|---|
