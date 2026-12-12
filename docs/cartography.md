@@ -22,7 +22,7 @@ ease out only at its edge.
 | State | How it draws |
 |---|---|
 | **Hover** (Targets) | The whole training group, a little stronger near the pointer, with a visible baseline between accents that travel along it. The surface stays alive while the pointer rests on a muscle. Moving traces, where a selection's are still, so pointing and choosing never read alike. |
-| **Selected** (Targets) | Still, engraved traces and no border: the traces alone show it (the user's call, 2026-12-12; a border along the seams read as a line round every painted muscle on most Windows screens). |
+| **Selected** (Targets) | Engraved traces that breathe, hovered or not: the same slow sway as a hover, with quieter accents travelling over a steady line (the user's call, 2026-12-12). No border: the traces alone show it (the user's call, 2026-12-12; a border along the seams read as a line round every painted muscle on most Windows screens). |
 | **Lit** (a program or family pointed at) | The strongest state: darker traces, drawn in once along each muscle's length (`SCULPTURE_EASE.reveal`, 0.72 s, a darker head leading), then still. Selected muscles outside it are set aside meanwhile. Reduced motion shows it fully drawn at once. |
 | **Family row** (Targets summary) | The family's muscles as a hover (moving traces, no draw-in) in its hue, `--<family>-trace`: a deeper shade of its dot (lighter in the dark theme), easing in and out with the hover. In the light theme `--trace-vivid: 1` keeps tinted lines from darkening as much in shadow, so they hold their colour on the pale sculpture. |
 | **Session** (Week plan) | Its training groups as a selected group being hovered: still traces under moving ones, no draw-in. Each muscle takes its family's hue, so a mixed session shows its families side by side; colours meet at seams without blending (a blend would need each region's neighbours baked into the model). |
@@ -42,10 +42,11 @@ Also:
   and the rails (`SCULPTURE_LABEL_CLEAR`); where there is no room, and on
   narrow layouts, the caption says it instead.
 - **Touch** selects directly.
-- **When it moves.** Ongoing flow runs only during visible pointer
-  exploration on Targets, or while a session is pointed at on the Week
+- **When it moves.** Ongoing flow runs while Targets shows a selection or
+  the pointer explores it, or while a session is pointed at on the Week
   plan, with normal motion. It pauses when the document is hidden, the
-  camera moves, or a program preview is shown. Resting selections are still.
+  camera moves, a muscle has keyboard focus or a family row is pointed at.
+  Reduced motion keeps everything still.
 
 ### Overview and detail
 

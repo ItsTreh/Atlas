@@ -703,16 +703,19 @@ class AnatomySculpture {
   }
 
   /**
-   * The surface moves only during exploration, or while the page shows
-   * muscles (a session or a family drawn as a hover, a program lit on the
-   * body); resting selections stay still. A lit program leaves the body to
-   * the pointer, so it can be explored as anywhere else; a tinted family
-   * holds it (its row, not the body, is pointed at).
+   * The surface moves during exploration, while Targets shows a selection
+   * (it breathes, hovered or not: the user's call, 2026-12-12), or while the
+   * page shows muscles (a session or a family drawn as a hover, a program lit
+   * on the body). Keyboard focus keeps the map still. A lit program leaves
+   * the body to the pointer, so it can be explored as anywhere else; a
+   * tinted family holds it (its row, not the body, is pointed at).
    */
   flowing(visible = !document.hidden) {
     const exploring = this.interactive && this.hovered && this.pointer && !this.focused && !this.previewFamily;
+    const breathing = this.interactive && !this.focused && !this.previewFamily &&
+      !!this.selection && !this.selection.isEmpty();
     const showing = (this.highlighting && (!this.marked || this.marked.pointed)) || (this.interactive && this.previewing);
-    return !!(this.ready && (exploring || showing) && this.calm() && visible &&
+    return !!(this.ready && (exploring || breathing || showing) && this.calm() && visible &&
       !(this.reducedMotion && this.reducedMotion.matches));
   }
 
@@ -2170,9 +2173,12 @@ void main() {
     along = mix(along, vertical / lengthwise.w, blend);
     angle = mix(angle, sweep / 3.2, blend);
   }
-  float warp = 0.22 * sin(along * 2.4) + hover * 0.32 *
+  // The breathing sway: a hovered group's lines, and a selected group's
+  // whether pointed at or not (the user's call, 2026-12-12).
+  float breath = max(hover, selected);
+  float warp = 0.22 * sin(along * 2.4) + breath * 0.32 *
     (sin(along * 2.4 - uFlowTime * 0.48) - sin(along * 2.4));
-  warp += hover * 0.08 * sin(along * 5.2 - uFlowTime * 0.32);
+  warp += breath * 0.08 * sin(along * 5.2 - uFlowTime * 0.32);
   float phase = field * sqrt(uTraceScale) + warp;
   // Pull the existing curves gently toward the pointer. Derivatives give
   // their local direction on screen; only that direction is used, never its
@@ -2214,7 +2220,9 @@ void main() {
   float ahead = (along - front) / 0.22;
   float head = exp(-ahead * ahead) * (1.0 - reveal);
   float etched = trace * visible * min(0.8,
-    selected * 0.12 * uMarkWeight +
+    // A selection's accents travel as a hover's do, more quietly, over a
+    // steady line; on average as strong as the still line it replaced.
+    selected * (0.08 + 0.12 * current) * uMarkWeight +
     lit * (drawn * 0.33 * mix(1.0, 0.55 + 0.45 * current, reveal) + head * 0.3) +
     pointed * drift * 0.48);
   // A family's hue keeps its chroma: on a light sculpture it darkens less in

@@ -186,7 +186,7 @@ describe("continuous surface guides", () => {
   });
 });
 
-test("continuous flow runs only during visible pointer exploration", () => {
+test("continuous flow runs during visible pointer exploration", () => {
   const renderer = { ready: true, interactive: true, hovered: "chest", pointer: [20, 30],
     focused: null, previewing: null, reducedMotion: { matches: false }, calm: () => true };
   const flowing = (changes = {}, visible = true) => AnatomySculpture.prototype.flowing.call(
@@ -198,6 +198,19 @@ test("continuous flow runs only during visible pointer exploration", () => {
     { focused: { id: "chest" } },
     { reducedMotion: { matches: true } }, { calm: () => false }
   ]) expect(flowing(changes)).toBe(false);
+});
+
+test("a selection on Targets breathes, hovered or not, and keyboard focus keeps it still", () => {
+  const flow = changes => AnatomySculpture.prototype.flowing.call({ ready: true, interactive: true,
+    hovered: null, pointer: null, focused: null, highlighting: null, previewing: null, previewFamily: null,
+    selection: { isEmpty: () => false }, reducedMotion: { matches: false }, calm: () => true, ...changes }, true);
+  expect(flow()).toBe(true);
+  for (const changes of [
+    { selection: { isEmpty: () => true } }, { interactive: false }, { focused: { id: "chest" } },
+    { previewFamily: "push" }, { reducedMotion: { matches: true } }, { calm: () => false }
+  ]) expect(flow(changes)).toBe(false);
+  expect(AnatomySculpture.prototype.flowing.call({ ready: true, interactive: true, focused: null,
+    selection: { isEmpty: () => false }, reducedMotion: { matches: false }, calm: () => true }, false)).toBe(false);
 });
 
 test("pointer deformation responds on selected surfaces and settles after leaving", () => {
@@ -287,7 +300,7 @@ test("stepping to another program keeps the muscles both light drawn, and draws 
 test("a tinted family preview draws as a hover in the family's hue, flowing, then fades back", () => {
   const S = AnatomySculpture.prototype;
   const r = { model: { regions: ["a", "b"] }, muscleOf: ["lats", "chest"], interactive: true,
-    selection: { has: () => true }, hovered: null, highlighting: null, previewing: null,
+    selection: { has: () => true, isEmpty: () => false }, hovered: null, highlighting: null, previewing: null,
     previewFamily: null, litReveal: null, schedule() {} };
   S.preview.call(r, ["lats"], "pull");
   expect(r.previewFamily).toBe("pull");
@@ -307,7 +320,9 @@ test("a tinted family preview draws as a hover in the family's hue, flowing, the
   S.preview.call(r, null);
   for (let i = 0; i < 100; i++) S.ease.call(r, 16);
   expect([...r.tintShown]).toEqual([0, 0]);
-  expect(flow()).toBe(false);
+  expect(flow()).toBe(true);                                    // the selection still breathes
+  expect(S.flowing.call({ ...r, selection: { isEmpty: () => true }, ready: true, pointer: null,
+    reducedMotion: { matches: false }, calm: () => true }, true)).toBe(false);   // the preview no longer moves it
   S.preview.call(r, ["chest"], "other");                        // no hue: the lit preview
   expect(r.previewFamily).toBe(null);
   expect(r.litReveal[1]).toBe(0);                               // chest draws in
