@@ -162,6 +162,11 @@
   --pad: 48px;
   --bar: 72px;
   --ease-out: cubic-bezier(.16, 1, .3, 1);
+
+  /* A viewport unit inside what the zoom scales (Stages.k): 1vw and 1vh of
+     the screen it is laid out for, so the zoom doesn't count twice. */
+  --lw: calc(1vw / var(--ui-k, 1));
+  --lh: calc(1vh / var(--ui-k, 1));
   --ease-move: cubic-bezier(.6, 0, .2, 1);
 }
 
@@ -663,6 +668,9 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
    focus, one open at a time (data-sub), each its own framing of the figure.
    The stage lets the pointer through to the sculpture. */
 .stage-targets { inset: 0; pointer-events: none; }
+/* Drawn for a 1440 × 900 screen and scaled up on a larger one (Stages.k),
+   as Measure, Nutrition and the Week plan scale their plates. */
+.masthead, .stage-foot, .stage-targets { zoom: var(--ui-k, 1); }
 .stage-targets .sub { position: absolute; display: none; }
 .stage-targets [hidden] { display: none !important; }
 
@@ -717,11 +725,11 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 
 /* ----- i: how it works. The chapters play in turn: each one's line fills
    as it is read, and the camera shows where that stage will put it. */
-.sub-how { left: var(--pad); top: 124px; bottom: 104px; width: min(58vw, 900px); }
+.sub-how { left: var(--pad); top: 124px; bottom: 104px; width: min(calc(58 * var(--lw)), 900px); }
 .sub-how.on { display: flex; flex-direction: column; justify-content: space-between; gap: 36px; }
 .how-copy { display: flex; flex-direction: column; gap: 24px; }
 .how-title {
-  margin: 0; font: 400 clamp(52px, 6.4vw, 112px)/.9 var(--serif); letter-spacing: -.018em;
+  margin: 0; font: 400 clamp(52px, calc(6.4 * var(--lw)), 112px)/.9 var(--serif); letter-spacing: -.018em;
   color: var(--ink); text-wrap: balance;
 }
 .how-title em { font-style: italic; color: var(--ink-soft); }
@@ -739,7 +747,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .chapters:hover .ch-bar span, .chapters:focus-within .ch-bar span { animation-play-state: paused !important; }
 @keyframes chFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .ch-n {
-  font: 400 clamp(52px, 5vw, 84px)/.85 var(--serif); letter-spacing: -.02em;
+  font: 400 clamp(52px, calc(5 * var(--lw)), 84px)/.85 var(--serif); letter-spacing: -.02em;
   color: transparent; -webkit-text-stroke: 1px var(--ink-faint); font-variant-numeric: lining-nums;
   transition: color .6s ease, transform .9s var(--ease-out);
   transform-origin: left bottom;
@@ -856,10 +864,10 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 
 /* ----- iii: training focus. The figure stepped left, and each muscle's
    priority on a dial, with the weekly sets it starts from. */
-.sub-train { top: 112px; bottom: 100px; right: var(--pad); width: min(54vw, 780px); }
+.sub-train { top: 112px; bottom: 100px; right: var(--pad); width: min(calc(54 * var(--lw)), 780px); }
 .sub-train.on { display: flex; flex-direction: column; gap: 22px; }
 .train-head { display: flex; flex-direction: column; gap: 14px; }
-.train-title { margin: 0; font: 400 clamp(44px, 4.6vw, 76px)/.94 var(--serif); letter-spacing: -.012em; color: var(--ink); }
+.train-title { margin: 0; font: 400 clamp(44px, calc(4.6 * var(--lw)), 76px)/.94 var(--serif); letter-spacing: -.012em; color: var(--ink); }
 .train-title em { font-style: italic; }
 .train-lede { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-soft); max-width: 58ch; text-wrap: pretty; }
 .train-totals {
@@ -1051,15 +1059,15 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .ds [data-r] { --r: 0; translate: 0 calc(var(--p, 0) * var(--r) * 1px); }
 .ds [data-r="0"] { --r: 30; } .ds [data-r="1"] { --r: 70; } .ds [data-r="2"] { --r: 120; } .ds [data-r="3"] { --r: 170; }
 
-.ds-title { margin: 0; font: 400 clamp(56px, 7.4vw, 124px)/.9 var(--serif); letter-spacing: -.02em; color: var(--ink); }
+.ds-title { margin: 0; font: 400 clamp(56px, calc(7.4 * var(--lw)), 124px)/.9 var(--serif); letter-spacing: -.02em; color: var(--ink); }
 .ds-title em { font-style: italic; color: var(--ink-soft); }
 .ds-lede { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-soft); max-width: 44ch; text-wrap: pretty; }
 .ds-p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-soft); max-width: 34ch; text-wrap: pretty; }
-.ds-aim { margin: 0; font: 400 clamp(28px, 2.6vw, 40px)/1 var(--serif); color: var(--ink); }
+.ds-aim { margin: 0; font: 400 clamp(28px, calc(2.6 * var(--lw)), 40px)/1 var(--serif); color: var(--ink); }
 .ds-aim em { font-style: italic; color: var(--ink-soft); }
 
 /* The opening; a cue down the page, its line running the way it goes. */
-.ds-intro { display: flex; flex-direction: column; justify-content: center; gap: 24px; max-width: min(50vw, 720px); }
+.ds-intro { display: flex; flex-direction: column; justify-content: center; gap: 24px; max-width: min(calc(50 * var(--lw)), 720px); }
 .ds-cue {
   align-self: flex-start; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 0;
   background: none; border: 0; cursor: pointer; font: 500 13px/1.3 var(--font); color: var(--ink); text-align: left;
@@ -1074,7 +1082,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .rd-c i { display: block; height: 1em; font-style: normal; }
 
 @media (max-height: 760px) {
-  .ds-title { font-size: clamp(48px, 6vw, 88px); }
+  .ds-title { font-size: clamp(48px, calc(6 * var(--lw)), 88px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ds [data-r] { translate: none; }
@@ -1110,7 +1118,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
    one in view fills with ink, italic with a dot of ink is where you started. Under it the
    body's sixteen muscles stand as bars, risen where it trains them. */
 .ds-programs { display: flex; align-items: center; justify-content: flex-end; }
-.px { width: min(50vw, 660px); display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
+.px { width: min(calc(50 * var(--lw)), 660px); display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
 .px-n { display: inline-flex; align-items: flex-start; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
 .px-n:focus-visible { outline: none; }
 .px-nw {
@@ -1165,7 +1173,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 @keyframes pxrIn { from { opacity: 0; transform: translateY(6px); } }
 
 .pxr-reel {
-  --pxr-size: clamp(38px, min(4.2vw, 6.6vh), 72px); position: relative; height: calc(var(--pxr-size) * 2.6); margin: -6px 0;
+  --pxr-size: clamp(38px, min(calc(4.2 * var(--lw)), calc(6.6 * var(--lh))), 72px); position: relative; height: calc(var(--pxr-size) * 2.6); margin: -6px 0;
   mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
 }
 .pxr-reel .px-n { position: absolute; left: 0; top: 50%; transform-origin: 0 50%; will-change: transform, opacity; }
@@ -1223,11 +1231,11 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
    beside it what it is for, its two sides (the one shown filled; click the
    other to turn), and what has changed from the program. */
 .ds-refine { display: flex; align-items: center; }
-.rf-side { display: flex; flex-direction: column; gap: 16px; width: min(32vw, 420px); pointer-events: auto; }
+.rf-side { display: flex; flex-direction: column; gap: 16px; width: min(calc(32 * var(--lw)), 420px); pointer-events: auto; }
 .rf-faces { display: flex; flex-direction: column; align-items: flex-start; margin: 2px 0 4px; }
 .rf-f { display: flex; align-items: flex-start; gap: 10px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
 .rf-f-w {
-  font: italic 400 clamp(52px, 6.4vw, 108px)/.96 var(--serif); letter-spacing: -.02em; white-space: nowrap;
+  font: italic 400 clamp(52px, calc(6.4 * var(--lw)), 108px)/.96 var(--serif); letter-spacing: -.02em; white-space: nowrap;
   color: transparent; -webkit-text-stroke: 1px var(--ink-faint);
   transition: color .6s ease, -webkit-text-stroke-color .3s ease;
 }
@@ -1250,8 +1258,8 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 /* ----- Your muscles · chosen: the figure crosses right, the opening's
    mirror; the selection said in one sentence, and its mix by family. */
 .ds-chosen { display: flex; align-items: center; }
-.cb { width: min(50vw, 660px); display: flex; flex-direction: column; gap: 18px; pointer-events: auto; }
-.cb-say { margin: 0; font: 400 clamp(44px, 5.4vw, 92px)/.95 var(--serif); letter-spacing: -.018em; color: var(--ink); text-wrap: balance; }
+.cb { width: min(calc(50 * var(--lw)), 660px); display: flex; flex-direction: column; gap: 18px; pointer-events: auto; }
+.cb-say { margin: 0; font: 400 clamp(44px, calc(5.4 * var(--lw)), 92px)/.95 var(--serif); letter-spacing: -.018em; color: var(--ink); text-wrap: balance; }
 .cb-say em { font-style: italic; color: var(--ink-soft); }
 .cb-of { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); max-width: 52ch; }
 .cb-sets { color: var(--ink); font-weight: 600; }
@@ -1275,18 +1283,18 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
   .pxr-bs { height: 34px; }
   .rf-side { gap: 10px; }
   .ds-aim { font-size: 26px; }
-  .rf-f-w { font-size: clamp(44px, 5vw, 64px); }
+  .rf-f-w { font-size: clamp(44px, calc(5 * var(--lw)), 64px); }
   .rf-how { display: none; }
   .cb { gap: 12px; }
-  .cb-say { font-size: clamp(38px, 4.4vw, 60px); }
+  .cb-say { font-size: clamp(38px, calc(4.4 * var(--lw)), 60px); }
   .cb-seg-name { font-size: 22px; }
 }
 @media (max-height: 640px) {
   .pxr .px-why { display: none; }
 }
 @media (max-width: 1180px) {
-  .cb { width: min(54vw, 560px); }
-  .px { width: min(56vw, 560px); }
+  .cb { width: min(calc(54 * var(--lw)), 560px); }
+  .px { width: min(calc(56 * var(--lw)), 560px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pxs-band.swap .pb-w i { animation: none !important; }
@@ -1327,15 +1335,15 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 
 /* A family: its head, its share of the week, and its muscles. */
 .ds-fam { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding-top: 22px; }
-.tf { width: min(50vw, 680px); max-height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
+.tf { width: min(calc(50 * var(--lw)), 680px); max-height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
 .tf > :not(.tf-win) { flex: none; }
 .tf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .tf-l { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .tf-l .eyebrow { margin: 0; }
-.tf-title { margin: 0; font: 400 clamp(44px, 4.8vw, 80px)/.95 var(--serif); letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+.tf-title { margin: 0; font: 400 clamp(44px, calc(4.8 * var(--lw)), 80px)/.95 var(--serif); letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
 .tf-title em { font-style: italic; color: var(--fam-ink); }
 .tf-pin { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; visibility: hidden; }
-.tf-pin-n { display: inline-block; font-size: clamp(52px, 5.2vw, 84px); }
+.tf-pin-n { display: inline-block; font-size: clamp(52px, calc(5.2 * var(--lw)), 84px); }
 .tf-pin-l { font-size: 12px; line-height: 1; }
 .tf-share { display: flex; gap: 3px; height: 4px; margin-top: 4px; }
 .tf-share span { flex: var(--g, 1) 1 0; min-width: 4px; border-radius: 2px; background: var(--line); transition: flex-grow .9s var(--ease-out); }
@@ -1351,7 +1359,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 /* A muscle: its name and priority, its ladder of sets, the number. */
 .tdr {
   --fam: var(--ink-soft); --fam-ink: var(--ink);
-  position: relative; display: grid; grid-template-columns: minmax(max-content, 12.5vw) minmax(0, 1fr) 78px 22px;
+  position: relative; display: grid; grid-template-columns: minmax(max-content, calc(12.5 * var(--lw))) minmax(0, 1fr) 78px 22px;
   grid-template-rows: auto auto; column-gap: 22px; row-gap: 6px; align-items: center;
   padding: 12px 14px 13px; margin: 0 -14px; border-radius: var(--r-lg);
   transition: background .3s ease, box-shadow .3s ease;
@@ -1434,11 +1442,11 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 
 /* The week: the closing figure, and every set it holds. */
 .ds-week { display: flex; align-items: center; }
-.tw { width: min(52vw, 700px); display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
+.tw { width: min(calc(52 * var(--lw)), 700px); display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
 .tw .eyebrow { margin: 0; }
 .tw-num { visibility: hidden; margin: 2px 0 -2px; }
-.tw-num-n { display: inline-block; font-size: clamp(110px, min(15vw, 25vh), 250px); }
-.tw-say { margin: 0; font: 400 clamp(26px, 2.5vw, 40px)/1.08 var(--serif); color: var(--ink); text-wrap: balance; }
+.tw-num-n { display: inline-block; font-size: clamp(110px, min(calc(15 * var(--lw)), calc(25 * var(--lh))), 250px); }
+.tw-say { margin: 0; font: 400 clamp(26px, calc(2.5 * var(--lw)), 40px)/1.08 var(--serif); color: var(--ink); text-wrap: balance; }
 .tw-say em { font-style: italic; color: var(--ink-soft); }
 .tw-band { display: flex; gap: 12px; margin-top: 10px; }
 .twb-g { flex: var(--g, 1) 1 0; min-width: 52px; display: flex; flex-direction: column; gap: 10px; transition: flex-grow .9s var(--ease-out); }
@@ -1468,21 +1476,21 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 
 @media (max-height: 760px) {
   .tf { gap: 10px; }
-  .tf-title { font-size: clamp(38px, 4vw, 60px); }
-  .tf-pin-n { font-size: clamp(44px, 4.4vw, 64px); }
+  .tf-title { font-size: clamp(38px, calc(4 * var(--lw)), 60px); }
+  .tf-pin-n { font-size: clamp(44px, calc(4.4 * var(--lw)), 64px); }
   .tdr { padding: 9px 14px 10px; row-gap: 4px; }
   .tdr-name { font-size: 23px; }
   .tdr-n b { font-size: 28px; }
   .tw { gap: 10px; }
-  .tw-num-n { font-size: clamp(96px, min(14vw, 22vh), 200px); }
-  .tw-say { font-size: clamp(22px, 2.1vw, 30px); }
+  .tw-num-n { font-size: clamp(96px, min(calc(14 * var(--lw)), calc(22 * var(--lh))), 200px); }
+  .tw-say { font-size: clamp(22px, calc(2.1 * var(--lw)), 30px); }
 }
 @media (max-height: 620px) {
   .tlg, .tw-mix, .tw-end, .tf-of { display: none; }
 }
 @media (max-width: 1180px) {
-  .tf { width: min(56vw, 600px); }
-  .tw { width: min(54vw, 580px); }
+  .tf { width: min(calc(56 * var(--lw)), 600px); }
+  .tw { width: min(calc(54 * var(--lw)), 580px); }
   .tdr { column-gap: 16px; grid-template-columns: max-content minmax(0, 1fr) 70px 22px; }
 }
 @media (prefers-reduced-motion: reduce) {

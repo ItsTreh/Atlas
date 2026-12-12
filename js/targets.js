@@ -447,7 +447,7 @@ function docShots(prefix) {
       SCULPTURE_SHOTS[prefix + k + "-" + side] = { ...SCULPTURE_SHOTS["targets-front"], ...shots[k] };
   };
   shots.fit = (k, top, bottom) => {
-    const ch = docMount.clientHeight || innerHeight;
+    const ch = (docMount.clientHeight || innerHeight) / Stages.k;    // in the page's own (scaled) px, as top and bottom are
     shots.set(k, { d: Math.max(430, DOC_FIT / Math.max(.3, (bottom - top) / ch)), sy: (top + bottom) / 2 / ch - .009 });
   };
   shots.name = k => prefix + k + "-front";
@@ -494,12 +494,13 @@ function docFaceTo(f) {
 
 /**
  * Lets a page reach the foot of the screen, under the footer, and says
- * where it starts: its top and the viewport's height, in px.
+ * where it starts: its top and the viewport's height, in the page's own px
+ * (the viewport's divided by Stages.k, the zoom Targets is drawn at).
  */
 function docRoom(sub, doc) {
   let top = 0;
   for (let el = sub; el; el = el.offsetParent) top += el.offsetTop;
-  const ch = docMount.clientHeight || innerHeight, foot = Math.max(0, ch - top - sub.offsetHeight);
+  const ch = (docMount.clientHeight || innerHeight) / Stages.k, foot = Math.max(0, ch - top - sub.offsetHeight);
   doc.style.bottom = -foot + "px";
   doc.style.setProperty("--foot", foot + "px");
   return { top, ch };
