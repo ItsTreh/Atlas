@@ -19,11 +19,11 @@ light with the surface.
 
 | State | How it draws |
 |---|---|
-| **Hover** (Targets) | The whole training group, a little stronger near the pointer, with a visible baseline between accents that travel along it. The surface stays alive while the pointer rests on a muscle. No border, so pointing and choosing never read alike. |
-| **Selected** (Targets) | Still, engraved traces and a fine border just inside the group's seams, as a map draws a territory's edge. |
-| **Lit** (a program or family pointed at) | The strongest state: darker traces and border, drawn in once along each muscle's length (`SCULPTURE_EASE.reveal`, 0.72 s, a darker head leading), then still. Selected muscles outside it are set aside meanwhile. Reduced motion shows it fully drawn at once. |
+| **Hover** (Targets) | The whole training group, a little stronger near the pointer, with a visible baseline between accents that travel along it. The surface stays alive while the pointer rests on a muscle. Moving traces, where a selection's are still, so pointing and choosing never read alike. |
+| **Selected** (Targets) | Still, engraved traces and no border: the traces alone show it (the user's call, 2026-12-12; a border along the seams read as a line round every painted muscle on most Windows screens). |
+| **Lit** (a program or family pointed at) | The strongest state: darker traces, drawn in once along each muscle's length (`SCULPTURE_EASE.reveal`, 0.72 s, a darker head leading), then still. Selected muscles outside it are set aside meanwhile. Reduced motion shows it fully drawn at once. |
 | **Family row** (Targets summary) | The family's muscles as a hover (moving traces, no draw-in) in its hue, `--<family>-trace`: a deeper shade of its dot (lighter in the dark theme), easing in and out with the hover. In the light theme `--trace-vivid: 1` keeps tinted lines from darkening as much in shadow, so they hold their colour on the pale sculpture. |
-| **Session** (Week plan) | Its training groups as a selected group being hovered: still traces under moving ones, no border (borders are Targets only), no draw-in. Each muscle takes its family's hue, so a mixed session shows its families side by side; colours meet at seams without blending (a blend would need each region's neighbours baked into the model). |
+| **Session** (Week plan) | Its training groups as a selected group being hovered: still traces under moving ones, no draw-in. Each muscle takes its family's hue, so a mixed session shows its families side by side; colours meet at seams without blending (a blend would need each region's neighbours baked into the model). |
 | **Keyboard focus** | A strong focus edge and a still map. |
 
 Also:
@@ -106,16 +106,15 @@ direction the torso sets, so unequal painted axes cannot make one side
 horizontal and the other diagonal. Depth enters linearly, so curves follow
 the surface without turning back on themselves. The chest, shoulders, abs and
 obliques keep their per-region fields, as does any region without usable
-landmarks. Inset borders inside a shared guide are quieter in the overview and
-full weight in detail mode.
+landmarks.
 
-**The outline.** The selected border and the keyboard focus edge outline a
-training group, so in the overview they measure from the group's edge, not
-from every painted region's: a selected Forearms draws one outline, not one
-round each forearm muscle. `sculptureGroupSeams` works that distance out
+**The focus edge.** The keyboard focus edge outlines a training group, so
+in the overview it measures from the group's edge, not from every painted
+region's: a focused Forearms draws one outline, not one round each forearm
+muscle. `sculptureGroupSeams` works that distance out
 once when the sculpture loads (about 40 ms), from the regions'
 `ANATOMY_REGIONS` groups, and keeps the baked seam byte wherever the group's
-edge is the region's own, so the outline sits exactly where the region seam
+edge is the region's own, so the edge sits exactly where the region seam
 put it. Detail mode, which names each region, measures from the region seams.
 
 How a guide draws is its kind, named in `FLOW_GUIDE_KINDS` (pelvis,
@@ -162,7 +161,7 @@ or build step is needed for any of this.
 | `tests/shader-budget.test.js` | no uniform array sized by the figure; both shaders within the minimum |
 | `tests/sculpture-data.test.js` | each value lands on the texel the shaders read |
 | `tests/pick-ids.test.js` | region ids past 255, in the vertices and the pick buffer |
-| `tests/sculpture-group-seams.test.js` | the outline: unchanged on seams between groups, no border on seams inside one |
+| `tests/sculpture-group-seams.test.js` | the focus edge: unchanged on seams between groups, none on seams inside one |
 
 In a browser, check both themes; hover over time; the still selected state;
 keyboard and reduced motion; Front/Back and the drag; narrow layouts; program

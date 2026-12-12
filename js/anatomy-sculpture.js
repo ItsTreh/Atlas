@@ -149,23 +149,23 @@ const SCULPTURE_REGION_LIMIT = 65535;
 const pickedRegion = (pixels, o) => pixels[o] + pixels[o + 1] * 256 - 1;
 
 /* How far from a seam, in cm, the group seam distance is measured; past it
-   a vertex keeps its region's own (never nearer). The selected border fades
-   out by 0.6 cm, so nothing drawn reads beyond this. */
+   a vertex keeps its region's own (never nearer). The focus edge fades out
+   by 0.8 cm, so nothing drawn reads beyond this. */
 const SCULPTURE_GROUP_SEAM_REACH = 1.2;
 
 /**
  * Each vertex's distance to the edge of its training group, as a byte on
  * the scale of the model's own seam byte (0 … seamMax cm). The baked seam
  * distance measures to every painted region's edge, so the deltoid's heads
- * or the obliques' parts each have one; the selected border and the focus
- * edge outline a group, so they read this instead. `groupOf` gives each
+ * or the obliques' parts each have one; the keyboard focus edge outlines a
+ * group, so it reads this instead. `groupOf` gives each
  * region's group (its app muscle id); regions with none are each their own.
  *
  * A seam is an edge whose two triangles lie in different groups, or the
  * mesh's open edge. Vertices are welded by their stored position, since
  * regions meet on duplicated vertices. Where the nearest group seam is the
- * region's own, the baked byte is kept, so the group's outline draws exactly
- * where it did.
+ * region's own, the baked byte is kept, so the focus edge runs exactly
+ * where the region seam put it.
  */
 function sculptureGroupSeams(model, bytes, groupOf) {
   const stride = model.vertexBytes, n = model.vertexCount, seamMax = model.seamMax;
@@ -1073,7 +1073,7 @@ class AnatomySculpture {
    * Lights these muscles whatever the stage; null for none. By default they
    * draw as a selected group hovered on Targets, in their families' hues.
    * With `{ selected: true, pointed }` they are marked as Targets marks a
-   * selection (the deeper modelling, the quiet traces, the border), still,
+   * selection (the deeper modelling, the quiet traces), still,
    * their traces in their families' hues, and `pointed` (a muscle id, or null) as a selected muscle pointed
    * at there, its traces moving.
    */
@@ -1218,7 +1218,6 @@ class AnatomySculpture {
     gl.uniform3fv(u.uInk, c.ink);
     gl.uniform3fv(u.uMapInk, c.mapInk);
     gl.uniform1f(u.uTraceVivid, c.vivid);
-    gl.uniform1f(u.uBorder, this.interactive || this.marked ? 1 : 0);
     gl.uniform1f(u.uTraceScale, this.traceScale());
     gl.uniform1f(u.uMarkWeight, this.markWeight());
     this.uploadData();
@@ -1427,7 +1426,7 @@ class AnatomySculpture {
         } else pointed = id === this.hovered ? 1 : 0;
       }
       // A session reads as a selected group hovered on Targets: still traces
-      // under the moving ones (the border is Targets' alone, uBorder).
+      // under the moving ones.
       if (id && this.highlighting && this.highlighting.has(id)) {
         selected = 1;
         pointed = this.marked ? (id === this.marked.pointed ? 1 : 0) : 1;
@@ -2026,7 +2025,6 @@ uniform vec3 uMapInk;
 uniform vec3 uExt;
 uniform highp sampler2D uData;           // per region and guide (SCULPTURE_DATA_ROWS)
 uniform float uTraceVivid;              // 1 where tinted lines need help to keep their hue (light theme)
-uniform float uBorder;                   // 1 on Targets: chosen muscles draw their border
 uniform float uTraceScale;               // the body's size on screen against Targets (traceScale)
 uniform float uMarkWeight;               // a marked highlight's traces, stronger as the body stands further off (markWeight)
 uniform vec2 uMapPointer, uMapSize;
@@ -2080,22 +2078,22 @@ void main() {
   c *= ((0.2 + 0.12 * sky + 0.12 * f) * uFillTint + 0.74 * k * uKeyTint) / max(light, 1e-3);
   c = mix(c, uHaze.rgb, uHaze.a * mix(0.55, 1.0, 1.0 - max(n.z, 0.0)));
 
-  // Where regions meet, in px on screen: the traces, the border and the
-  // focus edge are measured from it. The marble itself draws no line there
+  // Where regions meet, in px on screen: the traces and the focus edge are
+  // measured from it. The marble itself draws no line there
   // (the user's call, 2026-11-26): it stays clean, and hover and selection
   // show the muscles. seam is the line only the drawing technique inks.
   float px = vSeam / max(fwidth(vSeam), 1e-4);
   float near = 1.0 - smoothstep(0.2, 0.45, vSeam);
   float seam = (1.0 - smoothstep(uLineWidth - 0.6, uLineWidth + 0.6, px)) * near;
-  // The border and the focus edge outline a training group, so they measure
-  // from its edge, not from every painted region's: a selected group shows
-  // one outline, not one per deltoid head or oblique part. Detail mode,
+  // The focus edge outlines a training group, so it measures from the
+  // group's edge, not from every painted region's: one outline, not one per
+  // deltoid head or oblique part. Detail mode,
   // which names each region, measures from the region's own seams.
   float outline = mix(vGroupSeam, vSeam, uDetailed);
   float outlinePx = outline / max(fwidth(outline), 1e-4);
 
   // A region that is not selected, lit, pointed at or focused draws no
-  // traces, border or focus edge: each would mix in with weight exactly 0,
+  // traces or focus edge: each would mix in with weight exactly 0,
   // so it stops here. Both inputs are flat, so every fragment of a triangle,
   // including the helpers that give the derivatives below, branches alike.
   if (vMapState == vec3(0.0) && vFocus == 0.0 && uTechnique == vec2(0.0)) {
@@ -2220,18 +2218,10 @@ void main() {
              clamp(shade, mix(0.45, 0.8, vivid), 1.0);
   c = mix(c, ink, min(1.0, etched * (1.0 + 0.35 * vivid)));
 
-  // Selected muscles keep a fine border just inside their group's seams, as a map
-  // draws a territory's edge; hover alone has none, so the two never read alike.
-  // A program lit on the body has none either: its traces alone show it.
-  float border = (1.0 - smoothstep(0.4 * uLineWidth, 0.4 * uLineWidth + 0.8,
-                                   abs(outlinePx - 3.0 * uLineWidth))) *
-                 (1.0 - smoothstep(0.3, 0.6, outline)) * facing * (1.0 - vFocus) * uBorder;
-  // These guides span several small regions. Their inner borders once
-  // competed with the shared curves; the outline now leaves those out in the
-  // overview, so this only keeps the guides' own outline quieter there.
-  border *= vFlowGuide < 0.0 ? mix(0.2, 1.0, uDetailed) : 1.0;
-  c = mix(c, ink,
-          border * selected * 0.32 * min(uMarkWeight, 1.5));
+  // A selected group draws no border: its still traces alone show it
+  // (the user's call, 2026-12-12). A border along its seams read as a line
+  // round every painted muscle, plain at the pixel density of most Windows
+  // screens.
 
   // Keyboard focus keeps a strong edge independent of point density.
   float ring = (1.0 - smoothstep(2.4 * uLineWidth - 0.6, 2.4 * uLineWidth + 0.6, outlinePx)) *

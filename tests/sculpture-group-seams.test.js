@@ -1,10 +1,10 @@
-/* The selected border and the keyboard focus edge outline a training group,
-   so they measure from the group's seams (sculptureGroupSeams), not from
-   every painted region's. Otherwise a selected Forearms or Quads draws a
-   border round each of its muscles. These tests hold the group distance to
-   the baked region distance: equal on a seam between two groups, so the
-   outline draws where it always did, and past the border on a seam inside
-   one group, so no line draws there. */
+/* The keyboard focus edge outlines a training group, so it measures from
+   the group's seams (sculptureGroupSeams), not from every painted region's.
+   Otherwise a focused Forearms or Quads draws an edge round each of its
+   muscles. These tests hold the group distance to the baked region
+   distance: equal on a seam between two groups, so the edge runs where the
+   region seam put it, and past the edge on a seam inside one group, so no
+   line draws there. */
 import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
@@ -19,7 +19,7 @@ const S = model.vertexBytes;
 const own = v => bytes[v * S + 12];
 const region = v => bytes[v * S + 10] + bytes[v * S + 13] * 256;
 const groupOf = r => muscleOf[r] ?? "#" + r;
-const BORDER_FADE = Math.ceil(0.6 / model.seamMax * 255);   // the shader's border is 0 from 0.6 cm in
+const EDGE_FADE = Math.ceil(0.8 / model.seamMax * 255);     // the shader's focus edge is 0 from 0.8 cm in
 
 // Seam vertices (region distance 0) by stored position: the regions that meet there.
 const meeting = new Map();
@@ -45,18 +45,18 @@ describe("Male_Body group seams", () => {
     for (let v = 0; v < model.vertexCount; v++) if (groupSeams[v] < own(v)) throw new Error("vertex " + v);
   });
 
-  test("on a seam between two training groups, the outline stays where it was", () => {
+  test("on a seam between two training groups, the edge stays where it was", () => {
     const between = seamVertices("between");
     expect(between.length).toBeGreaterThan(1000);
     expect(between.filter(v => groupSeams[v] !== 0)).toEqual([]);
   });
 
-  test("on a seam inside one group (the forearm's muscles, the quads), no border draws", () => {
+  test("on a seam inside one group (the forearm's muscles, the quads), no edge draws", () => {
     const inside = seamVertices("inside");
     expect(inside.length).toBeGreaterThan(1000);
-    // Where a group's inner seam meets another group's edge the border still
+    // Where a group's inner seam meets another group's edge the focus edge still
     // runs along that edge, so a few vertices near such corners stay close.
-    const clear = inside.filter(v => groupSeams[v] > BORDER_FADE).length;
-    expect(clear / inside.length).toBeGreaterThan(0.9);
+    const clear = inside.filter(v => groupSeams[v] > EDGE_FADE).length;
+    expect(clear / inside.length).toBeGreaterThan(0.85);   // 89 % today
   });
 });
