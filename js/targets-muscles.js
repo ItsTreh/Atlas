@@ -29,7 +29,8 @@
   const SEC_OF = { intro: "intro", refine: "refine", chosen: "chosen" };
   const REFINE_AZ = -14, TURN_MS = 950;
   const shots = docShots("targets-doc-");
-  shots.set("intro", { d: 545, sx: .67, sy: .50, az: 0 });
+  // The opening stands where How it works left the figure: far off and to the right, clear of the title.
+  shots.set("intro", { d: 620, sx: .76, sy: .50, az: 0 });
   shots.set("refine", { d: 500, sx: .60, sy: .50, az: REFINE_AZ });
   shots.set("chosen", { d: 545, sx: .69, sy: .50, az: 16 });
   /* Each program framed from the side that shows it, turned a little, one way and then the other. */
@@ -120,8 +121,12 @@
   let fold = LAST, foldFor = null;
   let turn = 0, turnFrom = 0, turnGoal = 0, turnAt = 0;
   const keyY = {};
-  /* What the body shows when nothing is pointed at: on the reel, the program in view. */
-  const base = () => cur === "programs" && rosterP ? rosterP.muscles : null;
+  /* What the body shows when nothing is pointed at: on the opening, nothing
+     (a return here reads as a fresh start; the selection itself is kept),
+     on the reel the program in view, past it the selection. A muscle
+     clicked on the opening shows the selection again. */
+  let blank = false;
+  const base = () => cur === "intro" && blank ? [] : cur === "programs" && rosterP ? rosterP.muscles : null;
 
   function measure() {
     const { top, ch } = docRoom(sub, doc);
@@ -203,6 +208,7 @@
 
   function setSection(s) {
     cur = s;
+    blank = s === "intro";
     Stages.root.dataset.docAt = s;
     hover = hoverM = null;
     figure.preview(base());
@@ -554,6 +560,7 @@
   });
   selection.onChange(() => {
     if (selection.isEmpty()) skipped = false;
+    if (blank && live()) { blank = false; if (!hover && !hoverM) figure.preview(base()); }
     syncFold();
     paintPrograms(); paintRefine(); renderBoard();
   });
