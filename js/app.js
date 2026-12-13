@@ -166,17 +166,55 @@ function generateWeek() {
 /* --------------------------------- theme --------------------------------- */
 
 /* Light is the primary design, so the page always opens in it; dark is one
-   click away. */
+   click away. The roundel is a switch: on is night. */
 const root = document.documentElement;
 
-function paintThemeButton() {
-  const dark = root.dataset.theme === "dark";
-  $("theme-icon").textContent = dark ? "☀" : "☾";
-  $("theme-label").textContent = dark ? "Light" : "Dark";
-}
 $("theme").addEventListener("click", () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  paintThemeButton();
+  const dark = root.dataset.theme !== "dark";
+  root.dataset.theme = dark ? "dark" : "light";
+  $("theme").setAttribute("aria-checked", String(dark));
+});
+
+/* ------------------------------ begin again ------------------------------ */
+
+/* The lamp's panel holds one rare act: deleting every step's saved data and
+   opening ATLAS afresh. It asks once before it deletes (storage.js). */
+const lamp = {
+  get open() { return !$("lamp-panel").hidden; },
+  show(on) {
+    $("lamp-panel").hidden = !on;
+    $("lamp-more").setAttribute("aria-expanded", String(on));
+    $("lamp").classList.toggle("is-open", on);
+    if (!on) this.sure(false);
+  },
+  sure(on) {
+    $("lamp-ask").hidden = on;
+    $("lamp-sure").hidden = !on;
+    (on ? $("lamp-cancel") : $("lamp-begin")).focus({ preventScroll: true });
+  }
+};
+$("lamp-more").addEventListener("click", () => {
+  lamp.show(!lamp.open);
+  if (lamp.open) $("lamp-begin").focus({ preventScroll: true });
+});
+$("lamp-begin").addEventListener("click", () => lamp.sure(true));
+$("lamp-cancel").addEventListener("click", () => lamp.sure(false));
+$("lamp-delete").addEventListener("click", () => {
+  forgetJourney();
+  location.reload();
+});
+/* Escape, a click elsewhere or focus leaving closes it. */
+$("lamp").addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !lamp.open) return;
+  e.stopPropagation();
+  lamp.show(false);
+  $("lamp-more").focus();
+});
+document.addEventListener("pointerdown", e => {
+  if (lamp.open && !$("lamp").contains(e.target)) lamp.show(false);
+});
+$("lamp").addEventListener("focusout", e => {
+  if (lamp.open && e.relatedTarget && !$("lamp").contains(e.relatedTarget)) lamp.show(false);
 });
 /* The wordmark goes back to the start screen (start.js). */
 $("brand").addEventListener("click", () => StartScreen.replay());
@@ -201,7 +239,6 @@ if (restored && routine.sessions.length) {
 routine.selection.onChange(() => saveRoutine(routine));
 if (restored) saveRoutine(routine);
 
-paintThemeButton();
 /* A reload opens where the user was (storage.js, loadPlace). A new visit,
    closing ATLAS and opening it again included, opens on Targets, at How it
    works, with everything entered still there; it is greeted by the start

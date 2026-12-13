@@ -33,10 +33,28 @@
       <button type="button" data-goto="nutrition"><i class="sn" aria-hidden="true">III</i><span>Nutrition</span></button>
       <button type="button" data-goto="plan"><i class="sn" aria-hidden="true">IV</i><span>Week plan</span></button>
     </nav>
-    <div class="mast-end">
-      <button type="button" class="theme-btn" id="theme">
-        <span id="theme-icon" aria-hidden="true">☾</span><span class="visually-hidden">Switch to </span><span id="theme-label">Dark</span><span class="visually-hidden"> theme</span>
+    <!-- The lamp: a marble roundel the light rakes across, lit by day, a
+         crescent by night (app.js). Beside it, the way to begin again. -->
+    <div class="mast-end lamp" id="lamp">
+      <button type="button" class="lamp-stone" id="theme" role="switch" aria-checked="false" aria-label="Night">
+        <span class="lamp-face" aria-hidden="true"><span class="lamp-shade"></span></span>
       </button>
+      <button type="button" class="lamp-more" id="lamp-more" aria-expanded="false" aria-controls="lamp-panel" aria-label="More">
+        <span aria-hidden="true"></span>
+      </button>
+      <div class="lamp-panel" id="lamp-panel" hidden>
+        <div class="lamp-ask" id="lamp-ask">
+          <button type="button" class="lamp-begin" id="lamp-begin">Begin again</button>
+          <p class="lamp-note">Start the four stages over from the opening.</p>
+        </div>
+        <div class="lamp-sure" id="lamp-sure" hidden>
+          <p class="lamp-note" id="lamp-sure-text">This deletes your targets, measurements and week plan from this browser. It can't be undone.</p>
+          <div class="lamp-acts">
+            <button type="button" class="lamp-cancel" id="lamp-cancel">Keep them</button>
+            <button type="button" class="lamp-delete" id="lamp-delete">Delete and begin again</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 

@@ -104,3 +104,18 @@ describe("a reload or a new visit", () => {
     expect(app.isReload(undefined, now - 2000, now)).toBe(false);
   });
 });
+
+/* Begin again deletes what the four stages saved and where the user was,
+   so the next load is a new visit; the start screen's round stays. */
+describe("begin again", () => {
+  test("forgets the journey and nothing else", () => {
+    const own = loadApp();   // forgetting stops saves for the rest of the page's life
+    const store = new Map([
+      ["atlas.routine.v1", "{}"], ["atlas.measure.v1", "{}"], ["atlas.place", "{}"],
+      ["atlas.left", "1"], ["atlas.start", "{}"], ["other", "x"]
+    ]);
+    own.forgetJourney({ removeItem: k => store.delete(k) });
+    expect([...store.keys()].sort()).toEqual(["atlas.start", "other"]);
+    expect(own.JOURNEY_KEYS).toHaveLength(4);
+  });
+});

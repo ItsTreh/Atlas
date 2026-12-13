@@ -23,6 +23,7 @@ const STORAGE_KEY = "atlas.routine.v1";
  *  should survive a reload; see render(), the nutrition stage's `changed()`,
  *  the grid's endStroke(), the selection (app.js, once booted). */
 function saveRoutine(routine) {
+  if (journeyForgotten) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(routine.snapshot()));
   } catch {
@@ -48,6 +49,7 @@ function loadRoutine(routine) {
 const MEASURE_KEY = "atlas.measure.v1";
 
 function saveMeasure(m) {
+  if (journeyForgotten) return;
   try { localStorage.setItem(MEASURE_KEY, JSON.stringify(m.snapshot())); } catch {}
 }
 
@@ -61,6 +63,7 @@ function loadMeasure(m) {
 const PLACE_KEY = "atlas.place";
 
 function savePlace(place) {
+  if (journeyForgotten) return;
   try { localStorage.setItem(PLACE_KEY, JSON.stringify(place)); } catch {}
 }
 
@@ -94,6 +97,25 @@ function newVisit() {
   let navType, leftAt = null;
   try { navType = performance.getEntriesByType("navigation")[0].type; } catch {}
   try { leftAt = Number(localStorage.getItem(LEFT_KEY)) || null; } catch {}
-  addEventListener("pagehide", () => { try { localStorage.setItem(LEFT_KEY, String(Date.now())); } catch {} });
+  addEventListener("pagehide", () => {
+    if (journeyForgotten) return;   // Begin again: the next load is a new visit
+    try { localStorage.setItem(LEFT_KEY, String(Date.now())); } catch {}
+  });
   return !isReload(navType, leftAt, Date.now());
+}
+
+/* Begin again: everything the four stages saved, and where the user was, so
+   the next load is a new visit with nothing entered. The start screen's
+   round of openings (start.js) is not the user's data and stays. */
+const JOURNEY_KEYS = [STORAGE_KEY, MEASURE_KEY, PLACE_KEY, LEFT_KEY];
+/* Set once the journey is forgotten: nothing saves again before the page goes. */
+let journeyForgotten = false;
+
+/** Deletes the saved journey from `store` (localStorage by default). */
+function forgetJourney(store) {
+  journeyForgotten = true;
+  try {
+    const s = store || localStorage;
+    for (const k of JOURNEY_KEYS) s.removeItem(k);
+  } catch {}
 }
