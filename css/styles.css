@@ -268,57 +268,42 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 }
 .stage-nav button[aria-current="step"]::after { transform: scaleX(1); }
 
-/* The lamp: the theme as a marble roundel under a moving light. By day
-   the light stands in front and the stone is lit through, its shadow soft
-   at the far edge; by night it falls from behind and leaves a crescent.
-   The light's place and the stone's tones are registered properties, so
-   the change is the light travelling, not a swap. */
-@property --lamp-lx { syntax: "<percentage>"; inherits: false; initial-value: 34%; }
-@property --lamp-ly { syntax: "<percentage>"; inherits: false; initial-value: 28%; }
-@property --lamp-hi { syntax: "<color>"; inherits: false; initial-value: #fffdf8; }
-@property --lamp-lit { syntax: "<color>"; inherits: false; initial-value: #ece6db; }
-@property --lamp-mid { syntax: "<color>"; inherits: false; initial-value: #c7bdae; }
-@property --lamp-dark { syntax: "<color>"; inherits: false; initial-value: #8c8274; }
-
+/* The lamp: the theme as light on a roundel, drawn like the rest of the
+   masthead, in a hairline of ink. A flat shade slides across it: day
+   leaves a sliver of shadow at its edge, night a sliver of light. */
 .lamp { position: relative; display: flex; align-items: center; }
 .lamp-stone, .lamp-cord {
   position: relative; height: 40px; padding: 0;
   background: none; border: 0; cursor: pointer;
 }
-.lamp-stone { display: grid; place-items: center; width: 40px; border-radius: 50%; }
+.lamp-stone { display: grid; place-items: center; width: 36px; border-radius: 50%; }
 .lamp-face {
-  width: 24px; height: 24px; border-radius: 50%;
-  background: radial-gradient(circle 27px at var(--lamp-lx) var(--lamp-ly),
-    var(--lamp-hi) 0, var(--lamp-lit) 7px, var(--lamp-mid) 15px, var(--lamp-dark) 23px);
-  box-shadow: 0 1px 2px rgba(36, 32, 27, .16), inset 0 0 0 .5px rgba(36, 32, 27, .14);
-  transition: --lamp-lx 1.1s var(--ease-move), --lamp-ly 1.1s var(--ease-move),
-              --lamp-hi .6s ease, --lamp-lit .6s ease, --lamp-mid .6s ease, --lamp-dark .6s ease,
-              box-shadow .6s ease;
+  position: relative; width: 16px; height: 16px; border-radius: 50%; overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--ink-soft);
 }
-.lamp-stone:hover .lamp-face { --lamp-lx: 24%; --lamp-ly: 34%; }
-[data-theme="dark"] .lamp-face {
-  --lamp-lx: -36%; --lamp-ly: 30%;
-  --lamp-hi: #fff2d2; --lamp-lit: #eadcbd; --lamp-mid: #857862; --lamp-dark: #25211b;
-  box-shadow: -3px -1px 12px -4px rgba(255, 222, 165, .32), inset 0 0 0 .5px rgba(237, 230, 217, .16);
+.lamp-face::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: var(--ink-soft);
+  transform: translateX(72%);
+  transition: transform .9s var(--ease-move), background .2s ease;
 }
-[data-theme="dark"] .lamp-stone:hover .lamp-face { --lamp-lx: -24%; }
+.lamp-stone:hover .lamp-face { box-shadow: inset 0 0 0 1px var(--ink); }
+.lamp-stone:hover .lamp-face::after { background: var(--ink); transform: translateX(66%); }
+/* By night the stone is the light and the shade is the dark of the room. */
+[data-theme="dark"] .lamp-face { background: var(--ink-soft); }
+[data-theme="dark"] .lamp-face::after { background: var(--bg); transform: translateX(24%); }
+[data-theme="dark"] .lamp-stone:hover .lamp-face { background: var(--ink); }
+[data-theme="dark"] .lamp-stone:hover .lamp-face::after { background: var(--bg); transform: translateX(36%); }
 
-/* The cord: a hairline hanging beside the stone, a bead at its end. It
-   gives a little under the pointer and pulls down while the panel is open. */
-.lamp-cord { width: 18px; margin-left: -4px; }
+/* The cord: one hairline beside the stone, pulled down while the panel is open. */
+.lamp-cord { width: 14px; margin-left: -2px; }
 .lamp-line {
-  position: absolute; left: 50%; top: 9px; width: 1px; height: 15px;
-  background: var(--ink-faint); transform-origin: top;
-  transition: height .45s var(--ease-out), background .2s ease;
+  position: absolute; left: 50%; top: 13px; width: 1px; height: 14px;
+  background: var(--ink-faint);
+  transition: transform .45s var(--ease-out), background .2s ease;
 }
-.lamp-line::after {
-  content: ""; position: absolute; left: -2px; bottom: -4px; width: 5px; height: 5px; border-radius: 50%;
-  background: var(--ink-faint); transition: background .2s ease;
-}
-.lamp-cord:hover .lamp-line { height: 17px; }
-.lamp.is-open .lamp-line { height: 21px; }
-.lamp-cord:hover .lamp-line, .lamp.is-open .lamp-line,
-.lamp-cord:hover .lamp-line::after, .lamp.is-open .lamp-line::after { background: var(--ink); }
+.lamp-cord:hover .lamp-line, .lamp.is-open .lamp-line { background: var(--ink); }
+.lamp.is-open .lamp-line { transform: translateY(5px); }
 
 /* The panel: a caption under the lamp, no box. */
 .lamp-panel {
@@ -350,7 +335,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .lamp-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-faint); }
 
 @media (prefers-reduced-motion: reduce) {
-  .lamp-face, .lamp-line { transition: none; }
+  .lamp-face::after, .lamp-line { transition: none; }
   .lamp-panel { animation: none; }
 }
 
