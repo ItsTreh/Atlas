@@ -42,7 +42,7 @@ const EXPORTS = [
   "WORKOUT", "WorkoutBuilder", "Workout", "LIFT_KINDS", "COMPOUND_MOVEMENTS",
   "WeeklyRoutine", "Scheduler", "TRAINING_DAYS_RANGE", "SPLITS",
   "BodyMeasure", "MEASURE_LIMITS", "RESTING_BURN", "restingBurn", "romanNumeral", "feetInches", "poundsOf",
-  "ANATOMY_MODEL", "ANATOMY_REGIONS", "isReload", "RELOAD_GAP_MS"
+  "ANATOMY_MODEL", "ANATOMY_REGIONS", "isReload", "RELOAD_GAP_MS", "forgetJourney", "JOURNEY_KEYS"
 ];
 
 /** The logic scripts, in index.html order. */

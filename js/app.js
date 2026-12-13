@@ -166,17 +166,95 @@ function generateWeek() {
 /* --------------------------------- theme --------------------------------- */
 
 /* Light is the primary design, so the page always opens in it; dark is one
-   click away. */
+   click away. The roundel is a switch: on is night. */
 const root = document.documentElement;
 
-function paintThemeButton() {
-  const dark = root.dataset.theme === "dark";
-  $("theme-icon").textContent = dark ? "☀" : "☾";
-  $("theme-label").textContent = dark ? "Light" : "Dark";
-}
 $("theme").addEventListener("click", () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  paintThemeButton();
+  const dark = root.dataset.theme !== "dark";
+  root.dataset.theme = dark ? "dark" : "light";
+  $("theme").setAttribute("aria-checked", String(dark));
+});
+
+/* ------------------------------ begin again ------------------------------ */
+
+/* The lamp's cord opens one rare act: deleting every step's saved data and
+   opening ATLAS afresh (storage.js). It is held, not clicked, so it can't
+   happen by accident: a line fills under the words while it is held, and
+   letting go stops it. A screen reader's click, which can't be held, asks
+   for a second press instead. */
+const BEGIN_HOLD_MS = 1400;
+const lamp = {
+  hold: null, armed: null,
+  get el() { return $("lamp"); },
+  get open() { return !$("lamp-panel").hidden; },
+  show(on) {
+    $("lamp-panel").hidden = !on;
+    $("lamp-more").setAttribute("aria-expanded", String(on));
+    this.el.classList.toggle("is-open", on);
+    if (!on) { this.stop(); this.disarm(); }
+  },
+  start() {
+    if (this.hold) return;
+    this.el.classList.add("is-holding");
+    this.hold = setTimeout(() => this.go(), BEGIN_HOLD_MS);
+  },
+  stop() {
+    clearTimeout(this.hold);
+    this.hold = null;
+    this.el.classList.remove("is-holding");
+  },
+  disarm() {
+    clearTimeout(this.armed);
+    this.armed = null;
+    $("lamp-note").textContent = "Hold to delete everything you entered and start over.";
+  },
+  go() {
+    this.hold = null;
+    this.el.classList.add("is-going");
+    forgetJourney();
+    location.reload();
+  }
+};
+$("lamp-more").addEventListener("click", () => {
+  lamp.show(!lamp.open);
+  if (lamp.open) $("lamp-begin").focus({ preventScroll: true });
+});
+const begin = $("lamp-begin");
+begin.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  begin.setPointerCapture(e.pointerId);
+  lamp.start();
+});
+for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) begin.addEventListener(t, () => lamp.stop());
+begin.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  if (!e.repeat) lamp.start();
+});
+begin.addEventListener("keyup", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  lamp.stop();
+});
+begin.addEventListener("contextmenu", e => e.preventDefault());   // a long touch is the hold, not a menu
+begin.addEventListener("click", e => {
+  if (e.detail !== 0) return;   // a pointer: the hold decides
+  if (lamp.armed) { lamp.go(); return; }
+  $("lamp-note").textContent = "Press again to delete everything you entered.";
+  lamp.armed = setTimeout(() => lamp.disarm(), 6000);
+});
+/* Escape, a click elsewhere or focus leaving closes it. */
+lamp.el.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !lamp.open) return;
+  e.stopPropagation();
+  lamp.show(false);
+  $("lamp-more").focus();
+});
+document.addEventListener("pointerdown", e => {
+  if (lamp.open && !lamp.el.contains(e.target)) lamp.show(false);
+});
+lamp.el.addEventListener("focusout", e => {
+  if (lamp.open && e.relatedTarget && !lamp.el.contains(e.relatedTarget)) lamp.show(false);
 });
 /* The wordmark goes back to the start screen (start.js). */
 $("brand").addEventListener("click", () => StartScreen.replay());
@@ -201,7 +279,6 @@ if (restored && routine.sessions.length) {
 routine.selection.onChange(() => saveRoutine(routine));
 if (restored) saveRoutine(routine);
 
-paintThemeButton();
 /* A reload opens where the user was (storage.js, loadPlace). A new visit,
    closing ATLAS and opening it again included, opens on Targets, at How it
    works, with everything entered still there; it is greeted by the start

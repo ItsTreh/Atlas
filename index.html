@@ -33,10 +33,19 @@
       <button type="button" data-goto="nutrition"><i class="sn" aria-hidden="true">III</i><span>Nutrition</span></button>
       <button type="button" data-goto="plan"><i class="sn" aria-hidden="true">IV</i><span>Week plan</span></button>
     </nav>
-    <div class="mast-end">
-      <button type="button" class="theme-btn" id="theme">
-        <span id="theme-icon" aria-hidden="true">☾</span><span class="visually-hidden">Switch to </span><span id="theme-label">Dark</span><span class="visually-hidden"> theme</span>
+    <!-- The lamp: a roundel the light moves across, lit by day, a sliver
+         of light by night (app.js). The hairline beside it opens Begin again. -->
+    <div class="mast-end lamp" id="lamp">
+      <button type="button" class="lamp-stone" id="theme" role="switch" aria-checked="false" aria-label="Night">
+        <span class="lamp-face" aria-hidden="true"></span>
       </button>
+      <button type="button" class="lamp-cord" id="lamp-more" aria-expanded="false" aria-controls="lamp-panel" aria-label="Begin again">
+        <span class="lamp-line" aria-hidden="true"></span>
+      </button>
+      <div class="lamp-panel" id="lamp-panel" hidden>
+        <button type="button" class="lamp-begin" id="lamp-begin" aria-describedby="lamp-note">Begin again<span class="lamp-fill" aria-hidden="true"></span></button>
+        <p class="lamp-note" id="lamp-note">Hold to delete everything you entered and start over.</p>
+      </div>
     </div>
   </header>
 

@@ -268,13 +268,76 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 }
 .stage-nav button[aria-current="step"]::after { transform: scaleX(1); }
 
-.theme-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 10px; border-radius: var(--r-md);
-  border: 1px solid transparent; background: none; color: var(--ink-soft);
-  font: var(--t-control); font-size: 12.5px; cursor: pointer;
+/* The lamp: the theme as light on a roundel, drawn like the rest of the
+   masthead, in a hairline of ink. A flat shade slides across it: day
+   leaves a sliver of shadow at its edge, night a sliver of light. */
+.lamp { position: relative; display: flex; align-items: center; }
+.lamp-stone, .lamp-cord {
+  position: relative; height: 40px; padding: 0;
+  background: none; border: 0; cursor: pointer;
 }
-.theme-btn:hover { color: var(--ink); border-color: var(--line); }
+.lamp-stone { display: grid; place-items: center; width: 36px; border-radius: 50%; }
+.lamp-face {
+  position: relative; width: 16px; height: 16px; border-radius: 50%; overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--ink-soft);
+}
+.lamp-face::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: var(--ink-soft);
+  transform: translateX(72%);
+  transition: transform .9s var(--ease-move), background .2s ease;
+}
+.lamp-stone:hover .lamp-face { box-shadow: inset 0 0 0 1px var(--ink); }
+.lamp-stone:hover .lamp-face::after { background: var(--ink); transform: translateX(66%); }
+/* By night the stone is the light and the shade is the dark of the room. */
+[data-theme="dark"] .lamp-face { background: var(--ink-soft); }
+[data-theme="dark"] .lamp-face::after { background: var(--bg); transform: translateX(24%); }
+[data-theme="dark"] .lamp-stone:hover .lamp-face { background: var(--ink); }
+[data-theme="dark"] .lamp-stone:hover .lamp-face::after { background: var(--bg); transform: translateX(36%); }
+
+/* The cord: one hairline beside the stone, pulled down while the panel is open. */
+.lamp-cord { width: 14px; margin-left: -2px; }
+.lamp-line {
+  position: absolute; left: 50%; top: 13px; width: 1px; height: 14px;
+  background: var(--ink-faint);
+  transition: transform .45s var(--ease-out), background .2s ease;
+}
+.lamp-cord:hover .lamp-line, .lamp.is-open .lamp-line { background: var(--ink); }
+.lamp.is-open .lamp-line { transform: translateY(5px); }
+
+/* The panel: a caption under the lamp, no box. */
+.lamp-panel {
+  position: absolute; top: calc(100% + 2px); right: 2px; width: 270px; pointer-events: auto;
+  padding: 12px 14px 28px 40px; margin-right: -14px;
+  text-align: right; color: var(--ink);
+  /* the ground, fading out around the words rather than a card's edge */
+  background: radial-gradient(ellipse 110% 105% at 100% 35%, var(--bg) 72%, transparent 100%);
+  animation: lamp-in .4s var(--ease-out);
+}
+@keyframes lamp-in { from { opacity: 0; transform: translateY(-4px); } }
+.lamp-begin {
+  position: relative; display: inline-block; padding: 2px 0 7px; background: none; border: 0; cursor: pointer;
+  font: 500 22px/1.1 var(--serif); color: var(--ink);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+}
+/* Under the words, the hold: a hairline that fills from the right while it
+   is held, and runs back when it is let go. */
+.lamp-begin::before, .lamp-fill {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+}
+.lamp-begin::before { background: var(--line); }
+.lamp-fill {
+  background: var(--err); transform: scaleX(0); transform-origin: right;
+  transition: transform .3s var(--ease-out);
+}
+.lamp.is-holding .lamp-fill, .lamp.is-going .lamp-fill { transform: none; transition: transform 1.4s linear; }
+.lamp.is-holding .lamp-begin, .lamp.is-going .lamp-begin { color: var(--err); transition: color 1.4s ease; }
+.lamp-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-faint); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-face::after, .lamp-line { transition: none; }
+  .lamp-panel { animation: none; }
+}
 
 /* --------------------------------- footer --------------------------------- */
 
@@ -1913,7 +1976,6 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
   .rail { align-self: stretch; }
   .mast-stage { display: inline; white-space: nowrap; }
   .stage-nav { display: none; }
-  #theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* still names the button */
 
   .anatomy-stage { top: var(--bar); height: 52vh; }
   .atlas:not([data-stage="targets"]) .anatomy-stage { height: 28vh; }
