@@ -144,6 +144,25 @@ const Stages = {
     this.run(() => {}, settle, () => this.landed());
   },
 
+  /**
+   * Back to the start screen (the wordmark): the interface goes out as in
+   * any change, then the page is held on Targets, at How it works, as a new
+   * visit opens, with everything entered still there. `then` brings the
+   * start screen in. False when a change is under way.
+   */
+  hold(then) {
+    if (this.busy || this.opening) return false;
+    this.busy = true;
+    delete this.root.dataset.shown;
+    this.setPhase("out");
+    setTimeout(() => {
+      this.busy = false;
+      this.start("targets", true);
+      then();
+    }, this.still ? STAGE_TIMING.outStill : STAGE_TIMING.out);
+    return true;
+  },
+
   /** The current stage's shot (SCULPTURE_SHOTS, or "targets"). */
   shot() { return this.call("shot") || this.current; },
 

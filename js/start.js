@@ -5,7 +5,8 @@
    sculpture in one of five ways (START_VARIANTS), a different one each
    time: the next of a shuffled round, so every variant is seen once before
    any comes back. index.html?start=<variant> opens on that one, reload or
-   not; ?start=off skips it.
+   not; ?start=off skips it. The wordmark (ATLAS, top left) comes back to
+   it from any stage, on the next variant (replay).
 
      cinematic   the figure from below, left; ATLAS and Begin beside it
      torso       the chest rising out of the bottom edge; ATLAS above it
@@ -97,9 +98,18 @@ const StartScreen = {
     return v;
   },
 
-  /** Opens on a variant, while Stages holds the page. */
-  play() {
+  /**
+   * Opens on a variant, while Stages holds the page. `back` is a return
+   * from the stages (replay): the camera goes from where it is straight to
+   * the opening's shot, with no approach.
+   */
+  play(back = false) {
     if (!Stages.opening) return;
+    clearTimeout(this.timer);
+    cancelAnimationFrame(this.raf);
+    this.p = 0;
+    this.drag = null;
+    this.auto = false;
     const v = this.variant = this.pick(), el = this.el;
     Stages.root.dataset.opening = v;
     el.dataset.variant = v;
@@ -119,12 +129,40 @@ const StartScreen = {
       this.setPhase("idle");
       return;
     }
+    if (back) {
+      // The words come in once the camera has nearly landed.
+      figure.setShot("start-" + v);
+      this.setPhase("intro");
+      const until = performance.now() + STAGE_TIMING.landBy;
+      const ready = () => {
+        const left = figure.moveRemaining ? figure.moveRemaining() : 0;
+        if (left > START_TIMING.leave && performance.now() < until) { this.timer = setTimeout(ready, Math.min(left, 100)); return; }
+        this.setPhase("idle");
+      };
+      this.timer = setTimeout(ready, START_TIMING.approach);
+      return;
+    }
     figure.scrubShot("start-" + v + "-pre", "start-" + v + "-pre", 1);
     this.setPhase("intro");
     this.timer = setTimeout(() => {
       figure.setShot("start-" + v);
       this.timer = setTimeout(() => this.setPhase("idle"), START_TIMING.ready);
     }, START_TIMING.approach);
+  },
+
+  /**
+   * The wordmark: back from the stages to the start screen, on the next
+   * variant of the round. Where the start screen can't play (no camera to
+   * move, or ?start=off), it goes back to the start of Targets instead.
+   */
+  replay() {
+    if (this.phase !== "done" && this.phase !== "off") return;
+    if (!this.plays(true)) {
+      Stages.go("targets");
+      return;
+    }
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    Stages.hold(() => this.play(true));
   },
 
   setPhase(phase) {
@@ -192,7 +230,7 @@ const StartScreen = {
     this.drag = null;
     this.setPhase("out");
     this.paint();
-    this.unwire();
+    if (this.unwire) this.unwire();
     // Focus leaves with the overlay, so the stage takes it once it lands (Stages.landed).
     if (this.el.contains(document.activeElement)) document.activeElement.blur();
     this.timer = setTimeout(() => {
@@ -314,7 +352,7 @@ const StartScreen = {
       for (const [type, fn] of Object.entries(ptr)) hit.removeEventListener(type, fn);
       $("start-begin").removeEventListener("click", begin);
       $("start-cue").removeEventListener("click", begin);
-      this.unwire = () => {};
+      this.unwire = null;
     };
   }
 };

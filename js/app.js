@@ -178,6 +178,8 @@ $("theme").addEventListener("click", () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
   paintThemeButton();
 });
+/* The wordmark goes back to the start screen (start.js). */
+$("brand").addEventListener("click", () => StartScreen.replay());
 
 /* ---------------------------------- boot --------------------------------- */
 
