@@ -89,7 +89,7 @@ to that view's owner.
 
 One fixed screen (`.atlas`), nothing scrolls the page, panes with
 `data-scroll` scroll themselves. Masthead: `#stage-nav` (`[data-goto]`),
-`#theme` (the lamp; `#lamp-more` opens Begin again). Footer: `#foot-back`, `#foot-dots`, `#foot-skip`, `#foot-hint`,
+`#theme` (the lamp; `#lamp-more`, its cord, opens Begin again (held)). Footer: `#foot-back`, `#foot-dots`, `#foot-skip`, `#foot-hint`,
 `#foot-next`. Stages `#stage-targets`, `#stage-nutrition`, `#stage-plan`;
 the sculpture `#anatomy-stage` sits behind them all.
 
