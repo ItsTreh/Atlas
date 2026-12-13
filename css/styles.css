@@ -238,7 +238,10 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .masthead :is(button, a) { pointer-events: auto; }
 .mast-start { display: flex; align-items: baseline; gap: 16px; }
 /* The wordmark is cut in the serif, as on the start screen: an inscription. */
-.brand { font: 500 19px/1 var(--serif); letter-spacing: .32em; color: var(--ink); }
+.brand { font: 500 19px/1 var(--serif); letter-spacing: .32em; color: var(--ink);
+         background: none; border: 0; padding: 0; cursor: pointer; transition: opacity .2s ease; }
+/* A way back to the start screen (start.js, replay): it answers the pointer as quietly as it sits. */
+.brand:hover { opacity: .6; }
 .mast-stage { display: none; font: var(--t-label); letter-spacing: var(--track-label);
               text-transform: uppercase; color: var(--ink-faint); }
 /* A stage's number is a Roman numeral, cut in the serif: the nav, the
