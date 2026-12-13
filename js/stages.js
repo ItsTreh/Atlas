@@ -23,7 +23,7 @@
    views own their content and the routine owns the data.
 
    The user moves with the navigation in the masthead, the footer's
-   Continue, or an intentional scroll: a firm wheel gesture over anything
+   Continue, or the wheel: one gesture, one step (wheel.js), over anything
    that is not itself scrolling.
 
    The page can open held (start(name, true)): the stage is drawn but its
@@ -39,11 +39,6 @@ const STAGE_NUMERALS = { targets: "I", measure: "II", nutrition: "III", plan: "I
 /* Phase lengths in ms; with reduced motion, just long enough to swap.
    `landBy` is the longest a change waits for the camera to land. */
 const STAGE_TIMING = { out: 300, settle: 1250, outStill: 60, settleStill: 120, landBy: 5000 };
-
-/* The wheel: how far (deltaY, summed while the gestures keep coming within
-   `gap` ms) counts as meaning it, and how long after a pane scrolled the
-   wheel is left to it. */
-const STAGE_WHEEL = { threshold: 260, gap: 450, quiet: 450 };
 
 /* Below this width, or on a portrait tablet (where the rails would leave
    the body no room between them), the sculpture sits in a band above the
@@ -139,8 +134,7 @@ const Stages = {
     delete this.root.dataset.opening;
     // The wheel gesture that finished the start screen may still be
     // running: it is spent, so it doesn't carry on to the next stage.
-    this.wheelAt = performance.now();
-    this.spent = true;
+    wheelGesture.take();
     this.run(() => {}, settle, () => this.landed());
   },
 
@@ -338,34 +332,27 @@ const Stages = {
   /* -------------------------------- input -------------------------------- */
 
   /**
-   * An intentional scroll moves on a stage: deltaY adding up past the
-   * threshold within a gesture. Anything that scrolls itself (marked
-   * data-scroll) takes the wheel first, and keeps it for a moment after.
+   * One wheel gesture moves on one stage (wheel.js). A stage's own steps
+   * read the same gesture first, and take it while they have somewhere to
+   * go; at either end it is left here. Anything that scrolls itself (marked
+   * data-scroll) spends the gesture while it can still scroll, so reaching
+   * its end stops there, and the next gesture moves on.
    */
   wheel(e) {
-    if (this.opening || this.narrow || this.call("wheel") === false) return;
-    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    const now = performance.now();
-    // One gesture moves one stage. Events closer together than the gap are
-    // one gesture however long it lasts (a trackpad's fling runs on through
-    // the change), so after it has moved a stage the rest of it is spent.
-    if (now - (this.wheelAt || 0) > STAGE_WHEEL.gap) { this.acc = 0; this.spent = false; }
-    this.wheelAt = now;
-    if (this.busy || this.spent) return;
+    if (this.opening || this.narrow || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const dir = wheelGesture.read(e);
+    // A gesture arriving mid-change is swallowed: it never lands a second stage.
+    if (this.busy) { if (dir) wheelGesture.take(); return; }
+    if (this.call("wheel") === false) return;
     const pane = e.target && e.target.closest && e.target.closest("[data-scroll]");
     if (pane) {
       const down = e.deltaY > 0;
       const can = down ? pane.scrollTop + pane.clientHeight < pane.scrollHeight - 2 : pane.scrollTop > 2;
-      if (can) { this.acc = 0; this.scrolledAt = now; return; }
+      if (can) { wheelGesture.take(); return; }
     }
-    if (now - (this.scrolledAt || 0) < STAGE_WHEEL.quiet) return;
-    this.acc = (this.acc || 0) + e.deltaY;
-    if (Math.abs(this.acc) > STAGE_WHEEL.threshold) {
-      const down = this.acc > 0;
-      this.acc = 0;
-      this.spent = true;
-      if (down) this.next(); else this.back();
-    }
+    if (!dir) return;
+    wheelGesture.take();
+    if (dir > 0) this.next(); else this.back();
   },
 
   wire() {

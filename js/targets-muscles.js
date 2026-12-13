@@ -115,7 +115,7 @@
   const live = () => !!flowDoc("focus");
 
   /* ------------------------------- geometry ------------------------------- */
-  let H = 0, R = 0, max = 0, y = 0, target = 0, cur = null, skipped = false, atEnd = false, owns = false, movedAt = 0;
+  let H = 0, R = 0, max = 0, y = 0, target = 0, cur = null, skipped = false, atEnd = false, vy = 0;
   let hover = null, hoverM = null, undo = null, rosterP = null;
   /* The reel ends at `fold`: the program started from, or one gone to past it. */
   let fold = LAST, foldFor = null;
@@ -459,9 +459,9 @@
   const wake = docTicker(dt => {
     let moved = false;
     if (live()) {
-      if (Math.abs(target - y) > .3) {
-        y += (target - y) * (1 - Math.exp(-dt / 130));
-        if (Math.abs(target - y) <= .3) { y = target; settleFigure(); }
+      if (Math.abs(target - y) > .3 || vy) {
+        [y, vy] = docGlide(y, vy, target, dt);
+        if (!vy) settleFigure();
         moved = true;
       }
       if (turn !== turnGoal) {
@@ -484,7 +484,6 @@
     const lim = limit();
     if (v > lim + 1 && lim < max) nudge();
     target = Math.max(0, Math.min(lim, v));
-    movedAt = performance.now();
     clearTimeout(snapTimer);
     snapTimer = setTimeout(() => { target = Math.min(limit(), keyY[nearestKey(target)]); wake(); }, 200);
     wake();
@@ -504,26 +503,31 @@
   const progKey = () => applied() ? RKEYS[PROGRAMS.indexOf(applied())] : firstKey("programs");
   const goKey = k => { if (k === "refine" || k === "chosen") skipped = skipped || !selection.isEmpty(); go(keyY[k === "programs" ? progKey() : k]); };
 
+  /* A wheel gesture goes one place on the page (wheel.js): a section, or a
+     program on the reel. Past either end it is left to the stages. */
   addEventListener("wheel", e => {
-    owns = false;
-    if (!live() || Stages.busy || e.ctrlKey) return;
-    const d = wheelDelta(e);
-    if (!d) return;
-    // On the reel, the wheel turns it, every program, and holds at either end.
-    if (cur === "programs" && e.target instanceof Element && e.target.closest(".pxr")) {
-      owns = true;
+    if (!live() || Stages.busy || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const dir = wheelGesture.read(e);
+    if (!dir) return;
+    const here = nearestKey(target), take = () => { wheelGesture.take(); return true; };
+    // On the reel, a gesture turns it a program, every program, and holds at either end.
+    if (SEC_OF[here] === "programs" && e.target instanceof Element && e.target.closest(".pxr")) {
+      take();
       setFold(LAST);
-      const lo = keyY[firstKey("programs")], hi = keyY[lastKey("programs")];
-      const to = Math.max(lo, Math.min(hi, target + d));
-      if (Math.abs(to - target) > .5) go(to);
+      const k = RKEYS[RKEYS.indexOf(nearestKey(target)) + dir];
+      if (k) go(keyY[k]);
       return;
     }
-    // Off it, with a program chosen, the page goes up past the programs, not back through them.
-    if (cur === "programs" && d < 0 && applied()) { owns = true; go(keyY.intro); return; }
-    const lim = limit(), can = d > 0 ? target < lim - .5 : target > .5;
-    if (d > 0 && !can && lim < max) nudge();
-    owns = can || performance.now() - movedAt < 650 || (d > 0 && lim < max);
-    if (can) go(target + d);
+    // Off it, with a program chosen, the page goes up past the programs, not back through them,
+    // and down into them lands on the one started from.
+    if (SEC_OF[here] === "programs" && dir < 0 && applied()) return take() && go(keyY.intro);
+    if (here === "intro" && dir > 0) return take() && go(keyY[progKey()]);
+    const lim = limit(), y0 = keyY[here], places = [...new Set(KEYS.map(k => keyY[k]))];
+    const to = dir > 0 ? places.find(v => v > y0 + .5) : places.reverse().find(v => v < y0 - .5);
+    if (to === undefined) return;
+    take();
+    // Down from the programs waits for a choice (or a skip): the gesture shows the way.
+    if (to > lim + .5) nudge(); else go(to);
   }, { capture: true, passive: true });
 
   addEventListener("keydown", e => {
@@ -574,7 +578,7 @@
       fold = foldFor ? PROGRAMS.indexOf(foldFor) : LAST;
       measure();
       // From Training focus the page opens at what is chosen; otherwise at the top.
-      y = target = keyY[from === "train" ? "chosen" : "intro"];
+      vy = 0; y = target = keyY[from === "train" ? "chosen" : "intro"];
       turnFrom = turnGoal = 0; setTurn(0);
       cur = null;
       render(); paintRefine(); renderBoard(); settleFigure();
@@ -586,7 +590,6 @@
       delete Stages.root.dataset.docAt;
     },
     shot: () => shots.name(nearestKey(y)).replace(/-front$/, ""),
-    owns: () => owns,
     atEnd: () => atEnd,
     hint: () => limit() < max ? "" : "Scroll down",
     focus: () => $("doc-title")

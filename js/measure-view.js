@@ -769,19 +769,13 @@
   addEventListener("pointerup", () => room.release());
   addEventListener("pointercancel", () => room.release());
 
-  /* The wheel goes from step to step, and leaves the stage at either end. */
-  let owns = false, acc = 0, spent = false, wheelAt = 0, movedAt = 0;
+  /* A wheel gesture goes a step (wheel.js); at either end it is left to the stages. */
   addEventListener("wheel", e => {
-    owns = false;
     if (!live() || Stages.busy || Stages.narrow || e.ctrlKey || (e.target.closest && e.target.closest(".mz-ro input"))) return;
-    const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 32 : 1);
-    if (now - wheelAt > 380) { acc = 0; spent = false; }
-    wheelAt = now;
-    const can = d > 0 ? ui.step < STEPS.length - 1 : ui.step > 0;
-    owns = can || now - movedAt < 750;
-    if (!can || spent) return;
-    acc += d;
-    if (Math.abs(acc) > 70) { acc = 0; spent = true; movedAt = now; room.go(ui.step + Math.sign(d)); }
+    const dir = wheelGesture.read(e);
+    if (!dir || !(dir > 0 ? ui.step < STEPS.length - 1 : ui.step > 0)) return;
+    wheelGesture.take();
+    room.go(ui.step + dir);
   }, { capture: true, passive: true });
 
   addEventListener("keydown", e => {
@@ -885,8 +879,6 @@
     },
     place: () => STEPS[ui.step],
     shot: () => Stages.narrow ? "measure" : "measure-plate",
-    // The wheel goes from step to step, and leaves the stage at either end.
-    wheel: () => owns ? false : undefined,
     focus: () => $("mz-title"),
     footer() {
       const s = ui.step, end = s === STEPS.length - 1;

@@ -145,6 +145,7 @@ js/                      ── data and logic: no page code, all tested ──
   nutrition.js, foods.js calorie and protein targets; foods, diets, example meals
   measure.js             the measure's four facts and the resting-burn estimate
   storage.js             saves your inputs in the browser, and restores them
+  wheel.js               the wheel read as gestures: one gesture, one step
 
                          ── the figure ──
   anatomy-load.js        loads the sculpture, unless ?anatomy=procedural

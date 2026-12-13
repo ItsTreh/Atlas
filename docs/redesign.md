@@ -68,8 +68,12 @@ rearranges the screen. With reduced motion the phases shrink to a swap.
 Each stage registers a view: `enter`, `shot`, `dim`, `highlight`, `footer`,
 `onNext`/`onBack`/`onSkip`, `wheel`, `focus`. The controller only
 sequences; the views own their content; the routine owns the data. Users
-move with the masthead, the footer, any `data-goto` link, or an intentional
-scroll (a firm wheel gesture over anything that is not itself scrolling).
+move with the masthead, the footer, any `data-goto` link, or the wheel:
+one gesture is one step, wherever it lands (a stage, a section of a page, a
+program on the reel, a step within a stage), and its momentum never walks
+on into a second (`js/wheel.js`, the user's call, 2026-11-28). A gesture
+arriving mid-change is swallowed; anything that scrolls itself spends the
+gesture while it can still scroll.
 Focus follows the user to the new stage when it was left on the old one.
 
 ### The sculpture's camera — `js/anatomy-sculpture.js`

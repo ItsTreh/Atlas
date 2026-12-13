@@ -52,7 +52,7 @@ SCULPTURE_SHOTS["nutrition-niche"] = { az: -16, el: 0, ty: 79, d: 3400, sx: .5, 
 
 /* Where the walk is, and what is open or pointed at. */
 const pv = {
-  station: 0, target: 0, cam: -0.6, cv: 0, acc: 0, edge: 0, locked: false, lastWheel: 0, lockDir: 0, peak: 0, low: 0,
+  station: 0, target: 0, cam: -0.6, cv: 0, acc: 0,
   dh: [], ap: [], mx: -1e4, my: -1e4, overHit: false, hoverArch: -1,
   k: 1, ox: 0, oy: 0, vw: 0, vh: 0, t0: 0, lt: 0, raf: 0, leftAt: 0,
   chooser: null, hoverGoal: null, hoverFood: null, ledger: false, shift: {}
@@ -739,43 +739,17 @@ function pvGoTo(t) {
 }
 
 /*
- * The wheel takes one step a gesture. After a step it is held, so a
- * trackpad's momentum doesn't walk on by itself, until the gesture is over:
- * the wheel pauses (`quiet` ms), turns back (at once, even mid-walk), or a
- * fresh swipe rises out of the momentum's tail (a delta `rise` times the
- * lowest since the tail began to fall, once it has fallen to half its peak).
+ * A wheel gesture walks one station (wheel.js); at either end it is left to
+ * the stages. Until it is a step, the eye leans a little into it (pv.acc).
  */
-const PV_WHEEL = { step: 46, quiet: 160, rise: 2.5, min: 8 };
-
 nutritionEl.addEventListener("wheel", e => {
   if (Stages.current !== "nutrition" || Stages.busy || Stages.narrow || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-  const now = performance.now(), dir = Math.sign(e.deltaY), mag = Math.abs(e.deltaY), last = pvLast();
-  if (!dir) return;
-  const gap = now - pv.lastWheel;
-  pv.lastWheel = now;
-  if (pv.locked) {
-    if (mag >= pv.peak) { pv.peak = mag; pv.low = mag; } else pv.low = Math.min(pv.low, mag);
-    const fresh = pv.low < pv.peak / 2 && mag > pv.low * PV_WHEEL.rise && mag > PV_WHEEL.min;
-    if (gap > PV_WHEEL.quiet || dir !== pv.lockDir || fresh) { pv.locked = false; pv.acc = 0; pv.edge = 0; }
-  }
-  const hold = () => { pv.locked = true; pv.lockDir = dir; pv.peak = pv.low = mag; };
-  // At either end the wheel goes on to the next stage, as firmly as anywhere else.
-  if ((pv.target === 0 && dir < 0) || (pv.target >= last && dir > 0)) {
-    if (pv.locked) return;
-    if (gap > STAGE_WHEEL.gap || Math.sign(pv.edge) !== dir) pv.edge = 0;
-    pv.edge += e.deltaY;
-    if (Math.abs(pv.edge) > STAGE_WHEEL.threshold) {
-      pv.edge = 0; hold();
-      Stages.wheelAt = now; Stages.spent = true;
-      if (dir < 0) Stages.back(); else Stages.next();
-    }
-    return;
-  }
-  pv.edge = 0;
-  if (pv.locked) return;
-  if (Math.sign(pv.acc) !== dir) pv.acc = 0;
-  pv.acc += e.deltaY;
-  if (Math.abs(pv.acc) > PV_WHEEL.step) { pvGoTo(pv.target + dir); pv.acc = 0; hold(); }
+  const dir = wheelGesture.read(e), last = pvLast();
+  if (!dir) { if (!wheelGesture.locked) pv.acc += e.deltaY; return; }
+  if ((pv.target === 0 && dir < 0) || (pv.target >= last && dir > 0)) return;
+  wheelGesture.take();
+  pv.acc = 0;
+  pvGoTo(pv.target + dir);
 }, { passive: true });
 
 addEventListener("keydown", e => {
@@ -879,7 +853,7 @@ Stages.register("nutrition", {
     const last = pvLast(), at = /^s(\d+)$/.exec(Stages.at || "");
     pv.station = at ? Math.min(last, Number(at[1])) : Stages.from === "plan" ? last : 0;
     pv.target = pv.station;
-    pv.cam = pv.station - 0.6; pv.cv = 0; pv.acc = 0; pv.edge = 0;
+    pv.cam = pv.station - 0.6; pv.cv = 0; pv.acc = 0;
     pv.dh = []; pv.ap = [];
     pv.chooser = null; pv.hoverGoal = null; pv.hoverFood = null; pv.ledger = false;
     // The room comes in as the stage's words do: after the change's settle.
@@ -896,8 +870,6 @@ Stages.register("nutrition", {
   // The room keeps no figure: the day's end holds its sum alone.
   dim: () => 0,
   focus: () => $("nutrition-title"),
-  // The wheel walks the day, and leaves the stage at either end (above).
-  wheel: () => Stages.narrow,
   footer() {
     const n = nutrition(), ok = n.isValid(), st = pv.station, last = pvLast(), empty = routine.selection.isEmpty();
     const meals = ok ? n.meals : [];

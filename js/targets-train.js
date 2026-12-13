@@ -202,7 +202,7 @@
   }
 
   /* ------------------------------- geometry ------------------------------- */
-  let H = 0, max = 0, y = 0, target = 0, cur = null, atEnd = false, owns = false;
+  let H = 0, max = 0, y = 0, target = 0, cur = null, atEnd = false;
   const stop = {};
   let pinA = {}, heroA = { x: 0, y: 0 }, pinS = .3, heroW = 0, heroH = 0;
   const offIn = el => { let x = 0, t = 0; for (let e = el; e && e !== page; e = e.offsetParent) { x += e.offsetLeft; t += e.offsetTop; } return { x, y: t }; };
@@ -407,7 +407,7 @@
       if (!live()) return;
       measure();
       const at = KEYS.includes(k) ? k : KEYS[Math.max(0, Math.min(KEYS.length - 1, i))];
-      y = target = Math.min(max, stop[at].a);
+      vy = 0; y = target = Math.min(max, stop[at].a);
       cur = at;
       secEl[at].classList.add("here");
       pointKey = ""; hoverRow = null; pvRow = null;
@@ -419,30 +419,37 @@
   });
 
   /* -------------------------------- motion -------------------------------- */
-  let snapTimer = 0, movedAt = 0;
+  let snapTimer = 0, vy = 0;
   const wake = docTicker(dt => {
-    if (!live() || Math.abs(target - y) <= .3) return false;
-    y += (target - y) * (1 - Math.exp(-dt / 130));
-    if (Math.abs(target - y) <= .3) { y = target; settleFigure(); }
+    if (!live() || (Math.abs(target - y) <= .3 && !vy)) return false;
+    [y, vy] = docGlide(y, vy, target, dt);
+    if (!vy) settleFigure();
     render();
     return true;
   });
   function go(v) {
     target = Math.max(0, Math.min(max, v));
-    movedAt = performance.now();
     clearTimeout(snapTimer);
     snapTimer = setTimeout(() => { target = snapOf(target); wake(); }, 200);
     wake();
   }
 
+  /** One step down the page (or up, -1): the next section, or half a screen of a long family's rows first. False at either end. */
+  function step(dir) {
+    const k = nearestKey(target), s = stop[k];
+    if (s.extra && dir > 0 && target < s.b - 1) return go(Math.min(s.b, target + H * .5)), true;
+    if (s.extra && dir < 0 && target > s.a + 1) return go(Math.max(s.a, target - H * .5)), true;
+    const n = KEYS[KEYS.indexOf(k) + dir];
+    if (!n) return false;
+    go(dir > 0 ? stop[n].a : stop[n].b);
+    return true;
+  }
+
+  /* A wheel gesture is a step, as the arrow keys are (wheel.js); past either end it is left to the stages. */
   addEventListener("wheel", e => {
-    owns = false;
-    if (!live() || Stages.busy || e.ctrlKey) return;
-    const d = wheelDelta(e);
-    if (!d) return;
-    const can = d > 0 ? target < max - .5 : target > .5;
-    owns = can || performance.now() - movedAt < 650;
-    if (can) go(target + d);
+    if (!live() || Stages.busy || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const dir = wheelGesture.read(e);
+    if (dir && step(dir)) wheelGesture.take();
   }, { capture: true, passive: true });
 
   addEventListener("keydown", e => {
@@ -460,12 +467,7 @@
     const dir = { PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1 }[e.key];
     if (!dir) return;
     e.preventDefault();
-    // A long family's hidden rows are walked through before the page moves on.
-    const k = nearestKey(target), s = stop[k];
-    if (s.extra && dir > 0 && target < s.b - 1) return go(Math.min(s.b, target + H * .5));
-    if (s.extra && dir < 0 && target > s.a + 1) return go(Math.max(s.a, target - H * .5));
-    const i = KEYS.indexOf(k) + dir;
-    if (KEYS[i]) go(dir > 0 ? stop[KEYS[i]].a : stop[KEYS[i]].b);
+    step(dir);
   });
   new ResizeObserver(() => { if (live()) { measure(); render(); settleFigure(); } }).observe(view);
   if (document.fonts) document.fonts.ready.then(() => { if (live()) { measure(); render(); } });
@@ -476,7 +478,7 @@
       if (builtKey !== keyOf()) build();
       paint(); measure();
       // From Your muscles (or a fresh arrival) the page opens at the top; back from a later stage, at the week.
-      y = target = from === "train" ? stop.week.a : 0;
+      vy = 0; y = target = from === "train" ? stop.week.a : 0;
       cur = null; pointKey = ""; hoverRow = null;
       render(); settleFigure();
     },
@@ -485,7 +487,6 @@
       delete Stages.root.dataset.docAt;
     },
     shot: () => shots.name(nearestKey(y)).replace(/-front$/, ""),
-    owns: () => owns,
     atEnd: () => atEnd,
     hint: () => "Scroll down",
     focus: () => $("tdoc-title")

@@ -36,13 +36,13 @@ const START_CUES = {
 };
 /* Where the round of variants is kept: { deck: [the ones still to come], last }. */
 const START_STORE = "atlas.start";
-/* Scroll, drag and swipe all scrub one camera move. `wheelSpan` px of wheel
-   (or `dragSpan` of the screen) is the whole move. `wheelRest` ms after the
-   wheel stops, or as a drag lets go, a move past `commit` finishes on its
-   own, over what is left of `autoMs` (as Begin on the carved ground runs it
-   whole); one at `commit` or short of it springs back over `springMs`. A
-   press that moves under `slop` px is still a tap. */
-const START_SCRUB = { wheelSpan: 720, wheelRest: 420, dragSpan: .45, springMs: 560, autoMs: 1600, commit: .5, slop: 6 };
+/* One wheel gesture down begins, as Begin does (wheel.js). A drag or a
+   swipe scrubs the camera's move: `dragSpan` of the screen is the whole of
+   it. As it lets go, a move past `commit` finishes on its own, over what is
+   left of `autoMs` (as Begin on the carved ground runs it whole); one at
+   `commit` or short of it springs back over `springMs`. A press that moves
+   under `slop` px is still a tap. */
+const START_SCRUB = { dragSpan: .45, springMs: 560, autoMs: 1600, commit: .5, slop: 6 };
 /* The camera drifts in from its approach after `approach` ms; the words come
    in, and input is taken, `ready` ms after that. Once the move has run to
    the stage's shot, its interface comes in after `settle`. */
@@ -160,7 +160,6 @@ const StartScreen = {
   begin() {
     if (this.phase !== "idle") return;
     cancelAnimationFrame(this.raf);
-    clearTimeout(this.wheelTimer);
     // The carved ground's letters dive with the camera, so its move is the scrub's, run through.
     if (this.variant === "carved") { this.run(); return; }
     this.leave(START_TIMING.leave, STAGE_TIMING.settle);
@@ -183,7 +182,6 @@ const StartScreen = {
   complete() {
     if (this.phase !== "idle") return;
     cancelAnimationFrame(this.raf);
-    clearTimeout(this.wheelTimer);
     this.leave(0, START_TIMING.settle);
   },
 
@@ -243,13 +241,7 @@ const StartScreen = {
 
   wheel(e) {
     if (this.phase !== "idle" || e.ctrlKey || this.drag || this.auto) return;
-    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-    if (dy <= 0 && this.p <= 0) return;
-    cancelAnimationFrame(this.raf);
-    this.scrubTo(this.p + dy / START_SCRUB.wheelSpan);
-    clearTimeout(this.wheelTimer);
-    if (this.p >= 1) { this.complete(); return; }
-    this.wheelTimer = setTimeout(() => this.release(), START_SCRUB.wheelRest);
+    if (wheelGesture.read(e) > 0) { wheelGesture.take(); this.begin(); }
   },
 
   key(e) {
@@ -266,7 +258,6 @@ const StartScreen = {
     if (this.phase !== "idle" || this.auto || e.button > 0) return;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
     cancelAnimationFrame(this.raf);
-    clearTimeout(this.wheelTimer);
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, p0: this.p, moved: false, mouse: e.pointerType === "mouse" };
     this.paint();
   },

@@ -403,7 +403,6 @@ function paintSub() {
                   before it (null on a fresh arrival)
      leave()      it closes, or stops being a page
      shot()       the framing the camera rests on now
-     owns()       true while the wheel moves the page, not the stages
      atEnd()      true at the foot of the page: the way on shows there
      hint()       the footer's hint until then
      focus()      where focus goes as it opens                          */
@@ -524,8 +523,18 @@ function docTicker(step) {
   return () => { if (!running) { running = true; requestAnimationFrame(frame); } };
 }
 
-/** A wheel event's distance, in px, whichever way it was turned. */
-const wheelDelta = e => (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 32 : 1);
+/* A page glides to where it was sent on a critically damped spring of
+   `DOC_GLIDE` rad/s (about half a second a page): a step leaves gently and
+   lands without a bump, and a new one sent mid-way carries the motion on
+   instead of starting it again. */
+const DOC_GLIDE = 11;
+/** One frame of the glide from `y` (moving at `v` px/s) toward `to`: [y, v], v 0 once it has landed. */
+function docGlide(y, v, to, dt) {
+  const s = Math.min(dt, 34) / 1000, w = DOC_GLIDE;
+  v += (w * w * (to - y) - 2 * w * v) * s;
+  y += v * s;
+  return Math.abs(to - y) <= .3 && Math.abs(v) < 30 ? [to, 0] : [y, v];
+}
 
 const COUNT_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
   "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty", "Twenty-one", "Twenty-two"];
@@ -811,8 +820,6 @@ Stages.register("targets", {
   },
   // How it works shows the figure; it is not yet the figure to pick on.
   interactive: () => flow.sub !== "how",
-  // A page takes the wheel while it can still move; at either end, the stages have it.
-  wheel: () => { const doc = flowDoc(); return doc && doc.owns() ? false : undefined; },
   focus() {
     const doc = flowDoc();
     return doc ? doc.focus() : $({ how: "how-title", focus: "targets-title", train: "train-title" }[flow.sub]);

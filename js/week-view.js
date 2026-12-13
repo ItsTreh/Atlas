@@ -96,7 +96,6 @@ const lm = {
   drag: null, moveHover: null, wkIn: false, status: null,
   k: 1, ox: 0, oy: 0, vw: 0, vh: 0, raf: 0, lt: 0, leftAt: 0, t0: 0,
   scrubH: null, hourF: null, sky: null, css: "", bg: "", beadR: 4.5, figOp: 0, aimX: null,
-  acc: 0, locked: false, lastWheel: 0, edge: 0,
   F: null, byDay: {}, meals: {}, word: ""
 };
 
@@ -1002,8 +1001,6 @@ function lmFrame(now) {
   if (lm.refit) { lm.refit = false; lmFit(); }
   const F = lm.F; if (!F) return;
   const here = Stages.current === "plan", still = Stages.still;
-  if (lm.locked && now - lm.lastWheel > 260) lm.locked = false;
-  lm.acc *= Math.exp(-dt * 5);
 
   // The hour of the light: the one pointed at, else the middle of the day's session.
   const hT = lm.scrubH != null ? lm.scrubH : F.hour;
@@ -1330,23 +1327,15 @@ weekEl.addEventListener("click", e => {
 });
 lmFoot.addEventListener("click", e => { const b = e.target.closest('[data-lm="step"]'); if (b && !Stages.busy) lmGoStep(Number(b.dataset.i)); });
 
-/* The wheel walks the week a step a gesture, and leaves the stage before Monday. */
+/* A wheel gesture walks the week a step (wheel.js), and leaves the stage
+   before Monday. It ends at the week: the way on from there is Generate's. */
 weekEl.addEventListener("wheel", e => {
   if (Stages.current !== "plan" || Stages.busy || Stages.narrow || lm.chooser || lm.drag || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-  const now = performance.now(), dir = Math.sign(e.deltaY);
+  const dir = wheelGesture.read(e);
   if (!dir) return;
-  if (lm.locked) { lm.lastWheel = now; return; }
-  if ((lm.step === 0 && dir < 0) || (lm.step === 7 && dir > 0)) {
-    if (now - lm.lastWheel > STAGE_WHEEL.gap || Math.sign(lm.edge) !== dir) lm.edge = 0;
-    lm.lastWheel = now;
-    lm.edge += e.deltaY;
-    if (dir < 0 && Math.abs(lm.edge) > STAGE_WHEEL.threshold) { lm.edge = 0; lm.locked = true; Stages.wheelAt = now; Stages.spent = true; Stages.back(); }
-    return;
-  }
-  lm.edge = 0;
-  if (Math.sign(lm.acc) !== dir) lm.acc = 0;
-  lm.acc += e.deltaY;
-  if (Math.abs(lm.acc) > 46) { lmGoStep(lm.step + dir); lm.acc = 0; lm.locked = true; lm.lastWheel = now; }
+  wheelGesture.take();
+  if (lm.step === 0 && dir < 0) Stages.back();
+  else if (!(lm.step === 7 && dir > 0)) lmGoStep(lm.step + dir);
 }, { passive: true });
 
 addEventListener("keydown", e => {
