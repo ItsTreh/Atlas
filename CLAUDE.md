@@ -101,4 +101,5 @@ Don't build toward it unprompted, but flag any change that would make it harder.
 - **Git:**
   - feature branches only, with PRs into `main`;
   - commit or push only when asked;
+  - no AI attribution in commits or PRs: no `Co-Authored-By`, `Claude-Session` or "Generated with Claude" lines (the user's rule, 2026-12-13);
   - the current branch is reported at the start of each session by the same hook, not written here.
