@@ -133,6 +133,12 @@ const SCULPTURE_TURN = { turn: 650, settle: 280, orbit: 25, give: 6, perPx: 0.3,
 // the next renderer.
 const SCULPTURE_RESTORE_MS = 3000;
 
+// The shortest time between two frames while a selection's breathing is all
+// that moves (about 30 a second): the sway keeps its speed, since it runs on
+// the clock, and the body is drawn half as often. Anything else that moves
+// or changes draws at once.
+const SCULPTURE_BREATH_MS = 30;
+
 // How long the size must stay put before a resize counts as done: the
 // region buffer and the checkboxes are drawn again only then. A size change
 // within this time of the last one continues a resize (resizing).
@@ -684,22 +690,30 @@ class AnatomySculpture {
    * Batches redraws into the next frame. State changes settle; active pointer
    * exploration keeps a gentle material current moving until the pointer leaves.
    */
-  schedule(relayout = false) {
+  schedule(relayout = false, tick = false) {
     this.needsLayout = this.needsLayout || relayout;
+    if (!tick) this.asked = true;                  // asked for by a change, not the loop
     if (this.frame) return;
     this.frame = requestAnimationFrame(now => {
       this.frame = 0;
       const dt = this.lastFrame ? Math.min(now - this.lastFrame, 200) : 16;
+      const asked = this.asked || this.needsLayout;
+      this.asked = false;
       if (this.needsLayout) { this.needsLayout = false; this.layout(); }
       const turning = this.stepCamera(dt);
       const easing = this.ease(dt);
       const flowing = this.flowing();
       if (flowing) this.flowTime += dt / 1000;
       const moving = easing || turning || flowing;
-      this.draw();
+      if (!this.paced(now, asked || easing || turning)) { this.draw(); this.drawnAt = now; }
       this.lastFrame = moving ? now : 0;
-      if (moving) this.schedule();
+      if (moving) this.schedule(false, true);
     });
+  }
+
+  /** True when this frame can be left out: only the breathing moves, and it was drawn under SCULPTURE_BREATH_MS ago. */
+  paced(now, changed) {
+    return !changed && this.breathOnly && this.drawnAt !== undefined && now - this.drawnAt < SCULPTURE_BREATH_MS;
   }
 
   /**
@@ -715,6 +729,7 @@ class AnatomySculpture {
     const breathing = this.interactive && !this.focused && !this.previewFamily &&
       !!this.selection && !this.selection.isEmpty();
     const showing = (this.highlighting && (!this.marked || this.marked.pointed)) || (this.interactive && this.previewing);
+    this.breathOnly = !!(breathing && !exploring && !showing);
     return !!(this.ready && (exploring || breathing || showing) && this.calm() && visible &&
       !(this.reducedMotion && this.reducedMotion.matches));
   }

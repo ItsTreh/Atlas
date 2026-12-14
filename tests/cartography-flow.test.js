@@ -213,6 +213,28 @@ test("a selection on Targets breathes, hovered or not, and keyboard focus keeps 
     selection: { isEmpty: () => false }, reducedMotion: { matches: false }, calm: () => true }, false)).toBe(false);
 });
 
+test("breathing alone is drawn about 30 times a second; any other motion or change draws every frame", () => {
+  const S = AnatomySculpture.prototype;
+  const r = { ready: true, interactive: true, hovered: null, pointer: null, focused: null, highlighting: null,
+    previewing: null, previewFamily: null, selection: { isEmpty: () => false },
+    reducedMotion: { matches: false }, calm: () => true };
+  expect(S.flowing.call(r, true)).toBe(true);
+  expect(r.breathOnly).toBe(true);
+  r.drawnAt = 1000;
+  expect(S.paced.call(r, 1016, false)).toBe(true);           // the next frame waits
+  expect(S.paced.call(r, 1033, false)).toBe(false);          // the one after draws
+  expect(S.paced.call(r, 1016, true)).toBe(false);           // a change, a move or an ease draws at once
+  // Exploring with the pointer, or a program shown, is never paced.
+  for (const changes of [{ hovered: "chest", pointer: [10, 10] }, { previewing: new Set(["chest"]) }]) {
+    const q = { ...r, ...changes };
+    expect(S.flowing.call(q, true)).toBe(true);
+    expect(q.breathOnly).toBe(false);
+    expect(S.paced.call(q, 1016, false)).toBe(false);
+  }
+  // Nothing drawn yet: draw.
+  expect(S.paced.call({ breathOnly: true }, 5, false)).toBe(false);
+});
+
 test("pointer deformation responds on selected surfaces and settles after leaving", () => {
   const r = { targets: () => new Float32Array([1, 0, 0]),
     shown: new Float32Array([1, 0, 0]), reducedMotion: { matches: false },
