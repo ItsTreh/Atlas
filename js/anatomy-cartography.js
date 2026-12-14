@@ -28,7 +28,7 @@ function buildAnatomyCartography(model, bytes, budget = 14000) {
     const z = 1 - Math.abs(x) - Math.abs(y);
     if (z < 0) { const old = x; x = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1); y = (1 - Math.abs(old)) * (y >= 0 ? 1 : -1); }
     const len = Math.hypot(x, y, z) || 1;
-    normals.set([x / len, y / len, z / len], i * 3);
+    normals[i * 3] = x / len; normals[i * 3 + 1] = y / len; normals[i * 3 + 2] = z / len;
   }
   const cumulative = new Float64Array(model.indexCount / 3);
   let area = 0;
@@ -36,9 +36,9 @@ function buildAnatomyCartography(model, bytes, budget = 14000) {
     const a = index(t * 3), b = index(t * 3 + 1), c = index(t * 3 + 2);
     // Never let a malformed mixed-region triangle manufacture a boundary.
     if (region(a) === region(b) && region(b) === region(c)) {
-      const u = [], v = [];
-      for (let k = 0; k < 3; k++) { u[k] = positions[b * 3 + k] - positions[a * 3 + k]; v[k] = positions[c * 3 + k] - positions[a * 3 + k]; }
-      area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+      const u0 = positions[b * 3] - positions[a * 3], u1 = positions[b * 3 + 1] - positions[a * 3 + 1], u2 = positions[b * 3 + 2] - positions[a * 3 + 2];
+      const v0 = positions[c * 3] - positions[a * 3], v1 = positions[c * 3 + 1] - positions[a * 3 + 1], v2 = positions[c * 3 + 2] - positions[a * 3 + 2];
+      area += Math.hypot(u1 * v2 - u2 * v1, u2 * v0 - u0 * v2, u0 * v1 - u1 * v0) / 2;
     }
     cumulative[t] = area;
   }
