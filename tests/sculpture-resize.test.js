@@ -7,7 +7,7 @@ const { AnatomySculpture, SCULPTURE_VIEWS, SCULPTURE_RESIZE_QUIET_MS: QUIET } = 
   extra: ["js/anatomy-sculpture.js"], exports: ["AnatomySculpture", "SCULPTURE_VIEWS", "SCULPTURE_RESIZE_QUIET_MS"],
   globals: {
     setTimeout: (...a) => setTimeout(...a), clearTimeout: (...a) => clearTimeout(...a),
-    performance: { now: () => Date.now() }, window: { devicePixelRatio: 1 }, cancelAnimationFrame: () => {}
+    performance: { now: () => Date.now() }, window: { devicePixelRatio: 1 }, cancelAnimationFrame: () => {}, requestAnimationFrame: () => 0
   } });
 
 /**
@@ -66,6 +66,17 @@ describe("one-time layouts read the region buffer at once", () => {
     expect(live(r)).toHaveLength(3);
     expect(r.muscleAt(100, 100)).toBe("chest");
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("the body's very first frame is drawn before the buffer is read, which follows a moment later", () => {
+    const r = renderer();
+    r.drawnOnce = false; r.canvas = { style: {} };
+    r.layout();
+    expect(r.drawnOnce).toBe(true);
+    expect(live(r)).toHaveLength(0);                       // the frame doesn't wait on a read back
+    vi.advanceTimersByTime(QUIET);
+    expect(live(r)).toHaveLength(1);
+    expect(r.muscleAt(100, 100)).toBe("chest");
   });
 
   test("a single resize, and the first step of a dragged one, read at the new size at once", () => {

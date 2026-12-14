@@ -752,7 +752,9 @@ class AnatomySculpture {
     this.canvas.height = Math.round(H * this.dpr);
     // The region buffer is in CSS px: a layout that keeps the size and the
     // shot (a zoom, the window's second resize event) leaves it current.
-    if (resizing) this.pickSoon();
+    // The first layout leaves it for a moment, so the body's first frame
+    // doesn't wait on reading the buffer back.
+    if (resizing || !this.drawnOnce) this.pickSoon();
     else if (!this.pickTimer && this.calm() && this.interactive && !this.still()) this.renderIds(this.live(), "live");
     this.placeHitsSoon();
     if (!this.drawnOnce) {
@@ -1686,7 +1688,7 @@ class AnatomySculpture {
       // Only placing reads the two views' buffers: no need to hold them.
       delete this.idTarget.pixels.front;
       delete this.idTarget.pixels.back;
-    }, this.hits.size ? SCULPTURE_RESIZE_QUIET_MS : 0);
+    }, SCULPTURE_RESIZE_QUIET_MS);
   }
 
   /**
