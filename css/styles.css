@@ -1300,6 +1300,10 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .rf-side { display: flex; flex-direction: column; gap: 16px; width: min(calc(32 * var(--lw)), 420px); pointer-events: auto; }
 .rf-faces { display: flex; flex-direction: column; align-items: flex-start; margin: 2px 0 4px; }
 .rf-f { display: flex; align-items: flex-start; gap: 10px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
+/* The serif's glyph boxes stand taller than its .96 line, so each label's
+   text would reach into the other button: the buttons' own boxes, which
+   meet without overlapping, take the pointer instead. */
+.rf-f > * { pointer-events: none; }
 .rf-f-w {
   font: italic 400 clamp(52px, calc(6.4 * var(--lw)), 108px)/.96 var(--serif); letter-spacing: -.02em; white-space: nowrap;
   color: transparent; -webkit-text-stroke: 1px var(--ink-faint);
