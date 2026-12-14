@@ -154,6 +154,14 @@ const SCULPTURE_REGION_LIMIT = 65535;
 /** The region at byte `o` of a pick buffer read back as RGBA, or -1 for none. */
 const pickedRegion = (pixels, o) => pixels[o] + pixels[o + 1] * 256 - 1;
 
+/** A model's base64 buffer as bytes: by the browser's own decoder where it has one (Uint8Array.fromBase64, several times faster), else through atob. */
+function sculptureBytes(data) {
+  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(data);
+  const text = atob(data), bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return bytes;
+}
+
 /* How far from a seam, in cm, the group seam distance is measured; past it
    a vertex keeps its region's own (never nearer). The focus edge fades out
    by 0.8 cm, so nothing drawn reads beyond this. */
@@ -475,8 +483,7 @@ class AnatomySculpture {
 
   initGL() {
     const gl = this.gl, m = this.model;
-    const text = atob(m.data), bytes = new Uint8Array(text.length);
-    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    const bytes = sculptureBytes(m.data);
     const vertexBytes = m.vertexCount * m.vertexBytes;
 
     this.vao = gl.createVertexArray();
