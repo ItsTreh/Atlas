@@ -14,20 +14,6 @@ const SIGN_PATHS = { earlier: "M13.5 7.5 9 12l4.5 4.5", later: "M10.5 7.5 15 12l
 const signGlyph = k => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SIGN_PATHS[k] + '"></path></svg>';
 
 /**
- * Puts focus back on a control drawn again under it. One that came back
- * disabled (a stepper at its end, the last meal's "next") hands focus to
- * a working neighbour, so it never falls to the page. Returns whether
- * anything took it.
- */
-function focusAgain(el) {
-  if (!el) return false;
-  const to = !el.disabled ? el
-    : el.parentElement && el.parentElement.querySelector("button:not(:disabled), select:not(:disabled), input:not(:disabled)");
-  if (to) to.focus({ preventScroll: true });
-  return !!to;
-}
-
-/**
  * Says `text` to a screen reader through the page's one lasting live region
  * (#announce). The same words twice are still said: the region is emptied
  * first, and filled on the next frame.

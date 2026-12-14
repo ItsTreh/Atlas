@@ -34,14 +34,14 @@ const EXPORTS = [
   "PROGRAMS", "PROGRAM_BY_ID", "PROGRAM_GROUPS", "MuscleSelection", "PRIORITY_LEVELS", "EXPERIENCE_LEVELS", "weeklyTarget", "weeklyFloor", "weeklyCeiling", "weeklyScale", "planDistribution", "maxSpread", "recoveryClash", "DEFAULT_EXPERIENCE", "fitToTime", "SESSION_LENGTH_OPTIONS",
   "ESTIMATE", "estimateTraining", "muscleSessionMinutes", "muscleWeekMinutes", "TARGET_MATCH", "targetFloor",
   "GOALS", "ACTIVITY_LEVELS", "MEAL_PATTERNS", "MEAL_COUNTS", "KCAL_FLOOR", "NutritionPlan",
-  "WEIGHT_KG_RANGE", "BURN_RANGE", "weightRangeText",
+  "WEIGHT_KG_RANGE", "BURN_RANGE", "KG_PER_LB",
   "TRAINING_ENERGY", "ADJUST_RANGE", "PROTEIN_PER_KG_RANGE", "trainingLoad", "recommendTargets",
   "FOODS", "MEAL_IDEAS", "DIETS", "fitsDiet", "portionIdea", "mealIdeasFor", "totals",
   "TIERS", "MOVEMENTS", "EXERCISES", "EXERCISE_BY_ID", "EXERCISE_BY_NAME",
   "exercisesFor", "tierRank", "SET_CREDIT", "CREDIT_STEPS", "setCredit",
   "WORKOUT", "WorkoutBuilder", "Workout", "LIFT_KINDS", "COMPOUND_MOVEMENTS",
   "WeeklyRoutine", "Scheduler", "TRAINING_DAYS_RANGE", "SPLITS",
-  "BodyMeasure", "MEASURE_LIMITS", "RESTING_BURN", "restingBurn", "romanNumeral", "feetInches", "poundsOf",
+  "BodyMeasure", "MEASURE_LIMITS", "RESTING_BURN", "restingBurn", "romanNumeral", "feetInches",
   "ANATOMY_MODEL", "ANATOMY_REGIONS", "isReload", "RELOAD_GAP_MS", "forgetJourney", "JOURNEY_KEYS"
 ];
 

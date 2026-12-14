@@ -40,9 +40,9 @@ describe("calories", () => {
     n.weight = 70; expect(n.isValid()).toBe(true);
   });
 
-  test("the weight range message matches what is accepted", () => {
+  test("the weight range in pounds is accepted to its whole-pound ends", () => {
     n.unit = "lb";
-    const [, lo, hi] = app.weightRangeText().match(/\((\d+)–(\d+) lb\)/).map(Number);
+    const lo = Math.ceil(app.WEIGHT_KG_RANGE[0] / app.KG_PER_LB), hi = Math.floor(app.WEIGHT_KG_RANGE[1] / app.KG_PER_LB);
     n.weight = lo;     expect(n.isValid()).toBe(true);
     n.weight = lo - 1; expect(n.isValid()).toBe(false);
     n.weight = hi;     expect(n.isValid()).toBe(true);

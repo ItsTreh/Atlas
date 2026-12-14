@@ -148,13 +148,6 @@ const WEIGHT_KG_RANGE = [30, 250];
 const BURN_RANGE = [1000, 6000];
 const KG_PER_LB = 0.45359237;
 
-/** The weight range in words, in both units, matching what isValid() accepts. */
-function weightRangeText() {
-  const [lo, hi] = WEIGHT_KG_RANGE;
-  return lo + " and " + hi + " kg (" + Math.ceil(lo / KG_PER_LB) + "–" +
-         Math.floor(hi / KG_PER_LB) + " lb)";
-}
-
 /** A daily burn held to the accepted range, to the nearest 10 kcal. */
 const clampBurn = v => Math.max(BURN_RANGE[0], Math.min(BURN_RANGE[1], Math.round(v / 10) * 10));
 
