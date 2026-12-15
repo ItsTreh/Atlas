@@ -705,7 +705,8 @@
     for (const i of ro.querySelectorAll(".mz-in")) if (i !== document.activeElement && i.value !== i.getAttribute("value")) i.value = i.getAttribute("value");
     pad.style.cursor = cur === "ring" || cur === "arc" || cur === "stop" ? "pointer" : cur === "drag-0" ? "ns-resize" : cur === "spin" ? "grab" : cur === "held" ? (step === 0 ? "ns-resize" : "grabbing") : cur.startsWith("drag") ? "ew-resize" : "default";
     const B = R.burn(s), own = K ? R.stored(K, s) != null : false;
-    const said = K ? NAMES[K] + ": " + (own ? ro.querySelector(".mz-line").textContent : "not given") : "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day";
+    const value = K === "physis" ? SEXN[s.sex] : [...ro.querySelectorAll(".mz-field")].map(f => f.firstChild.value + " " + f.lastChild.textContent).join(" ");
+    const said = K ? NAMES[K] + ": " + (own ? value + ". " + ro.querySelector(".mz-line").textContent : "not given") : "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day";
     if (spokenEl.textContent !== said) spokenEl.textContent = said;
     // The footer's index: a block a fact, filled in its colour once given; the sum, the four together.
     pvMorph(foot, STEPS.map((k, i) => {
