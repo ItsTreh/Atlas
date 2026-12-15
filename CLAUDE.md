@@ -98,6 +98,7 @@ Don't build toward it unprompted, but flag any change that would make it harder.
 - **Keep the repo lean.** Delete what nothing uses (pages, scripts, assets, code, docs) rather than keeping it "for reference"; git history keeps it. Don't spend agent time reviewing or fixing something the app doesn't use: flag it for deletion instead.
 - **Agents:** spawn exactly the ones the user lists, and treat a combined line ("Training/Nutrition/Schedule") as one agent. The user asks for `.claude/agents/anatomy-implementation` by name for asset, converter and renderer work. Sweeps (lanes, review against fix mode, file ownership, browser setup, report format) follow `docs/agents.md`.
 - **Load the `frontend-design:frontend-design` skill before any visual or UI work.**
+- **Load the `stage-design` skill (`.claude/skills/stage-design`) before designing or changing how a stage looks or moves.** It holds what the user loves and why; where the two disagree, it wins. Edit it when the user decides something new.
 - **Git:**
   - feature branches only, with PRs into `main`;
   - commit or push only when asked;
