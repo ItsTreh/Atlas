@@ -707,14 +707,13 @@
     const B = R.burn(s), own = K ? R.stored(K, s) != null : false;
     const said = K ? NAMES[K] + ": " + (own ? ro.querySelector(".mz-line").textContent : "not given") : "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day";
     if (spokenEl.textContent !== said) spokenEl.textContent = said;
-    // The footer's index: a bead a fact, filled in its pigment once given; the sum, a warm light.
+    // The footer's index: a block a fact, filled in its colour once given; the sum, the four together.
     pvMorph(foot, STEPS.map((k, i) => {
-      const on = step === i, isRest = k === "rest", given = !isRest && R.stored(k, s) != null;
-      const title = isRest ? "At rest: what the four burn" : NAMES[k] + (given ? ", given" : ", not given");
-      return '<button type="button" data-go="' + i + '" title="' + title + '" aria-label="' + title + '"' + (on ? ' aria-current="step"' : "") + '>' +
-        '<svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10.5" style="fill:none; stroke:var(--ink); stroke-width:1; stroke-opacity:' + (on ? .6 : 0) + '; transition:stroke-opacity .3s ease"></circle>' +
-        (isRest ? '<circle r="7.5" style="fill:var(--warm); fill-opacity:.3"></circle>' : "") +
-        '<circle r="' + (isRest ? 3.4 : 4.2) + '" style="fill:' + (isRest ? "var(--warm)" : given ? "var(--" + PIG[k] + ")" : "transparent") + '; stroke:' + (isRest || given ? "transparent" : "var(--ink-faint)") + '; stroke-width:1"></circle></svg>' +
+      const isRest = k === "rest", given = q => R.stored(q, s) != null;
+      const title = isRest ? "At rest: what the four burn" : NAMES[k] + (given(k) ? ", given" : ", not given");
+      const block = (q, x, w) => '<rect x="' + x + '" y="-6" width="' + w + '" height="12" rx="1" style="fill:' + (given(q) ? "var(--" + PIG[q] + ")" : "transparent") + '; stroke:' + (given(q) ? "transparent" : "var(--ink-faint)") + '; stroke-width:1; transition:fill .3s ease"></rect>';
+      return '<button type="button" data-go="' + i + '" title="' + title + '" aria-label="' + title + '"' + (step === i ? ' aria-current="step"' : "") + '>' +
+        '<svg width="30" height="24" viewBox="-15 -12 30 24" aria-hidden="true">' + (isRest ? KEYS.map((q, j) => block(q, -13.5 + j * 7, 5)).join("") : block(k, -13, 26)) + '</svg>' +
         '<span>' + NAMES[k] + '</span></button>';
     }).join(""));
     foot.hidden = Stages.narrow;
