@@ -23,11 +23,10 @@
    Then at rest: the four close into one ring at the chest, each term an
    arc as long as what it adds, what takes away hatched back from where
    they close; the camera walks slowly round. Everything orbits at the pace
-   of the burn, and one light (the sweep) goes round the ring in hand,
-   lighting its reading as it passes.
+   of the burn, and one light (the sweep) goes round the ring in hand.
 
-   The reading stands in its own column at the right, a thread running to
-   it from the ring. A fact is set by the hand (drag, or press a ring to
+   The reading stands in its own column at the right: one question, one
+   figure, one line on what it does to the estimate. A fact is set by the hand (drag, or press a ring to
    take it up), the arrow keys, or typing.
 
    The rings are drawn through the design's own perspective camera on two
@@ -49,7 +48,6 @@
   const KEYS = ["stature", "mass", "years", "physis"];
   const STEPS = [...KEYS, "rest"];
   const NAMES = { stature: "Stature", mass: "Mass", years: "Years", physis: "Physiology", rest: "At rest" };
-  const NUM = ["I", "II", "III", "IV"];
   const PIG = { stature: "push", mass: "pull", years: "core", physis: "legs" };
   const CONST = RESTING_BURN.constant, MARBLE = RESTING_BURN.marble;
   const SEXN = MEASURE_SEX;
@@ -75,7 +73,7 @@
     { ty: .5 * H, d: 450, e: 12, az: 38, roll: -2, cx: 430, cy: 415 },
     { ty: .5 * H, d: 510, e: 16, az: 12 + 22 * Math.sin(t / 19000 * TAU), roll: 0, cx: 420, cy: 405 }
   ][i];
-  const Q = { stature: "How tall do you stand?", mass: "What do you weigh?", years: "How many years?", physis: "Which physiology?", rest: "Your estimated burn at rest." };
+  const Q = { stature: "How tall do you <em>stand?</em>", mass: "What do you <em>weigh?</em>", years: "How many <em>years?</em>", physis: "Which <em>physiology?</em>", rest: "Your estimated burn at <em>rest.</em>" };
   const HINT = { stature: "Lift the ring at your crown.", mass: "Draw the girdle out, or in.", years: "Turn the dial, a bead a year.", physis: "Turn the ring at the hips, or press a name.", rest: "Spin the four. Press one to take it up." };
   /* The canvas palette, as the design has it (the page's own colours, and the sum's warm light). */
   const LIGHT = { "--bg": "#f3f0ea", "--ink": "#24201b", "--ink-faint": "#6b6459", "--push": "#c38a1e", "--pull": "#2f5fa8", "--legs": "#3e7b4c", "--core": "#b5536f", "--push-trace": "#87590a", "--pull-trace": "#1f4787", "--legs-trace": "#295a35", "--core-trace": "#8b3352", "--warm": "#dca545", "--gilt": "#8a5c1e" };
@@ -155,7 +153,7 @@
       KEYS.forEach(k => { this.ra[k] = step === 4 ? 1 : 0; this.w[k] = KEYS[step] === k ? 1 : 0; this.lift[k] = this.w[k]; this.vl[k] = 0; });
       this.cam = { ...this.shot(step) };
       this.setCam();
-      this.roT = null; this.cAng = 0; this.flare = 0; this.roA = 0; this.kick = 0; this.kv = 0; this.turn = 0; this.bph = 0; this.breath = 0;
+      this.cAng = 0; this.roA = 0; this.kick = 0; this.kv = 0; this.turn = 0; this.bph = 0; this.breath = 0;
       this.sv = { stature: 0, mass: 0, years: 0 };
       this.hits = { rings: {}, stops: [], arcs: [] };
       this.burnV = this.burnLive();
@@ -247,13 +245,8 @@
       // The breath, paced by the burn.
       if (om) this.bph += dt / clamp(8.8e6 / Math.max(800, this.burnV), 3600, 7200);
       this.breath = om ? Math.sin(this.bph * TAU) : 0;
-      // The sweep: one light going round the chosen ring at the pace of the burn; passing the reading, it lights it.
-      if (om) {
-        const lap = clamp(6.2e6 / Math.max(800, this.burnV), 2600, 6000), th = this.V ? this.V.front - Math.PI / 2 : 0, p0 = wr(this.cAng - th);
-        this.cAng -= dt * TAU / lap;
-        if (wr(this.cAng - th) > p0 + Math.PI) this.flare = 1;
-      }
-      this.flare *= Math.exp(-dt / 520);
+      // The sweep: one light going round the chosen ring at the pace of the burn.
+      if (om) this.cAng -= dt * TAU / clamp(6.2e6 / Math.max(800, this.burnV), 2600, 6000);
       // The figure turns half way to the camera as it goes round, and kicks a little at a change of step.
       if (RM) { this.kick = 0; this.kv = 0; } else sub(ds => { this.kv += (-.00016 * this.kick - .011 * this.kv) * ds; this.kick += this.kv * ds; });
       this.turn = tw(this.turn, clamp(-this.cam.az * .5, -26, 26), 450);
@@ -280,20 +273,12 @@
       const X = (vx * V.R[0] + vy * V.R[1] + vz * V.R[2]) * k, Y = -(vx * V.U[0] + vy * V.U[1] + vz * V.U[2]) * k;
       return { x: V.cx + X * V.rc - Y * V.rs, y: V.cy + X * V.rs + Y * V.rc, z: zc };
     },
-    /* The reading stands in its own column at the right, square to the page, drawn only a little toward the height of the ring it reads; the thread carries the connection. */
+    /* The reading comes in once the ring it reads is on its way. */
     placeReadout() {
-      const A = this.anchor, tw = this.tw; if (!A || !tw) return;
-      const W = ro.offsetWidth || 380, Hh = ro.offsetHeight || 260, vr = ro.querySelector(".mz-val");
-      const vy = vr ? vr.offsetTop + vr.offsetHeight : 140;
-      const gx = 1440 - 36 - W, gy = clamp(lerp(430, A.y, .3), 100 + vy, 808 - (Hh - vy));
-      if (!this.roT) this.roT = { x: gx, y: gy };
-      this.roT.x = tw(this.roT.x, gx, 300); this.roT.y = tw(this.roT.y, gy, 300);
-      const T = this.roT;
-      ro.style.transform = "translate(" + T.x.toFixed(2) + "px," + (T.y - vy).toFixed(2) + "px)";
-      this.roA = tw(this.roA, this.clock - this.swapT > 420 ? 1 : 0, 260);
+      if (!this.tw) return;
+      this.roA = this.tw(this.roA, this.clock - this.swapT > 260 ? 1 : 0, 170);
       ro.style.opacity = this.roA.toFixed(3);
-      ro.style.setProperty("--flare", this.flare.toFixed(3));
-      this.roLead = { x: T.x - 18, y: T.y };
+      ro.style.transform = "translateY(" + ((1 - this.roA) * 14).toFixed(1) + "px)";
     },
 
     /* ------------------------------- the hand ------------------------------- */
@@ -500,7 +485,6 @@
       this.drawFloor();
       [["years", "drawYears"], ["physis", "drawPhysis"], ["mass", "drawMass"], ["stature", "drawStature"]].forEach(([k, fn]) => { this.tilt(k); this[fn](); this.tl = 0; });
       this.drawSum();
-      this.drawLeader();
     },
     /* The floor: a plinth of two steps, in the same stone as the room and told by its shade alone: sides in shadow, tops barely toned, the near arris catching the light. The figure's shadow lies across it and turns slowly, as on a sundial. */
     drawFloor() {
@@ -658,74 +642,50 @@
       const p = this.P(r * Math.cos(S.end), y, r * Math.sin(S.end)); p.fr = p.z < az;
       this.disc(p, 5, C.ink, C.bg, A, 2);
     },
-    /* The anchor the reading hangs from: the side of the ring in hand nearest the reading. */
-    placeAnchor() {
-      const K = KEYS[this.state.step], V = this.V, g = K ? this.geo(K) : { r: RAD.sum, y: .6 * this.L.H };
-      this.anchorW = [V.R[0] * g.r, g.y, V.R[2] * g.r];
-      this.anchor = this.P(this.anchorW[0], this.anchorW[1], this.anchorW[2]);
-    },
-    /* The thread from the ring to its reading: it leaves the ring at the side nearest the leaf and runs into the value's rule. When the sweep passes, it lights. */
-    drawLeader() {
-      const K = KEYS[this.state.step], A = this.anchor;
-      const c = this.cf, a = this.roA, pc = K ? this.pal[K] : this.pal.warm, col = rgba(pc), Ld = this.roLead, held = !!(this.drag && this.drag.moved), fl = this.flare || 0;
-      if (Ld && a > .02) { const mx = (A.x + Ld.x) / 2; c.globalAlpha = (.5 + .5 * fl) * a; c.strokeStyle = col; c.lineWidth = 1 + .6 * fl; c.beginPath(); c.moveTo(A.x, A.y); c.bezierCurveTo(mx, A.y, mx, Ld.y, Ld.x, Ld.y); c.stroke(); }
-      if (fl > .02) { const gr = c.createRadialGradient(A.x, A.y, 0, A.x, A.y, 30); gr.addColorStop(0, rgba(pc, .5 * fl)); gr.addColorStop(1, rgba(pc, 0)); c.globalAlpha = 1; c.fillStyle = gr; c.beginPath(); c.arc(A.x, A.y, 30, 0, TAU); c.fill(); }
-      c.globalAlpha = 1; c.fillStyle = col; c.strokeStyle = this.C.bg; c.lineWidth = 2; c.beginPath(); c.arc(A.x, A.y, (held ? 6.5 : 4.5) + 2 * fl, 0, TAU); c.fill(); c.stroke();
-    }
   };
 
   /* ---------------------------------- words ---------------------------------- */
-  /** The reading at the right: the fact, its question, its value, what it adds to the estimate; at rest, the sum line by line. */
+  /** The reading at the right: one question, one figure, one line on what it does to the estimate; at rest, the sum line by line. */
   function readoutHtml() {
     const R = room, s = R.state, step = s.step, K = KEYS[step], rest = step === 4, imp = R.imp(s);
-    const B = R.burn(s), total = B.total, n = KEYS.filter(k => R.stored(k, s) != null).length, own = K ? R.stored(K, s) != null : false;
-    const roInk = K ? "var(--" + PIG[K] + "-trace)" : "var(--gilt)", roPig = K ? "var(--" + PIG[K] + ")" : "var(--warm)";
-    const rule = '<span class="mz-rule" aria-hidden="true" style="background:' + roPig + '"></span>';
-    let h = '<div class="mz-ro-head"><span class="mz-ro-num" style="color:' + roInk + '">' + (K ? NUM[step] : "I–IV") + '</span>' +
-      '<span class="mz-ro-name">' + (K ? NAMES[K] : "At rest").toUpperCase() + '</span><span class="mz-ro-line"></span>' +
-      '<span class="mz-ro-of" style="color:' + (K && !own ? "var(--warn)" : "var(--ink-faint)") + '">' + (K ? (own ? "GIVEN" : "NOT GIVEN") : "THE SUM") + '</span></div>' +
-      '<h1 class="mz-ro-q" id="mz-title" tabindex="-1">' + Q[K || "rest"] + '</h1>';
+    const B = R.burn(s), n = KEYS.filter(k => R.stored(k, s) != null).length, own = K ? R.stored(K, s) != null : false;
+    const ink = K ? "var(--" + PIG[K] + "-trace)" : "var(--ink-soft)";
+    let h = '<p class="eyebrow"><span class="n">' + STAGE_NUMERALS.measure + '</span> / Measure · ' + NAMES[K || "rest"] + '</p>' +
+      '<h1 class="mz-q" id="mz-title" tabindex="-1">' + Q[K || "rest"] + '</h1>';
     if (K && K !== "physis") {
       const ty = f => s.typing && s.typing.f === f ? s.typing.text : null;
-      const field = (f, val, ph, unit, aria) => { const t = ty(f), shown = t != null ? t : val; return '<label class="mz-field"><input class="mz-in" data-f="' + f + '" value="' + esc(shown) + '" placeholder="' + ph + '" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="' + aria + '" style="width:' + fieldWidth(String(shown || ph)) + 'em"><span class="mz-unit" style="color:' + roInk + '">' + unit + '</span></label>'; };
+      const field = (f, val, ph, unit, aria) => { const t = ty(f), shown = t != null ? t : val; return '<label class="mz-field"><input class="mz-in" data-f="' + f + '" value="' + esc(shown) + '" placeholder="' + ph + '" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="' + aria + '" style="width:' + fieldWidth(String(shown || ph)) + 'em"><span class="mz-unit" style="color:' + ink + '">' + unit + '</span></label>'; };
       const [ft, inch] = s.cm != null ? fi(s.cm) : ["", ""];
-      const fields = K === "stature" ? (imp ? field("ft", ft === "" ? "" : String(ft), "5", "ft", "Height, feet") + field("in", inch === "" ? "" : String(inch), "2", "in", "Height, inches") : field("cm", s.cm != null ? String(Math.round(s.cm)) : "", String(MARBLE.cm), "cm", "Height in centimetres"))
+      h += '<div class="mz-val mz-val-num">' + (K === "stature" ? (imp ? field("ft", ft === "" ? "" : String(ft), "5", "ft", "Height, feet") + field("in", inch === "" ? "" : String(inch), "2", "in", "Height, inches") : field("cm", s.cm != null ? String(Math.round(s.cm)) : "", String(MARBLE.cm), "cm", "Height in centimetres"))
         : K === "mass" ? field("kg", s.kg != null ? (imp ? String(Math.round(s.kg / KG)) : String(Math.round(s.kg * 10) / 10)) : "", imp ? "154" : String(MARBLE.kg), imp ? "lb" : "kg", imp ? "Body weight in pounds" : "Body weight in kilograms")
-        : field("age", s.age != null ? String(s.age) : "", String(MARBLE.age), "years", "Age in years");
-      h += '<div class="mz-val mz-val-num">' + fields + rule + '</div>';
+        : field("age", s.age != null ? String(s.age) : "", String(MARBLE.age), "years", "Age in years")) + '</div>';
     } else if (K) {
       h += '<div class="mz-val mz-val-phys" role="radiogroup" aria-label="Physiology">' + STOPS.map((sx, i) => {
         const on = s.sex === sx;
         return '<button type="button" role="radio" class="mz-stop" data-sex="' + sx + '" aria-checked="' + on + '" tabindex="' + (on || (!s.sex && i === 0) ? 0 : -1) + '" style="color:' + (on ? "var(--ink)" : "var(--ink-faint)") + '">' +
-          '<span class="mz-stop-l" style="font-style:' + (on ? "italic" : "normal") + '">' + SEXN[sx] + '</span><span class="mz-stop-t">' + signed(CONST[sx]) + ' KCAL</span>' +
-          '<span class="mz-stop-bar" style="transform:' + (on ? "scaleX(1)" : "scaleX(0)") + '"></span></button>';
-      }).join("") + rule + '</div>';
-    } else {
-      h += '<div class="mz-val mz-val-num"><span class="mz-total">' + fmt(Math.round(total / 10) * 10) + '</span><span class="mz-unit mz-unit-rest" style="color:' + roInk + '">kcal a day</span>' + rule + '</div>';
-    }
-    const kc = v => ({ k: "TO THE ESTIMATE", v: signed(v) + " kcal" }), dl = (d, u) => !Math.round(d) ? "level" : signed(d) + u, P4 = B.parts;
-    let facts;
-    if (K === "stature") { const cm = s.cm ?? MARBLE.cm; facts = own ? [{ k: imp ? "IN CENTIMETRES" : "IN FEET", v: imp ? Math.round(cm) + " cm" : ftin(cm / 2.54) }, { k: "AGAINST THE MARBLE", v: imp ? dl((cm - MARBLE.cm) / 2.54, " in") : dl(cm - MARBLE.cm, " cm") }, kc(P4[0].v)] : [{ k: "THE MARBLE’S COUNTS", v: imp ? "5′ 2″" : MARBLE.cm + " cm", warn: 1 }, kc(P4[0].v)]; }
-    else if (K === "mass") { const kg = s.kg ?? MARBLE.kg; facts = own ? [{ k: imp ? "IN KILOS" : "IN POUNDS", v: imp ? (Math.round(kg * 10) / 10) + " kg" : Math.round(kg / KG) + " lb" }, { k: "AGAINST THE MARBLE", v: imp ? dl((kg - MARBLE.kg) / KG, " lb") : dl(kg - MARBLE.kg, " kg") }, kc(P4[1].v)] : [{ k: "THE MARBLE’S COUNTS", v: imp ? "154 lb" : MARBLE.kg + " kg", warn: 1 }, kc(P4[1].v)]; }
-    else if (K === "years") facts = own ? [{ k: "EACH YEAR", v: "−5 kcal" }, { k: "AGAINST THE MARBLE", v: dl(s.age - MARBLE.age, Math.abs(s.age - MARBLE.age) === 1 ? " year" : " years") }, kc(P4[2].v)] : [{ k: "THE MARBLE’S COUNTS", v: "thirty", warn: 1 }, kc(P4[2].v)];
-    else if (K === "physis") facts = own ? [{ k: "AGAINST THE MIDPOINT", v: signed(CONST[s.sex] - CONST.unspecified) + " kcal" }, kc(P4[3].v)] : [{ k: "THE MIDPOINT COUNTS", v: "not chosen", warn: 1 }, kc(P4[3].v)];
-    else facts = [{ k: "THE WARMTH OF A LAMP", v: "≈ " + Math.round(total * WATT) + " W" }, { k: n === 4 ? "ALL FOUR YOURS" : "THE REST ARE THE MARBLE’S", v: n + " of 4 given", warn: n < 4 ? 1 : 0 }];
-    h += '<div class="mz-facts">' + facts.map(f => '<div class="mz-fact"><span style="color:' + (f.warn ? "var(--warn)" : "var(--ink-faint)") + '">' + f.k + '</span><span>' + esc(f.v) + '</span></div>').join("") + '</div>';
+          '<span class="mz-stop-l" style="font-style:' + (on ? "italic" : "normal") + '">' + SEXN[sx] + '</span><span class="mz-stop-bar" style="transform:' + (on ? "scaleX(1)" : "scaleX(0)") + '"></span></button>';
+      }).join("") + '</div>';
+    } else h += '<div class="mz-val mz-val-num"><span class="mz-total">' + fmt(Math.round(B.total / 10) * 10) + '</span><span class="mz-unit mz-unit-rest" style="color:' + ink + '">kcal a day</span></div>';
+
+    const v = K ? B.parts[step].v : 0, does = v < 0 ? "Takes " + fmt(-v) + " kcal off the estimate." : "Adds " + fmt(v) + " kcal to the estimate.";
+    h += '<p class="mz-line">' + (
+      K === "stature" ? (own ? (imp ? Math.round(s.cm) + " cm. " : ftin(s.cm / 2.54) + ". ") + does : "Not given yet, so the marble’s " + (imp ? "5′ 2″" : MARBLE.cm + " cm") + " counts.")
+      : K === "mass" ? (own ? (imp ? Math.round(s.kg * 10) / 10 + " kg. " : Math.round(s.kg / KG) + " lb. ") + does : "Not given yet, so the marble’s " + (imp ? "154 lb" : MARBLE.kg + " kg") + " counts.")
+      : K === "years" ? (own ? "Five kcal a year. " + does : "Not given yet, so the marble’s thirty counts.")
+      : K ? (own ? does : "Not chosen yet, so the midpoint counts.")
+      : "About the warmth of a lamp of " + Math.round(B.total * WATT) + " watts." + (n < 4 ? " " + n + " of 4 given; the rest are the marble’s." : "")) + '</p>';
     if (rest) {
-      const HOW = { stature: () => "6.25 × " + Math.round(s.cm ?? MARBLE.cm), mass: () => "10 × " + (Math.round((s.kg ?? MARBLE.kg) * 10) / 10), years: () => "−5 × " + (s.age ?? MARBLE.age), physis: () => s.sex === "male" ? "MALE" : s.sex === "female" ? "FEMALE" : "MIDPOINT" };
+      const HOW = { stature: () => "6.25 × " + Math.round(s.cm ?? MARBLE.cm) + " cm", mass: () => "10 × " + (Math.round((s.kg ?? MARBLE.kg) * 10) / 10) + " kg", years: () => "−5 × " + (s.age ?? MARBLE.age), physis: () => s.sex === "male" ? "male" : s.sex === "female" ? "female" : "midpoint" };
       h += '<div class="mz-terms">' + B.parts.map((p, i) => '<button type="button" class="mz-term" data-go="' + i + '" title="Change ' + NAMES[p.k].toLowerCase() + '">' +
-        '<span class="mz-dot" style="background:var(--' + PIG[p.k] + '); opacity:' + (p.own ? 1 : .35) + '"></span>' +
-        '<span class="mz-term-n">' + NAMES[p.k] + '<span>' + HOW[p.k]() + (p.own ? "" : " · MARBLE’S") + '</span></span>' +
-        '<span class="mz-term-v">' + signed(p.v) + '</span></button>').join("") + '</div>' +
-        '<p class="mz-source">An estimate by the <a href="' + RESTING_BURN.url + '" target="_blank" rel="noopener">Mifflin–St Jeor equation (1990)</a>. “Not said” takes the midpoint of its two constants.</p>';
+        '<span class="mz-block' + (p.v < 0 ? " is-off" : "") + '" style="--c:var(--' + PIG[p.k] + '); opacity:' + (p.own ? 1 : .4) + '"></span><span class="mz-term-n">' + NAMES[p.k] + '</span>' +
+        '<span class="mz-term-h">' + HOW[p.k]() + (p.own ? "" : ", the marble’s") + '</span><span class="mz-term-v">' + signed(p.v) + '</span></button>').join("") + '</div>' +
+        '<p class="mz-source">An estimate by the <a href="' + RESTING_BURN.url + '" target="_blank" rel="noopener">Mifflin–St Jeor equation (1990)</a>. “Not said” takes the midpoint.</p>';
     }
-    h += '<span class="mz-hint">' + HINT[K || "rest"] + '</span>';
     const link = (label, attrs, on) => '<button type="button" class="mz-link"' + attrs + (on === undefined ? "" : ' aria-pressed="' + on + '"') + '>' + label + '</button>';
-    h += '<div class="mz-acts">' +
-      (K === "stature" || K === "mass" || rest ? '<div role="group" aria-label="Units" class="mz-units">' + link("CM · KG", ' data-units="metric"', !imp) + link("FT · LB", ' data-units="imperial"', imp) + '</div>' : "") +
-      (K && own ? link("CLEAR " + NAMES[K].toUpperCase() + " ×", ' data-act="clear"') : "") +
-      (rest && n > 0 ? link("CLEAR YOUR MEASURE ×", ' data-act="wipe"') : "") +
-    '</div>';
+    h += '<p class="mz-hint">' + HINT[K || "rest"] + '</p><div class="mz-acts">' +
+      (K === "stature" || K === "mass" ? '<div role="group" aria-label="Units" class="mz-units">' + link("cm, kg", ' data-units="metric"', !imp) + link("ft, lb", ' data-units="imperial"', imp) + '</div>' : "") +
+      (K && own ? link("Clear", ' data-act="clear" aria-label="Clear ' + NAMES[K].toLowerCase() + '"') : "") +
+      (rest && n > 0 ? link("Clear your measure", ' data-act="wipe"') : "") + '</div>';
     return h;
   }
 
@@ -740,11 +700,12 @@
   function renderNow() {
     const R = room, s = R.state, step = s.step, K = KEYS[step], cur = s.cur || "";
     pvMorph(ro, readoutHtml());
+    ro.dataset.step = STEPS[step];
     // A field not being typed in shows the value as it is now.
     for (const i of ro.querySelectorAll(".mz-in")) if (i !== document.activeElement && i.value !== i.getAttribute("value")) i.value = i.getAttribute("value");
     pad.style.cursor = cur === "ring" || cur === "arc" || cur === "stop" ? "pointer" : cur === "drag-0" ? "ns-resize" : cur === "spin" ? "grab" : cur === "held" ? (step === 0 ? "ns-resize" : "grabbing") : cur.startsWith("drag") ? "ew-resize" : "default";
     const B = R.burn(s), own = K ? R.stored(K, s) != null : false;
-    const said = K ? NAMES[K] + ": " + (own ? ro.querySelector(".mz-fact span:last-child")?.textContent || "given" : "not given") : "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day";
+    const said = K ? NAMES[K] + ": " + (own ? ro.querySelector(".mz-line").textContent : "not given") : "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day";
     if (spokenEl.textContent !== said) spokenEl.textContent = said;
     // The footer's index: a bead a fact, filled in its pigment once given; the sum, a warm light.
     pvMorph(foot, STEPS.map((k, i) => {
@@ -854,7 +815,6 @@
     try {
       room.palette();
       room.frame(dt);
-      room.placeAnchor();
       room.placeReadout();
       if (!Stages.narrow) { room.paintSky(); room.draw(); if (live()) room.film(); }
     } catch (err) { if (!loop.err) { loop.err = 1; console.warn("Measure: " + err.message); } }
