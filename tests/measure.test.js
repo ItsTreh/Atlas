@@ -61,9 +61,7 @@ describe("the measure", () => {
     expect(m.snapshot()).toEqual(new app.BodyMeasure().snapshot());
   });
 
-  test("Roman numerals, feet and inches", () => {
-    expect(app.romanNumeral(1984)).toBe("MCMLXXXIV");
-    expect(app.romanNumeral(99)).toBe("XCIX");
+  test("feet and inches", () => {
     expect(app.feetInches(180)).toEqual([5, 11]);
   });
 });

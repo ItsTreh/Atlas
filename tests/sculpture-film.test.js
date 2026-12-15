@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
-// filmAt lets Measure (js/measure-view.js) film the figure through the same
-// camera it draws its rings with. Here the renderer's matrices are held to
+// filmAt lets Measure and Nutrition (js/measure-view.js, js/nutrition-view.js)
+// film the figure through the same camera they draw their bands with. Here the renderer's matrices are held to
 // that camera, written out as the page writes it: a focal length in pixels,
 // the aim point at (cx, cy) of the page, a roll about it.
 const { AnatomySculpture } = loadApp({ extra: ["js/anatomy-sculpture.js"], exports: ["AnatomySculpture"] });
@@ -22,7 +22,7 @@ function project(r, p) {
   const w = c(3);
   return { x: (c(0) / w + 1) / 2 * cw, y: (1 - c(1) / w) / 2 * ch };
 }
-/** The page's own camera (Measure): eye `d` from the aim point `ty` up, `e` up and `az` round, focal `foc` px, aim at (cx, cy), rolled. */
+/** The page's own camera (MEASURE_RING.view and project): eye `d` from the aim point `ty` up, `e` up and `az` round, focal `foc` px, aim at (cx, cy), rolled. */
 function pageCamera({ ty, d, e, az, roll, cx, cy }, foc) {
   const E = e * Math.PI / 180, A = az * Math.PI / 180, ce = Math.cos(E);
   const C = [d * ce * Math.sin(A), ty + d * Math.sin(E), d * ce * Math.cos(A)];
@@ -44,7 +44,9 @@ describe("filming the figure through the page's camera", () => {
     { ty: 36, d: 505, e: 52, az: -24, roll: 0, cx: 430, cy: 490 },
     { ty: 100, d: 400, e: 24, az: 30, roll: -3, cx: 445, cy: 425 },
     { ty: 46, d: 570, e: 40, az: -32, roll: 0, cx: 420, cy: 440 },
-    { ty: 89, d: 450, e: 12, az: 38, roll: -2, cx: 430, cy: 415 }
+    { ty: 89, d: 450, e: 12, az: 38, roll: -2, cx: 430, cy: 415 },
+    { ty: 100, d: 2300, e: 11, az: 52, roll: 0, cx: 1276, cy: 430, foc: 2900 },   // Nutrition: the meals, and the day
+    { ty: 82, d: 440, e: -9.4, az: -21, roll: 0, cx: 476, cy: 560, foc: 860 }
   ])("az $az, el $e, roll $roll", ({ foc = 1480, ...cam }) => {
     for (const [cw, ch] of [[1440, 900], [1200, 900], [1600, 1000]]) {
       const r = renderer(cw, ch);
