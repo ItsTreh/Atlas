@@ -1701,7 +1701,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .nr-acty { display: flex; gap: 14px; padding: 0 0 8px; }
 .nr-source { margin: 14px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-faint); }
 /* The band may reach the footer's links: each gets a plain block to stand on. */
-.atlas[data-stage="nutrition"]:has(.nr-ro[data-kind="meal"]) :is(#foot-next, #foot-back):not([hidden]) { background: var(--bg); box-shadow: 0 0 0 10px var(--bg); text-shadow: none; }
+.atlas[data-stage="nutrition"]:has(.nr-ro[data-kind="meal"]) :is(#foot-next, #foot-back):not([hidden]) { background: var(--bg); box-shadow: 0 0 0 5px var(--bg); text-shadow: none; }
 .atlas[data-stage="nutrition"]:has(.nr-ro[data-kind="meal"]) .foot-hint { background: var(--bg); box-shadow: 0 0 0 7px var(--bg); }
 /* The day's index in the footer: a block a step, a meal's as wide as its calories. */
 .foot-day { grid-column: 2; grid-row: 1; display: flex; align-items: flex-start; justify-content: center; gap: 2px; pointer-events: auto; }
