@@ -45,7 +45,6 @@
   --accent-ink:   #faf8f4;
   --accent-soft:  #e6e0d5;
   --warn:         #8a5212;
-  --warm:         #dca545;   /* Measure's resting burn, its light */
   --grain: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E');
   --err:          #a3452f;
 
@@ -98,7 +97,6 @@
   --accent-ink:   #14120f;
   --accent-soft:  #2e2923;
   --warn:         #e0a458;
-  --warm:         #eab456;
   --err:          #e8846a;
 
   --body:        #29251f;
@@ -1549,11 +1547,9 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 
 /* -------------------------------- measure --------------------------------- */
 
-/* Four facts for Nutrition and the resting burn they make (js/measure-view.js),
-   from the Claude Design file "Measure v13". The words are set in a 1440 × 900
-   plate scaled to the screen; the plinth and the rings are drawn on two
-   canvases, one under the sculpture and one over it, and behind them all the
-   sky the burn breathes. */
+/* Four facts for Nutrition and the resting burn they make (js/measure-view.js).
+   The words are set in a 1440 × 900 plate scaled to the screen; the ring is
+   drawn on two canvases, one under the sculpture and one over it. */
 .stage-measure { inset: 0; overflow: hidden; }
 .arm { position: absolute; inset: 0; font-size: 14.5px; line-height: 1.55; color: var(--ink); }
 .mz-plate { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; }
@@ -1562,13 +1558,8 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .mz-pad { position: absolute; left: 0; top: 72px; width: 1440px; height: 748px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .mz-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
 .atlas[data-stage="measure"][data-shown] .mz-canvas { opacity: 1; transition: opacity .9s ease .15s; }
-.atlas[data-layout="mobile"] :is(.mz-canvas, .mz-sky), .anatomy-stage.flat .mz-canvas { display: none; }
-#atlas[data-opening] :is(.mz-canvas, .mz-sky) { opacity: 0; transition: none; }
-.mz-sky { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
-.atlas[data-stage="measure"] .mz-sky { opacity: 1; transition: opacity .9s ease .15s; }
-.mz-sky-light { position: absolute; inset: 0; background: var(--bg); }
-.mz-grain { position: absolute; inset: 0; opacity: .3; background-image: var(--grain); }
-[data-theme="dark"] .mz-grain { opacity: .55; }
+.atlas[data-layout="mobile"] .mz-canvas, .anatomy-stage.flat .mz-canvas { display: none; }
+#atlas[data-opening] .mz-canvas { opacity: 0; transition: none; }
 /* Once landed, the stage films the figure every frame. */
 .atlas[data-stage="measure"][data-phase="idle"] .anatomy-sculpture canvas { transition: none; }
 
@@ -1602,7 +1593,9 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .mz-term {
   display: grid; grid-template-columns: 26px 128px 1fr auto; align-items: baseline; padding: 8px 0; margin: 0;
   background: none; border: 0; cursor: pointer; text-align: left; color: var(--ink);
+  opacity: .22; transition: opacity .35s ease;
 }
+.mz-term[data-laid] { opacity: 1; }   /* each line lights as its arc is laid */
 .mz-block { align-self: center; width: 10px; height: 18px; border-radius: 1px; background: var(--c); }
 /* What takes away is hatched, as Maintain is on Targets. */
 .mz-block.is-off { background: repeating-linear-gradient(115deg, var(--c) 0 1.6px, transparent 1.6px 4.2px); }
