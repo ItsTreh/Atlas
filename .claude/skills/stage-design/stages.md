@@ -71,7 +71,66 @@ Found on the way:
 Open: the four colours are the muscle families on Targets (gold is Push) but
 the facts here (gold is height).
 
-## Nutrition and the Week plan
+## Nutrition: a rainbow
 
-Not redesigned this way yet. Ideas for Nutrition are in
-`docs/nutrition-ideas.md`.
+*The user: "This is perfect, seriously im amazed, its all ive been looking for."* The version
+before was a marble hall: a chequered floor, gilt arches, a meridian, a haze.
+Its path through the day was right; the feel wasn't, and it was "too much".
+
+- **Shape:** one thick flat rainbow round the body, a band a meal. The more
+  calories, the thicker the band.
+- **Gesture:** pull the rainbow wider or in (calories); slide an arch along
+  the hours (when you eat).
+- **Moment:** a meal's band comes round you and fills the screen, its name
+  lettered along it. What still stands round the figure is what is left to
+  eat. At the end they all come home as the total counts up.
+
+How it was found: the path was what the user liked, so the path stayed and the
+building went. An arch was already there, drawn as stonework. Taken flat, thick
+and coloured it stopped being scenery and became the data.
+
+| Decision | Why |
+|---|---|
+| Floor, stonework, gilt, sun and haze removed | None of them changed with the numbers |
+| The figure came back; the hall had hidden it | The body is what the stages share, and it gives the bands something to stand round |
+| The crowded first screen became two steps, goal and meals | One question at a time |
+| The sum waits behind "How it's worked out" | It has to be there, not in the way |
+| A sentence holds the meals, hours and diet, and its words open the choices | It reads as an answer, not a form |
+| Colours follow the time of day; snacks are rose | A day is read by its hours |
+| Every name on the bands is the same colour **(user)** | Breakfast alone in black looked like a mistake |
+| Pointing at a food lights its length of the band | The band is the plate: the detail is shown on the same shape |
+| The words change sides from meal to meal | Three like steps in a row don't look alike |
+| The light changing through the day was left out | The Week plan has it already |
+
+The cameras: **square on, from the side, inside, from the floor.**
+
+| Step | Camera | What it shows |
+|---|---|---|
+| The goal | Square on, and still | The rainbow is seen to grow; a camera that followed would hide it |
+| The meals | Far to the side, a long lens | The bands open like a telescope, one behind the other along the hours |
+| A meal | Inside its band | The band is bigger than the screen |
+| The day | Low, by the floor | The whole day stands over you |
+
+Found on the way:
+
+- Seen from an angle, a band round the viewer looked lopsided. It turns to
+  face you.
+- The words came in while a band was still crossing them. They wait until it
+  has passed.
+- The band round you ran into the footer's links. A box of the ground behind
+  each link looked cheap **(user)**; now every band stops at one floor line,
+  above them.
+- Bands side by side in one plane hid each other's edges and names: all the
+  sides are drawn first, then all the faces.
+- A very light, a very heavy and a six-meal day each broke a camera that
+  looked right for an ordinary one. The tests now try them all.
+- On a pale band a pale name is lost: where the colour fades, the letters
+  change.
+
+Open: gold, green, blue and rose are the muscle families on Targets, facts on
+Measure and times of day here. White on the gold band is the faintest of the
+four names; the hour and calories are always in the reading too.
+
+## The Week plan
+
+Not redesigned this way yet.
