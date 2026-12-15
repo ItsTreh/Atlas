@@ -92,6 +92,8 @@
   const fmt = n => Math.round(n).toLocaleString("en-GB");
   const signed = n => (n < 0 ? "−" : "+") + fmt(Math.abs(n));
   const wr = a => ((a % TAU) + TAU) % TAU;
+  /* How wide a field is set (em), digit by digit: a 0 is wider than a 1, and a point hardly takes room. */
+  const fieldWidth = str => [...str].reduce((w, c) => w + (/[.,]/.test(c) ? .22 : c === "1" ? .4 : .46), .06).toFixed(2);
   const pIdx = (rot, front = Math.PI / 2) => ((Math.round((front - rot) / (TAU / 3)) % 3) + 3) % 3;
 
   /* What the page shows apart from the measure itself. */
@@ -685,7 +687,7 @@
       '<h1 class="mz-ro-q" id="mz-title" tabindex="-1">' + Q[K || "rest"] + '</h1>';
     if (K && K !== "physis") {
       const ty = f => s.typing && s.typing.f === f ? s.typing.text : null;
-      const field = (f, val, ph, unit, aria) => { const t = ty(f), shown = t != null ? t : val; return '<label class="mz-field"><input class="mz-in" data-f="' + f + '" value="' + esc(shown) + '" placeholder="' + ph + '" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="' + aria + '" style="width:' + (Math.max(1, String(shown || ph).length) * .42 + .06).toFixed(2) + 'em"><span class="mz-unit" style="color:' + roInk + '">' + unit + '</span></label>'; };
+      const field = (f, val, ph, unit, aria) => { const t = ty(f), shown = t != null ? t : val; return '<label class="mz-field"><input class="mz-in" data-f="' + f + '" value="' + esc(shown) + '" placeholder="' + ph + '" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="' + aria + '" style="width:' + fieldWidth(String(shown || ph)) + 'em"><span class="mz-unit" style="color:' + roInk + '">' + unit + '</span></label>'; };
       const [ft, inch] = s.cm != null ? fi(s.cm) : ["", ""];
       const fields = K === "stature" ? (imp ? field("ft", ft === "" ? "" : String(ft), "5", "ft", "Height, feet") + field("in", inch === "" ? "" : String(inch), "2", "in", "Height, inches") : field("cm", s.cm != null ? String(Math.round(s.cm)) : "", String(MARBLE.cm), "cm", "Height in centimetres"))
         : K === "mass" ? field("kg", s.kg != null ? (imp ? String(Math.round(s.kg / KG)) : String(Math.round(s.kg * 10) / 10)) : "", imp ? "154" : String(MARBLE.kg), imp ? "lb" : "kg", imp ? "Body weight in pounds" : "Body weight in kilograms")
