@@ -133,6 +133,12 @@ const SCULPTURE_TURN = { turn: 650, settle: 280, orbit: 25, give: 6, perPx: 0.3,
 // the next renderer.
 const SCULPTURE_RESTORE_MS = 3000;
 
+// The shortest time between two frames while a selection's breathing is all
+// that moves (about 30 a second): the sway keeps its speed, since it runs on
+// the clock, and the body is drawn half as often. Anything else that moves
+// or changes draws at once.
+const SCULPTURE_BREATH_MS = 30;
+
 // How long the size must stay put before a resize counts as done: the
 // region buffer and the checkboxes are drawn again only then. A size change
 // within this time of the last one continues a resize (resizing).
@@ -147,6 +153,14 @@ const SCULPTURE_REGION_LIMIT = 65535;
 
 /** The region at byte `o` of a pick buffer read back as RGBA, or -1 for none. */
 const pickedRegion = (pixels, o) => pixels[o] + pixels[o + 1] * 256 - 1;
+
+/** A model's base64 buffer as bytes: by the browser's own decoder where it has one (Uint8Array.fromBase64, several times faster), else through atob. */
+function sculptureBytes(data) {
+  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(data);
+  const text = atob(data), bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return bytes;
+}
 
 /* How far from a seam, in cm, the group seam distance is measured; past it
    a vertex keeps its region's own (never nearer). The focus edge fades out
@@ -469,8 +483,7 @@ class AnatomySculpture {
 
   initGL() {
     const gl = this.gl, m = this.model;
-    const text = atob(m.data), bytes = new Uint8Array(text.length);
-    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    const bytes = sculptureBytes(m.data);
     const vertexBytes = m.vertexCount * m.vertexBytes;
 
     this.vao = gl.createVertexArray();
@@ -684,22 +697,30 @@ class AnatomySculpture {
    * Batches redraws into the next frame. State changes settle; active pointer
    * exploration keeps a gentle material current moving until the pointer leaves.
    */
-  schedule(relayout = false) {
+  schedule(relayout = false, tick = false) {
     this.needsLayout = this.needsLayout || relayout;
+    if (!tick) this.asked = true;                  // asked for by a change, not the loop
     if (this.frame) return;
     this.frame = requestAnimationFrame(now => {
       this.frame = 0;
       const dt = this.lastFrame ? Math.min(now - this.lastFrame, 200) : 16;
+      const asked = this.asked || this.needsLayout;
+      this.asked = false;
       if (this.needsLayout) { this.needsLayout = false; this.layout(); }
       const turning = this.stepCamera(dt);
       const easing = this.ease(dt);
       const flowing = this.flowing();
       if (flowing) this.flowTime += dt / 1000;
       const moving = easing || turning || flowing;
-      this.draw();
+      if (!this.paced(now, asked || easing || turning)) { this.draw(); this.drawnAt = now; }
       this.lastFrame = moving ? now : 0;
-      if (moving) this.schedule();
+      if (moving) this.schedule(false, true);
     });
+  }
+
+  /** True when this frame can be left out: only the breathing moves, and it was drawn under SCULPTURE_BREATH_MS ago. */
+  paced(now, changed) {
+    return !changed && this.breathOnly && this.drawnAt !== undefined && now - this.drawnAt < SCULPTURE_BREATH_MS;
   }
 
   /**
@@ -715,6 +736,7 @@ class AnatomySculpture {
     const breathing = this.interactive && !this.focused && !this.previewFamily &&
       !!this.selection && !this.selection.isEmpty();
     const showing = (this.highlighting && (!this.marked || this.marked.pointed)) || (this.interactive && this.previewing);
+    this.breathOnly = !!(breathing && !exploring && !showing);
     return !!(this.ready && (exploring || breathing || showing) && this.calm() && visible &&
       !(this.reducedMotion && this.reducedMotion.matches));
   }
@@ -737,7 +759,9 @@ class AnatomySculpture {
     this.canvas.height = Math.round(H * this.dpr);
     // The region buffer is in CSS px: a layout that keeps the size and the
     // shot (a zoom, the window's second resize event) leaves it current.
-    if (resizing) this.pickSoon();
+    // The first layout leaves it for a moment, so the body's first frame
+    // doesn't wait on reading the buffer back.
+    if (resizing || !this.drawnOnce) this.pickSoon();
     else if (!this.pickTimer && this.calm() && this.interactive && !this.still()) this.renderIds(this.live(), "live");
     this.placeHitsSoon();
     if (!this.drawnOnce) {
@@ -1671,7 +1695,7 @@ class AnatomySculpture {
       // Only placing reads the two views' buffers: no need to hold them.
       delete this.idTarget.pixels.front;
       delete this.idTarget.pixels.back;
-    }, this.hits.size ? SCULPTURE_RESIZE_QUIET_MS : 0);
+    }, SCULPTURE_RESIZE_QUIET_MS);
   }
 
   /**

@@ -61,11 +61,10 @@ describe("the measure", () => {
     expect(m.snapshot()).toEqual(new app.BodyMeasure().snapshot());
   });
 
-  test("Roman numerals, feet and inches, pounds", () => {
+  test("Roman numerals, feet and inches", () => {
     expect(app.romanNumeral(1984)).toBe("MCMLXXXIV");
     expect(app.romanNumeral(99)).toBe("XCIX");
     expect(app.feetInches(180)).toEqual([5, 11]);
-    expect(app.poundsOf(70)).toBe(154);
   });
 });
 

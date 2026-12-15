@@ -11,25 +11,33 @@ it stays here and is flagged in the PR for you to decide.
 
 ## Open
 
-- **Performance check: the breathing selection on Targets** (PR #164,
-  2026-12-12). While any muscle is selected, the sculpture now redraws every
-  frame on Targets. Measure its cost on a very slow machine (throttled CPU,
-  software GPU such as SwiftShader, a small integrated GPU) and optimize it
-  without changing how it looks, for example a lower frame rate for the sway
-  alone or cheaper shader work for regions that only breathe. Record the
-  before and after numbers in `docs/performance-log.md`. If it can't be made
-  cheap enough on very slow machines, say so in the PR: Tred will then undo
-  the always-on breathing (that undo is his call, not the run's).
-
 - **Refine on the body: "The front" and "The back" only click on parts of
   their text** (Tred, 2026-12-13). On Targets, in the Refine step, the two
   side buttons (`.rf-f` in `js/targets-muscles.js`) don't react across their
   whole label: only some parts of the text select the side.
+  *Nightly 2026-12-14:* one cause fixed: the bottom strip of "The front"
+  (the f's tail) was hit as "The back", whose glyph box reaches up into it.
+  Otherwise, in Chromium at nine window sizes, every point of both buttons
+  turns the body. Still open: which browser, and which part of the words
+  doesn't react?
 - **Your week, to start: the bars don't all react to hover** (Tred,
   2026-12-13). On Targets' "Your week, to start" (`.tw-band` in
   `js/targets-train.js`), the Push, Legs and Core bars show their hover
   effect, Pull shows none, and Legs only reacts over part of its bar.
+  *Nightly 2026-12-14:* not reproduced in Chromium (1280 to 1470 wide,
+  8 to 16 muscles): every bar grows under the pointer across its whole
+  width. What does differ: the body lights the family pointed at, and the
+  figure faces front there, so Pull's lats, upper back and traps, and
+  Legs' hamstrings, glutes and calves, are lit out of sight. If that is
+  the missing effect, whether the figure should turn is a design call.
 
 ## Fixed
 
-- (nothing yet)
+- **Performance check: the breathing selection on Targets** (PR #164,
+  2026-12-12): measured and optimized (this PR). The breathing alone now
+  draws about 30 times a second instead of every frame, with the sway's
+  speed unchanged: on a GPU that keeps up, about 40 % less CPU. On a
+  software GPU (SwiftShader) the body's draw itself is the cost, ~10 fps
+  and ~1.2 CPU cores while anything is selected, so whether to keep the
+  always-on breathing there is flagged in the PR. Numbers in
+  `docs/performance-log.md`.

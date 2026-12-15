@@ -50,7 +50,7 @@ under **Seen in passing** and don't investigate it.
 | `js/anatomy-regions.js`, `js/anatomy.js`, `js/anatomy-stage.js`, `js/selection.js`, `js/programs.js`, `js/model.js` (muscles) | `anatomy` |
 | `js/exercises.js`, `js/workouts.js`, `js/estimate.js`, `js/evidence.js`, `js/distribution.js`, `js/workout-view.js` | `training` |
 | `js/nutrition.js`, `js/foods.js`, `js/nutrition-view.js` | `nutrition` |
-| `js/routine.js`, `js/scheduler.js`, `js/paint.js`, `js/week-view.js` | `schedule` |
+| `js/routine.js`, `js/scheduler.js`, `js/week-view.js` | `schedule` |
 | `css/styles.css`, `js/targets.js` (layout and copy only) | `ui-ux` |
 | `index.html`, `js/app.js`, `js/stages.js`, `js/render.js`, `js/storage.js`, `README.md`, `docs/`, `CLAUDE.md` | the lead |
 | `tests/` | whoever owns the code under test |
@@ -90,25 +90,31 @@ to that view's owner.
 One fixed screen (`.atlas`), nothing scrolls the page, panes with
 `data-scroll` scroll themselves. Masthead: `#stage-nav` (`[data-goto]`),
 `#theme` (the lamp; `#lamp-more`, its cord, opens Begin again (held)). Footer: `#foot-back`, `#foot-dots`, `#foot-skip`, `#foot-hint`,
-`#foot-next`. Stages `#stage-targets`, `#stage-nutrition`, `#stage-plan`;
-the sculpture `#anatomy-stage` sits behind them all.
+`#foot-next`. Stages `#stage-targets`, `#stage-measure`,
+`#stage-nutrition`, `#stage-plan`; the sculpture `#anatomy-stage` sits
+behind them all. A new visit opens on the start screen (`#start`,
+`start.js`): Enter, a scroll or a swipe begins (`Stages.opening` is false
+once it has).
 
-- **Targets:** family tabs `.tab[data-group]`, program arrows
-  `.sign-btn[data-step]`, dots `.pip[data-program]`, `#program-action`,
-  `#focus-summary` (`#clear-sel`, `.fam-toggle[data-family-toggle]`),
+- **Targets:** three movements, How it works, Your muscles and Training
+  focus (`goSub("how" | "focus" | "train")`, `.atlas[data-sub]`). On a
+  wide screen with the sculpture, the last two are pages scrolled by the
+  wheel or PageDown/PageUp (`#muscles-doc`, `#train-doc`); on a phone or
+  with the SVG figure they are panels: program tabs `.tab[data-group]`,
+  arrows `.sign-btn[data-step]`, dots `.pip[data-program]`,
+  `#program-action`, `#ledger` (`#ledger-clear`), `#train-list`.
   `#turn` (Front/Back), keyboard checkboxes `.hit[data-muscle][data-view]`
   (no pointer events: click the canvas; `figure.renderer.muscleAt(x, y)`
   names the muscle under a canvas point).
-- **Nutrition:** `#nutrition-panel`; goals `.goal[data-goal]`, rows
-  `.row-toggle[data-row]` (body, training, targets, rhythm),
-  `#nu-reasons`, `#open-day`.
-- **Week plan:** `#week-panel`; `#open-shape` (Shape your week: the busy
-  calendar, days off, session length `[data-len]`), day stepper
-  `[data-days-step]`, `[data-split]`, `[data-experience]`, `#generate`,
-  `#reset-week`; then the generated week, its sessions opening into
-  `workout-view.js`.
-
-Controls carry `data-key`, used to keep focus across redraws.
+- **Measure:** one fact at a time (`measure-view.js`), typed into `.mz-in`
+  or set on the ring drawn around the figure.
+- **Nutrition:** `#nutrition-panel`; goals `[data-act="goal"]`, then the
+  day walked one meal at a time.
+- **Week plan:** `#week-panel`; eight steps (`[data-lm="step"]`): a ring
+  of hours for each day, dragged along to mark busy hours, then the week,
+  whose sentence's words (`[data-lm="chooser"]`, `[data-lm="pick"]`) set
+  its terms. `#foot-next` on the week generates it; a generated day opens
+  with `[data-lm="open"]`.
 
 ## Known, already tracked
 

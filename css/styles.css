@@ -486,25 +486,6 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .sign-pair { display: inline-flex; align-items: center; flex: none; }
 .sign-pair i { width: 1px; height: 11px; background: var(--line); }
 
-/* A segmented choice: one of a few, as a radio group. */
-.segmented {
-  display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; width: max-content; max-width: 100%;
-  background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md);
-}
-.segmented button {
-  font: 600 12.5px/1.2 var(--font); padding: 6px 10px; border-radius: var(--r-sm); border: 0;
-  cursor: pointer; color: var(--ink-soft); background: transparent; white-space: nowrap;
-  transition: background .2s ease, color .2s ease;
-}
-.segmented button:hover { color: var(--ink); }
-.segmented button[aria-checked="true"] {
-  color: var(--ink); background: var(--card);
-  /* The ring tells the chosen option apart at 3:1 or more (WCAG 1.4.11). */
-  box-shadow: 0 0 0 1px var(--ink-faint), 0 1px 2px rgba(20,24,28,.04);
-}
-.segmented.small { padding: 2px; border-color: var(--line-soft); border-radius: 7px; }
-.segmented.small button { font-size: 11.5px; padding: 4px 8px; border-radius: 5px; }
-
 /* --------------------------------- figure --------------------------------- */
 
 /* The body's stage: one layer under every stage, the whole screen. The
@@ -1015,7 +996,6 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .tr[data-level="maintain"] .tr-bar span { background: var(--ink-faint); }
 .tr-v { font-size: 12px; color: var(--ink-faint); white-space: nowrap; }
 .tr-v b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.field-note { font-size: 12px; line-height: 1.5; color: var(--ink-faint); text-wrap: pretty; }
 
 /* What it will take: two figures, and the reasoning on demand. */
 .est { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
@@ -1300,6 +1280,10 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .rf-side { display: flex; flex-direction: column; gap: 16px; width: min(calc(32 * var(--lw)), 420px); pointer-events: auto; }
 .rf-faces { display: flex; flex-direction: column; align-items: flex-start; margin: 2px 0 4px; }
 .rf-f { display: flex; align-items: flex-start; gap: 10px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
+/* The serif's glyph boxes stand taller than its .96 line, so each label's
+   text would reach into the other button: the buttons' own boxes, which
+   meet without overlapping, take the pointer instead. */
+.rf-f > * { pointer-events: none; }
 .rf-f-w {
   font: italic 400 clamp(52px, calc(6.4 * var(--lw)), 108px)/.96 var(--serif); letter-spacing: -.02em; white-space: nowrap;
   color: transparent; -webkit-text-stroke: 1px var(--ink-faint);

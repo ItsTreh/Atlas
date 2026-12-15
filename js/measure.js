@@ -107,5 +107,3 @@ function feetInches(cm) {
   const t = Math.round(cm / 2.54);
   return [Math.floor(t / 12), t % 12];
 }
-/** A weight in kg, in whole pounds. */
-const poundsOf = kg => Math.round(kg / KG_PER_LB);
