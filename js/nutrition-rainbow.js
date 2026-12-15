@@ -17,6 +17,7 @@ const NUTRITION_RAINBOW = {
   PER_KCAL: .039,                   // a band's thickness for a kcal
   DOORWAY: 760,                     // half the doorway of a band that is round you, in plate px: as wide for every meal
   KNEE: 40,                         // and how high that band's curve starts
+  FLOOR: 808,                       // the line every band stops at, in plate px: the footer is below it
   NIGHT: 46,                        // how far the last hour stands from the figure
   HOUR: 29,                         // an hour along the floor
 

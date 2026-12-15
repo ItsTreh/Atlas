@@ -79,6 +79,8 @@
     const s = sec.getBoundingClientRect(), r = stage.getBoundingClientRect(), m = mount.getBoundingClientRect();
     Object.assign(fit, { k, sx: s.left - r.left + ox, sy: s.top - r.top + oy, fx: s.left - m.left + ox, fy: s.top - m.top + oy });
     plate.style.transform = "translate(" + ox + "px," + oy + "px) scale(" + k + ")";
+    // Every band stops at one floor line, the one round you too, so none reaches the footer.
+    backC.style.clipPath = frontC.style.clipPath = "inset(0 0 " + Math.max(0, vh - oy - N.FLOOR * k).toFixed(1) + "px 0)";
   }
   const toPlate = e => { const r = plate.getBoundingClientRect(), k = r.width / 1440 || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
 

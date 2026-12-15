@@ -95,6 +95,20 @@ describe("Nutrition's rainbow", () => {
     }
   });
 
+  test("the floor line keeps the bands over the footer, and squares off a standing arch by a corner at most", () => {
+    const FOOTER = 830, CORNER = 16;
+    expect(N.FLOOR).toBeLessThan(FOOTER);
+    for (const n of plans) {
+      const low = (step, from, z = -16) => span(band(R.view(N.shot(step, n)), N.OPEN, N.width(n, from), z), "y")[1], c = n.meals.length;
+      expect(low(0, 0)).toBeLessThan(N.FLOOR);
+      expect(low(N.last(c), 0)).toBeLessThan(N.FLOOR + CORNER);
+      n.meals.forEach((m, i) => {
+        for (const h of n.hourBounds(i)) expect(low(1, i, N.zOf(h))).toBeLessThan(N.FLOOR);
+        if (i < c - 1) expect(low(i + 2, i + 1)).toBeLessThan(N.FLOOR + CORNER);
+      });
+    }
+  });
+
   test("the plans tried reach the calorie floor", () => {
     expect(Math.min(...plans.map(n => n.kcal))).toBe(KCAL_FLOOR);
   });

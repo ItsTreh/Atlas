@@ -177,7 +177,8 @@ How each is built:
     many, from when to when and what diet; its words open their choices.
   - *A meal.* Its band comes round the viewer with its name on it; what still
     stands round the figure is what is left to eat. Pointing at a food lights
-    its length of the band. The words change sides from meal to meal.
+    its length of the band. The words change sides from meal to meal. Every
+    band stops at one floor line (`FLOOR`), so none reaches the footer.
   - *The day.* The bands come home one by one while the total counts up.
   - *Colours* are the time of day's: gold before eleven, green to four, blue
     after, rose for a snack. The names on the bands take the ground's colour,
