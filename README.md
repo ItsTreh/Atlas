@@ -25,7 +25,7 @@ Each new visit opens on the sculpture in one of five ways: the figure from below
 | | Stage | What you do there | State |
 |:-:|---|---|---|
 | **I** | Targets | Pick muscles on the sculpture, then set each to Focus, Normal or Maintain. | Redesigned. The maths isn't evidenced yet. |
-| **II** | Measure | Give your stature, mass, years and physiology on four rings round the figure on its plinth, then see the resting burn they make. | Redesigned. Nutrition reads the weight. |
+| **II** | Measure | Give your stature, mass, years and physiology on one ring round the figure, then see the resting burn they make. | Redesigned. Nutrition reads the weight. |
 | **III** | Nutrition | Get calorie and protein targets worked out from the training, then walk the day meal by meal. | Redesigned. The maths isn't evidenced yet. |
 | **IV** | Week plan | Mark your busy hours on each day's ring of hours, then get sessions, exercises and meals placed in what's left. | Redesigned. The maths isn't evidenced yet. |
 
@@ -41,7 +41,7 @@ On the start screen, Targets and Measure, the light on the sculpture follows you
 
 ### II · Measure
 
-Measure stands the marble on a plinth of two steps, with four rings round it, one for each fact, each in one of the app's pigments. Press a ring to take it up and a camera moves round the body to look at it: a ring at the crown for your height, read off a rod; a girdle at the waist as wide as your weight; the dial round the plinth's edge for your years, a bead a year; a ring at the hips for the physiology the resting-burn equation uses. Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Last, the four close into one ring at the chest: **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term. Everything moves at the pace of that burn.
+Measure puts one flat band of colour round the marble and asks one question at a time. The band sits at the crown for your height, widens at the waist with your weight, lies on the floor as a dial for your years, a block a year, and turns at the hips for the physiology the resting-burn equation uses. Each question is seen by its own camera: from the floor, close, from above, level and wide. Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term. Nothing moves until you move it.
 
 Nutrition plans from the weight given here. The resting-burn estimate is shown on Measure only; wiring it into Nutrition and training is next on the roadmap.
 
@@ -144,6 +144,7 @@ js/                      ── data and logic: no page code, all tested ──
   scheduler.js           finds the days and hours for the sessions
   nutrition.js, foods.js calorie and protein targets; foods, diets, example meals
   measure.js             the measure's four facts and the resting-burn estimate
+  measure-ring.js        Measure's ring as numbers: its size, its cameras and the burn's arcs
   storage.js             saves your inputs in the browser, and restores them
 
                          ── the figure ──
@@ -163,7 +164,7 @@ js/                      ── data and logic: no page code, all tested ──
   targets-muscles.js, targets-train.js
                          Your muscles and Training focus as scrolled pages, on a wide screen
   flow-front.js          the words behind the body, woven in front of the nearer leg
-  measure-view.js        Measure: the plinth, the four rings and the resting burn
+  measure-view.js        Measure: the ring round the figure, the reading and the resting burn
   nutrition-view.js      Nutrition: the room in perspective, the sum and the walk through the day
   week-view.js           the Week plan: the day's ring, the hour's light, the week
   workout-view.js        what a generated week is missing, and how a session is named
@@ -193,7 +194,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 - [x] Front and Back, with a limited drag orbit, and a lamp that follows the pointer
 - [x] The start screen and its five openings
 - [x] Targets in three movements: How it works, Your muscles, Training focus
-- [x] Measure, as four rings round the figure on its plinth, and the resting burn
+- [x] Measure, as one ring round the figure with a camera for each question, and the resting burn
 - [x] Nutrition, as the day in perspective: the sum, each meal in its arch, the day laid out at the end
 - [x] The Week plan, as the day's ring of hours in the hour's light: a day at a time, then the week
 - [x] An evidence register that labels where every planner value comes from

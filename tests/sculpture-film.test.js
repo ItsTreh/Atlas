@@ -38,18 +38,19 @@ function pageCamera({ ty, d, e, az, roll, cx, cy }, foc) {
 }
 
 describe("filming the figure through the page's camera", () => {
-  const FOC = 1480;
   test.each([
     { ty: 89, d: 480, e: -5, az: -18, roll: 0, cx: 490, cy: 470 },
+    { ty: 93, d: 248, e: -19, az: -22, roll: 0, cx: 440, cy: 476, foc: 790 },
+    { ty: 36, d: 505, e: 52, az: -24, roll: 0, cx: 430, cy: 490 },
     { ty: 100, d: 400, e: 24, az: 30, roll: -3, cx: 445, cy: 425 },
     { ty: 46, d: 570, e: 40, az: -32, roll: 0, cx: 420, cy: 440 },
     { ty: 89, d: 450, e: 12, az: 38, roll: -2, cx: 430, cy: 415 }
-  ])("az $az, el $e, roll $roll", cam => {
+  ])("az $az, el $e, roll $roll", ({ foc = 1480, ...cam }) => {
     for (const [cw, ch] of [[1440, 900], [1200, 900], [1600, 1000]]) {
       const r = renderer(cw, ch);
       const k = Math.min(cw / 1440, ch / 900), ox = (cw - 1440 * k) / 2, oy = (ch - 900 * k) / 2;
-      r.filmAt({ az: cam.az, el: cam.e, ty: cam.ty, d: cam.d, x: ox + k * cam.cx, y: oy + k * cam.cy, focal: k * FOC, roll: cam.roll });
-      const P = pageCamera(cam, FOC);
+      r.filmAt({ az: cam.az, el: cam.e, ty: cam.ty, d: cam.d, x: ox + k * cam.cx, y: oy + k * cam.cy, focal: k * foc, roll: cam.roll });
+      const P = pageCamera(cam, foc);
       for (const p of [[0, 0, 0], [0, 157, 0], [52, 158, 0], [-40, 90, 30], [20, 10, -60]]) {
         const a = project(r, p), b = P(...p), q = { x: ox + k * b.x, y: oy + k * b.y };
         expect(a.x).toBeCloseTo(q.x, 2);
