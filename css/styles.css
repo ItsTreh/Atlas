@@ -1259,6 +1259,8 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .js .pxs-band { opacity: 0; }
 .pxs-band[data-on] { opacity: 1; }
 .flow-ground[data-pointed] .pxs-band { opacity: 0; transition-duration: .25s; }
+/* It leaves with Targets, as the ghost word does. */
+.atlas:not([data-stage="targets"]) .pxs-band { opacity: 0; transition-duration: .3s; }
 .pxs-band-track, .pb-half { display: flex; width: max-content; }
 .pxs-band-track { will-change: transform; }
 .pb-w {
