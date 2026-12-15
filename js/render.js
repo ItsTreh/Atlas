@@ -57,6 +57,39 @@ function sessionMinutes(session) {
   return session.workout ? session.workout.minutes : session.block.sessionMinutes;
 }
 
+/* Which placed element this is (the sum's left, the third meal, …); null for any other node. */
+const placedAs = el => el.nodeType === 1 && el.hasAttribute("data-p") ? [el.dataset.p, el.dataset.i, el.dataset.r].join(":") : null;
+
+/**
+ * Brings `el`'s children in line with `html`, keeping every element that
+ * is still there: a button keeps its focus, a bar its transition. The
+ * placed elements (data-p) keep the style Nutrition's room gives them each frame,
+ * so they are matched by which one they are, not by their order: a change
+ * in the number of meals must not hand one's place to another.
+ */
+function morph(el, html) {
+  const t = document.createElement("div");
+  t.innerHTML = html;
+  (function kids(a, b) {
+    const bn = [...b.childNodes], keys = new Set(bn.map(placedAs));
+    for (const na of [...a.childNodes]) if (placedAs(na) !== null && !keys.has(placedAs(na))) na.remove();
+    bn.forEach((nb, i) => {
+      const na = a.childNodes[i];
+      if (!na) a.appendChild(nb);
+      else if (placedAs(na) !== placedAs(nb)) a.insertBefore(nb, na);
+      else if (na.nodeType !== nb.nodeType || na.nodeName !== nb.nodeName) a.replaceChild(nb, na);
+      else if (na.nodeType === 3) { if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; }
+      else if (na.nodeType === 1) {
+        const keep = na.hasAttribute("data-p") && nb.hasAttribute("data-p") ? "style" : null;
+        for (const { name, value } of [...nb.attributes]) if (name !== keep && na.getAttribute(name) !== value) na.setAttribute(name, value);
+        for (const { name } of [...na.attributes]) if (name !== keep && !nb.hasAttribute(name)) na.removeAttribute(name);
+        kids(na, nb);
+      }
+    });
+    while (a.childNodes.length > bn.length) a.lastChild.remove();
+  })(el, t);
+}
+
 /**
  * Redraws the week after anything that changes it, and saves: every change
  * that reaches render() should survive a reload.
