@@ -359,9 +359,9 @@
     halfW = 0;
     band.classList.remove("swap"); void band.offsetWidth; band.classList.add("swap");
   }
-  /** Moves the band on; true while it has somewhere to go. */
+  /** Moves the band on; true while it has somewhere to go: off Targets it rests. */
   function driftBand(dt) {
-    const on = band.hasAttribute("data-on");
+    const on = band.hasAttribute("data-on") && live();
     if (on) {
       const still = reduce.matches, held = hover || hoverM || ground.hasAttribute("data-pointed");
       bv += ((still || held ? 0 : .016) - bv) * (1 - Math.exp(-dt / 420));
