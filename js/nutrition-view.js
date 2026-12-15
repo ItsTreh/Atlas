@@ -372,19 +372,26 @@ document.head.insertAdjacentHTML("beforeend", '<style>@media (min-width: 760px) 
 pvCanvas.setAttribute("aria-hidden", "true");
 document.querySelector("#anatomy-stage .anatomy-viewport").before(pvCanvas);
 
+/* Which placed element this is (the sum's left, the third meal, …); null for any other node. */
+const pvPlaced = el => el.nodeType === 1 && el.hasAttribute("data-p") ? [el.dataset.p, el.dataset.i, el.dataset.r].join(":") : null;
+
 /**
  * Brings `el`'s children in line with `html`, keeping every element that
  * is still there: a button keeps its focus, a bar its transition. The
- * placed elements (data-p) keep the style the room gives them each frame.
+ * placed elements (data-p) keep the style the room gives them each frame,
+ * so they are matched by which one they are, not by their order: a change
+ * in the number of meals must not hand one's place to another.
  */
 function pvMorph(el, html) {
   const t = document.createElement("div");
   t.innerHTML = html;
   (function kids(a, b) {
-    const an = [...a.childNodes], bn = [...b.childNodes];
+    const bn = [...b.childNodes], keys = new Set(bn.map(pvPlaced));
+    for (const na of [...a.childNodes]) if (pvPlaced(na) !== null && !keys.has(pvPlaced(na))) na.remove();
     bn.forEach((nb, i) => {
-      const na = an[i];
+      const na = a.childNodes[i];
       if (!na) a.appendChild(nb);
+      else if (pvPlaced(na) !== pvPlaced(nb)) a.insertBefore(nb, na);
       else if (na.nodeType !== nb.nodeType || na.nodeName !== nb.nodeName) a.replaceChild(nb, na);
       else if (na.nodeType === 3) { if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; }
       else if (na.nodeType === 1) {
@@ -394,7 +401,7 @@ function pvMorph(el, html) {
         kids(na, nb);
       }
     });
-    for (let i = an.length - 1; i >= bn.length; i--) an[i].remove();
+    while (a.childNodes.length > bn.length) a.lastChild.remove();
   })(el, t);
 }
 
