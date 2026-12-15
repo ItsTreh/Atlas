@@ -70,6 +70,8 @@ title, the small stage label above it and the cream ground are ATLAS's own.
 | Hands on: does the shape visibly follow? | The camera may be cancelling the drag: let it follow partway |
 | Is the text clear of the body, ring and menu at the extremes? | Move the camera back, not the words |
 | Do two steps look alike at a glance? | Change the camera's height or distance, or the side the words are on |
+| Does the shape run under a link or a label? | Stop the shape short of it; never put a box behind the words **(user)** |
+| Leave the stage halfway through: does anything of it stay on the next one? | Let it go out with the stage |
 | Do words appear while something still crosses them? | Let them wait until it has passed |
 | On a phone, are the stage buttons and the way on still there? | Hide the stage's own index there |
 | Does it work by keyboard, with a screen reader, with reduced motion? | Fix before showing |
