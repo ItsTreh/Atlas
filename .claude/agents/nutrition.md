@@ -17,8 +17,8 @@ You own the nutrition estimates and meal suggestions: honest, labelled as estima
 - **`nutrition.meals` is a contract** (`index, name, hour, role, kind, share, focus, kcal, protein`). The scheduler keeps sessions off `hour`, `routine.mealPlan()` places meals on the week, and `app.js` / `mealsKey()` use them for the stale-week check. Check those readers when changing a field.
 - **Food data** (`js/foods.js`): `FOODS`, `MEAL_IDEAS`, `DIETS`. Diet fit is worked out from an idea's foods, never tagged. `portionIdea()` scales to a meal, `mealIdeasFor()` ranks ideas.
 - **Honesty is a requirement:** every figure is labelled an estimate, shows how it was worked out, and sits beside the caveat that it isn't medical advice. The floor is explained when it applies.
-- **The view** is `js/nutrition-view.js` (plus the fuel note in `js/workout-view.js`). It reads and calls the model, never calculates.
-- **Known gap:** which meal ideas show, and the user's "Other ideas" choice (`ideaChosen`), live in `nutrition-view.js` and are lost on reload. Move them beside `mealIdeasFor` or onto `NutritionPlan` when working here.
+- **The view** is `js/nutrition-view.js`, with the rainbow's sizes and cameras in `js/nutrition-rainbow.js` (plus the fuel note in `js/workout-view.js`). It reads and calls the model, never calculates.
+- **Known gap:** which meal ideas show, and the user's "Another" choice (`shift`), live in `nutrition-view.js` and are lost on reload. Move them beside `mealIdeasFor` or onto `NutritionPlan` when working here.
 
 ## In a sweep
 

@@ -131,7 +131,7 @@ moved through. The marble is one mesh, one renderer and one material.
 |---|---|---|---|
 | I Targets | the sculpture hall | the figure and the pages scrolled past it | scroll; point at the body |
 | II Measure | the marble on bare ground, one flat band of colour round it, a stripe in its pigment for each fact given | the figure at the left, a camera for each question; at the right one question, one figure, one line | drag the ring, the arrows, or type; the scroll goes from fact to fact and ends on the resting burn, the stripes unrolled into one ring |
-| III Nutrition | the day in perspective: a marble floor to a vanishing point, a gilt meridian of the hours, an arch a meal, the floor running on into the haze | the sum at the threshold; each meal's figures and plate in its arch; the day laid out at the end | walk the day: scroll, the arrow keys, the footer's beads, or press an arch |
+| III Nutrition | the marble on bare ground in a rainbow, a band a meal as thick as its calories, in the colour of its time of day | a camera a step, the words on the side the figure is not; inside a meal its band goes over the whole plate | pull the rainbow or slide an arch; scroll, the arrow keys, the footer's blocks or a press on a band |
 | IV Week plan | the sun's path: the day as a ring of hours behind the figure, in the hour's light | a day at a time on its ring, then the week as seven rings and one sentence; generated, seven arches on one horizon | drag along a day's ring over busy hours (the session moves); scroll, the arrow keys or the footer's suns from day to day |
 
 How each is built:
@@ -160,33 +160,38 @@ How each is built:
   - *Stillness within.* The band and the camera travel when the question
     changes and give under the hand; otherwise nothing moves. Reduced
     motion lands them at once.
-- **Nutrition** (`js/nutrition-view.js`): *the day in perspective*,
-  from the user's Claude Design file "Nutrition - Perspectiva" (2026-11-14),
-  which replaced the balance and the urn. A room drawn each frame in a 2D
-  canvas under the sculpture: a marble floor laid to a vanishing point, a
-  gilt meridian inlaid with the hours from six to eleven (their Roman
-  numerals in the floor), an arch over each meal at its hour, a sun that
-  crosses the sky as the day goes. The arches have thickness (a shaded
-  soffit, voussoir joints, panelled piers), each stands on a threshold
-  slab, and a gilt-edged runner leads down the meridian; past the last
-  meal there is no wall, the floor runs on into the haze. The user walks the day: the wheel, the arrow keys, the
-  footer's way on or its beads (the day's index, `#foot-day`), or a press
-  on an arch. Stations: the sum; a meal each; the day laid out at the end
-  (the day's kcal and protein, then each meal on its hour with its dish).
-  From the user's Claude Design file "Nutrition stage polish" (2026-11-27).
-  - *The room keeps no figure.* The sculpture is dimmed out on this stage
-    (`dim: () => 0`); the day's end holds its sum alone.
-  - *The words are set in the room.* A 1440 × 900 plate scaled to the
-    screen; each station's words (`data-p`) are placed at its depth each
-    frame, so walking carries them. The template is merged into the page
-    on every change (`morph`, `js/render.js`), so focus and transitions survive.
-  - *The numbers are the plan's.* Every figure is `NutritionPlan`'s: the
-    burn from Measure's weight and the planned training's load, the goal's
-    recommendation, the meals and their shares, the dishes from `foods.js`.
-    Pointing at a goal previews what it would come to; "How it's worked
-    out" is the sum line by line. Body weight is asked only on Measure.
-  - On a phone the plate is only scaled down for now (the phone gets its
-    own redesign later).
+- **Nutrition** (`js/nutrition-view.js`, its numbers in
+  `js/nutrition-rainbow.js`): *the day as a rainbow* (2026-12-15), which
+  replaced the room in perspective. A thick flat band a meal stands round the
+  marble, as thick as the meal's calories, drawn on two canvases, under and
+  over the sculpture, which is filmed through the same camera.
+  - *The steps:* the goal, the meals, one a meal, the day. The wheel, the
+    arrow keys, the footer's way on, its index (`#foot-day`) or a press on a
+    band walks them.
+  - *The goal.* Pointing at a goal swells or slims the rainbow to what it
+    would come to; pulling it wider or in sets the calories
+    (`setAdjust`). "How it's worked out" is the sum line by line, with the
+    activity and the protein. A day held at the calorie floor says so.
+  - *The meals.* The bands open like a telescope along the hours on the
+    floor, and each is slid to its own (`moveMeal`). One sentence holds how
+    many, from when to when and what diet; its words open their choices.
+  - *A meal.* Its band comes round the viewer with its name on it; what still
+    stands round the figure is what is left to eat. Pointing at a food lights
+    its length of the band. The words change sides from meal to meal. Every
+    band stops at one floor line (`FLOOR`), so none reaches the footer.
+  - *The day.* The bands come home one by one while the total counts up.
+  - *Colours* are the time of day's: gold before eleven, green to four, blue
+    after, rose for a snack. The names on the bands take the ground's colour,
+    all of them (the user's call).
+  - *A camera a step* (`NUTRITION_RAINBOW.shot`). The tests hold the
+    rainbow off the words and under the menu for any weight, meal count and
+    calorie change the plan takes.
+  - *The numbers are the plan's.* Every figure is `NutritionPlan`'s, the
+    dishes `foods.js`'s. Body weight is asked only on Measure.
+  - *Stillness within*, as on Measure; reduced motion lands every change at
+    once.
+  - On a phone the rainbow is left out and the plate is only scaled down for
+    now (the phone gets its own redesign later).
 - **Week plan** (`js/week-view.js`), from the user's Claude Design file
   "Week Plan - Lumen v3" (2026-11-15), with the user's changes on top. A
   1440 × 900 plate as Nutrition's; behind the figure, in the anatomy stage,
@@ -230,8 +235,9 @@ Open, for the user:
   (`SCULPTURE_TECHNIQUES`, `setTechnique`, `setCast`) and
   `tests/sculpture-technique.test.js` tests them. Nothing calls them now:
   to delete, once this direction is accepted.
-- Measure's drawing has no tests; its numbers have: the ring and its
-  cameras (`tests/measure-ring.test.js`), the maths
+- Measure's and Nutrition's drawings have no tests; their numbers have:
+  the ring, the rainbow and their cameras (`tests/measure-ring.test.js`,
+  `tests/nutrition-rainbow.test.js`), Measure's maths
   (`tests/measure.test.js`), and the camera it films the figure through
   (`tests/sculpture-film.test.js`).
 - The phone keeps plain versions of all three rooms.

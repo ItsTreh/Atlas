@@ -93,15 +93,6 @@ function restingBurn({ cm = null, kg = null, age = null, sex = null } = {}) {
   return { parts, total: parts.reduce((a, p) => a + p.v, 0) };
 }
 
-const ROMAN_DIGITS = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"],
-  [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
-/** A whole number in Roman numerals: 1984 → "MCMLXXXIV". */
-function romanNumeral(n) {
-  let s = "";
-  for (const [v, r] of ROMAN_DIGITS) while (n >= v) { s += r; n -= v; }
-  return s;
-}
-
 /** A height in cm as [feet, inches], to the nearest inch. */
 function feetInches(cm) {
   const t = Math.round(cm / 2.54);
