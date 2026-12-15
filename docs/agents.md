@@ -49,7 +49,7 @@ under **Seen in passing** and don't investigate it.
 | `js/anatomy-sculpture.js`, `js/anatomy-cartography.js`, `js/anatomy-model*.js` (generated: change the source, rebuild), `tools/anatomy/`, `assets/anatomy/` (never edit the `.blend` or the paint) | `anatomy-implementation` |
 | `js/anatomy-regions.js`, `js/anatomy.js`, `js/anatomy-stage.js`, `js/selection.js`, `js/programs.js`, `js/model.js` (muscles) | `anatomy` |
 | `js/exercises.js`, `js/workouts.js`, `js/estimate.js`, `js/evidence.js`, `js/distribution.js`, `js/workout-view.js` | `training` |
-| `js/nutrition.js`, `js/foods.js`, `js/nutrition-view.js` | `nutrition` |
+| `js/nutrition.js`, `js/foods.js`, `js/nutrition-rainbow.js`, `js/nutrition-view.js` | `nutrition` |
 | `js/routine.js`, `js/scheduler.js`, `js/week-view.js` | `schedule` |
 | `css/styles.css`, `js/targets.js` (layout and copy only) | `ui-ux` |
 | `index.html`, `js/app.js`, `js/stages.js`, `js/render.js`, `js/storage.js`, `README.md`, `docs/`, `CLAUDE.md` | the lead |

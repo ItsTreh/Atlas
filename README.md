@@ -47,12 +47,12 @@ Nutrition plans from the weight given here. The resting-burn estimate is shown o
 
 ### III · Nutrition *(optional)*
 
-Nutrition is a room in perspective: a marble floor laid to a vanishing point, a gilt meridian inlaid with the hours, an arch over each meal at its hour, and past the last meal the floor running on into the haze. Scroll, use the arrow keys or the footer's beads to walk the day.
+Your day is a thick flat rainbow round the marble: a band a meal, as thick as the meal's calories, in the colour of its time of day. Scroll, use the arrow keys, the footer's index or press a band to walk the day. Nothing moves until you move it.
 
-- **The sum:** your goal (fat loss, muscle gain, maintenance or general fitness, each showing the change it makes for this training), the calories and protein to eat, steppers for both, and how it's worked out, line by line. Your body weight comes from Measure.
-- **The day in one sentence:** how many meals, from which hour to which, eating what. Each word opens its own chooser.
-- **Each meal:** its hour (move it earlier or later), its calories and protein with the day's running total, and an example plate portioned to it. Point at a food to see what it brings, or turn to other ideas.
-- **The day laid out:** the day's calories and protein, then every meal on its hour with its calories, protein and dish.
+- **The goal:** fat loss, muscle gain, maintenance or general fitness, each showing the change it makes for this training. Point at one to see the rainbow swell or slim, or pull the rainbow wider or in to set your own calories. How it's worked out is one press away, line by line, with your activity and protein to adjust. Your body weight comes from Measure.
+- **The meals:** the rainbow opens along the hours. One sentence says how many meals, from which hour to which, eating what; each word opens its choices, and each arch slides to another hour.
+- **Each meal:** its band comes round you, and what still stands round the figure is what is left to eat. It shows the hour, the calories and protein, and an example plate portioned to them. Point at a food to see its share of the band, or ask for another dish.
+- **The day:** the bands come home one by one as the total counts up, with each meal's dish beside them.
 
 ### IV · Week plan
 
@@ -145,6 +145,7 @@ js/                      ── data and logic: no page code, all tested ──
   nutrition.js, foods.js calorie and protein targets; foods, diets, example meals
   measure.js             the measure's four facts and the resting-burn estimate
   measure-ring.js        Measure's ring as numbers: its size, its cameras and the burn's arcs
+  nutrition-rainbow.js   Nutrition's rainbow as numbers: its bands and its cameras
   storage.js             saves your inputs in the browser, and restores them
 
                          ── the figure ──
@@ -165,7 +166,7 @@ js/                      ── data and logic: no page code, all tested ──
                          Your muscles and Training focus as scrolled pages, on a wide screen
   flow-front.js          the words behind the body, woven in front of the nearer leg
   measure-view.js        Measure: the ring round the figure, the reading and the resting burn
-  nutrition-view.js      Nutrition: the room in perspective, the sum and the walk through the day
+  nutrition-view.js      Nutrition: the day as a rainbow, the goal, the meals and the sum
   week-view.js           the Week plan: the day's ring, the hour's light, the week
   workout-view.js        what a generated week is missing, and how a session is named
   render.js, app.js      shared helpers; wiring and boot
@@ -195,7 +196,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 - [x] The start screen and its five openings
 - [x] Targets in three movements: How it works, Your muscles, Training focus
 - [x] Measure, as one ring round the figure with a camera for each question, and the resting burn
-- [x] Nutrition, as the day in perspective: the sum, each meal in its arch, the day laid out at the end
+- [x] Nutrition, as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
 - [x] The Week plan, as the day's ring of hours in the hour's light: a day at a time, then the week
 - [x] An evidence register that labels where every planner value comes from
 - [x] The anatomical cartography: engraved traces for hover and selection
