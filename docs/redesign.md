@@ -179,7 +179,7 @@ How each is built:
   - *The words are set in the room.* A 1440 × 900 plate scaled to the
     screen; each station's words (`data-p`) are placed at its depth each
     frame, so walking carries them. The template is merged into the page
-    on every change (`pvMorph`), so focus and transitions survive.
+    on every change (`morph`, `js/render.js`), so focus and transitions survive.
   - *The numbers are the plan's.* Every figure is `NutritionPlan`'s: the
     burn from Measure's weight and the planned training's load, the goal's
     recommendation, the meals and their shares, the dishes from `foods.js`.

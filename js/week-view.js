@@ -715,16 +715,16 @@ function renderWeek() {
   if (wg && !lm.wgOn) { lm.wgOn = true; lm.wkIn = false; clearTimeout(lm.wkT); lm.wkT = setTimeout(() => { lm.wkIn = true; renderWeek(); }, 70); }
   else if (fromWeek) { lm.wgOn = false; lm.wkIn = false; clearTimeout(lm.wkT); }
   const t = lmTemplate();
-  pvMorph(lmStage, t.plate);
+  morph(lmStage, t.plate);
   // The generated week hides the ring (styles.css), so the ring doesn't
   // follow it there: it keeps the day it showed as it fades, and is back on
   // the day, unseen, before it fades in again. Its glows step out meanwhile.
   if (!wg) {
-    pvMorph(lmArcEl, t.arc.svg);
+    morph(lmArcEl, t.arc.svg);
     lmRingSet(t.arc.ring, fromWeek);
   }
   lmRingGlows(!wg);
-  pvMorph(lmFoot, lmFootTemplate());
+  morph(lmFoot, lmFootTemplate());
   lmFoot.hidden = Stages.narrow;
   planEl.dataset.view = wg ? "week" : lm.step === 7 ? "rings" : "day";
   // The day's name, very large and quiet behind the figure: Targets' ghost word (targets.js), woven through the legs.

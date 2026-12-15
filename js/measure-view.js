@@ -488,7 +488,7 @@
   }
   function renderNow() {
     const R = room, s = R.state, step = s.step, K = KEYS[step], cur = s.cur || "";
-    pvMorph(ro, readoutHtml());
+    morph(ro, readoutHtml());
     ro.dataset.step = STEPS[step];
     // A field not being typed in shows the value as it is now.
     for (const i of ro.querySelectorAll(".mz-in")) if (i !== document.activeElement && i.value !== i.getAttribute("value")) i.value = i.getAttribute("value");
@@ -499,7 +499,7 @@
     const said = K ? NAMES[K] + ": " + (own ? value + ". " + ro.querySelector(".mz-line").textContent : "not given") : "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day";
     if (spokenEl.textContent !== said) spokenEl.textContent = said;
     // The footer's index: a block a fact, filled in its colour once given; the sum, the four together.
-    pvMorph(foot, STEPS.map((k, i) => {
+    morph(foot, STEPS.map((k, i) => {
       const isRest = k === "rest", given = q => R.stored(q, s) != null;
       const title = isRest ? "At rest: what the four burn" : NAMES[k] + (given(k) ? ", given" : ", not given");
       const block = (q, x, w) => '<rect x="' + x + '" y="-6" width="' + w + '" height="12" rx="1" style="fill:' + (given(q) ? "var(--" + PIG[q] + ")" : "transparent") + '; stroke:' + (given(q) ? "transparent" : "var(--ink-faint)") + '; stroke-width:1; transition:fill .3s ease"></rect>';
