@@ -124,16 +124,10 @@ class AnatomyStage {
   setLayout(mode) { this.state.layout = mode; if (this.renderer && this.renderer.setLayout) this.renderer.setLayout(mode); }
   /** Where the figure's axis lies on the stage at a share of its height, in CSS px; null without a camera. */
   axisPoint(t) { return this.renderer && this.renderer.axisPoint ? this.renderer.axisPoint(t) : null; }
-  /** Stands the figure at a place on the stage each frame (AnatomySculpture.standAt); a flat figure does not move. */
-  standAt(at) { if (this.renderer && this.renderer.standAt) this.renderer.standAt(at); }
   /** Films the figure through a camera the page works out each frame (AnatomySculpture.filmAt); a flat figure does not move. */
   filmAt(cam) { if (this.renderer && this.renderer.filmAt) this.renderer.filmAt(cam); }
   /** Turns the sculpture a few degrees off its shot (AnatomySculpture.setTurn); a flat figure does not turn. */
   setTurn(deg) { if (this.renderer && this.renderer.setTurn) this.renderer.setTurn(deg); }
-  /** Holds the key light at a direction in view space (AnatomySculpture.setSun); null gives it back to the lamp. */
-  setSun(dir) { if (this.renderer && this.renderer.setSun) this.renderer.setSun(dir); }
-  /** Colours the light with the hour (AnatomySculpture.setTint); null for the plain light. */
-  setTint(tint) { if (this.renderer && this.renderer.setTint) this.renderer.setTint(tint); }
   /** Moves the sculpture's key light, -1 … 1 across and up; 0, 0 at rest (a flat figure has none). */
   setLight(x, y) { if (this.renderer && this.renderer.setLight) this.renderer.setLight(x, y); }
 }

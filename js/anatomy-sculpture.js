@@ -11,8 +11,8 @@
    interface, and a single camera moves between named shots
    (SCULPTURE_SHOTS): the whole figure, centred, for Targets; the whole
    figure on the left for Nutrition, where it is the measure the bronze is
-   read against; the whole figure standing in the ring of the day's hours
-   for the Week plan (week-view.js, standAt). Each stage also shows it by its own hand
+   read against. Measure, Nutrition and the Week plan film it through a
+   camera of their own, worked out each frame (filmAt). Each stage also shows it by its own hand
    (SCULPTURE_TECHNIQUES): marble, a drawing, a cast. Before them, the start screen
    (start.js) opens on one of five shots of its own and carries the camera
    from there to the stage's shot (scrubShot). Motion helps the user understand
@@ -383,8 +383,6 @@ class AnatomySculpture {
     this.detailMode = !!opts.detailMode;     // training groups by default; precise picking is retained
     this.mapPresence = 0;
     this.light = [0, 0];                     // the key light's offset, eased toward lightTo (setLight)
-    this.sun = null;                         // a key direction the page holds (setSun), over the lamp
-    this.tint = null;                        // the hour's colour on the light, and the sky's haze (setTint)
     this.lightTo = [0, 0];
     this.mapPointer = [0, 0];
     this.mapInfluence = 0;
@@ -897,33 +895,12 @@ class AnatomySculpture {
   }
 
   /**
-   * Stands the whole figure `h` CSS px tall with its soles at (`x`, `y`) on
-   * the canvas, seen level from `az`: for a page that draws its own room
-   * round the figure each frame (the Week plan's ring of hours).
-   * Its shot stays the one set; while a move to it runs, this is where the
-   * move ends, so the figure travels into its place rather than jumping.
-   */
-  standAt({ x, y, h, az = 0, fov = 20 }) {
-    if (!this.size || !this.height || !(h > 1)) return;
-    const { cw, ch } = this.size, f = ch / (2 * Math.tan(fov * Math.PI / 360)), H = this.height;
-    const s = { az, el: 0, ty: H / 2, d: f * H / h, sx: x / cw, sy: (y - h / 2) / ch, fov };
-    if (this.tween) { this.tween.to = { ...s, az: this.tween.to.az }; return; }
-    if (this.drag || this.offTween || this.between) return;
-    const c = this.cur;
-    if (c && Math.abs(c.d - s.d) < c.d * 1e-4 && Math.abs(c.sx - s.sx) < 1e-4 && Math.abs(c.sy - s.sy) < 1e-4 &&
-        c.az === s.az && c.el === 0 && c.ty === s.ty && c.fov === s.fov && !this.off) return;
-    this.cur = s;
-    this.off = 0;
-    this.schedule();
-  }
-
-  /**
    * Films the figure through a camera the page works out each frame: the
    * eye `d` from the aim point `ty` up the axis from the soles (both in the
    * shots' units), `az` round, `el` up and `roll` about the aim point (all
    * degrees); the aim point at (`x`, `y`) CSS px of the canvas, through a
    * lens of `focal` px. Measure's rings are drawn through the same camera,
-   * so they pass round the body exactly. Like standAt, while a move to the
+   * so they pass round the body exactly. While a move to the
    * stage's shot runs this is where the move ends.
    */
   filmAt({ az, el, ty, d, x, y, focal, roll = 0 }) {
@@ -1126,35 +1103,8 @@ class AnatomySculpture {
     this.schedule();
   }
 
-  /**
-   * Holds the key light at a direction the page gives, in view space (x to
-   * the right, y up, z toward the eye): the sun standing on the Week plan's
-   * ring of hours. The page eases it; null gives the light back to the lamp.
-   */
-  setSun(dir) {
-    const next = dir ? dir.slice(0, 3) : null;
-    if (next === this.sun || (next && this.sun && next.every((v, i) => Math.abs(v - this.sun[i]) < 1e-4))) return;
-    this.sun = next;
-    this.schedule();
-  }
-
-  /**
-   * Colours the light, as the hour does on the Week plan: `key` and `fill`
-   * multiply the key light and the ambient and fill (linear RGB, 1 is the
-   * marble's own white light), and `haze` ([r, g, b, amount], linear) draws
-   * the figure toward the sky round its turned edges, so it stands in the
-   * page's air rather than on it. Null gives back the plain light.
-   */
-  setTint(tint) {
-    const flat = t => t ? [...t.key, ...t.fill, ...t.haze].map(v => Math.round(v * 1e4)).join() : "";
-    if (flat(tint) === flat(this.tint)) return;
-    this.tint = tint ? { key: tint.key.slice(0, 3), fill: tint.fill.slice(0, 3), haze: tint.haze.slice(0, 4) } : null;
-    this.schedule();
-  }
-
-  /** The key light's direction, in view space: the sun when the page holds one, else the rest key moved by the lamp. */
+  /** The key light's direction, in view space: the rest key moved by the lamp. */
   keyLight() {
-    if (this.sun) return this.sun;
     const { key, reach } = SCULPTURE_LIGHT;
     return [key[0] + this.light[0] * reach[0], key[1] + this.light[1] * reach[1], key[2]];
   }
@@ -1238,10 +1188,6 @@ class AnatomySculpture {
     gl.uniform3fv(u.uSelected, c.selected);
     gl.uniform1f(u.uSelectedGain, SCULPTURE_SELECTED_GAIN);
     gl.uniform3fv(u.uKey, this.keyLight());
-    const tint = this.tint;
-    gl.uniform3fv(u.uKeyTint, tint ? tint.key : [1, 1, 1]);
-    gl.uniform3fv(u.uFillTint, tint ? tint.fill : [1, 1, 1]);
-    gl.uniform4fv(u.uHaze, tint ? tint.haze : [0, 0, 0, 0]);
     gl.uniform3fv(u.uInk, c.ink);
     gl.uniform3fv(u.uMapInk, c.mapInk);
     gl.uniform1f(u.uTraceVivid, c.vivid);
@@ -2059,8 +2005,6 @@ uniform float uMapPointerActive, uMapInfluence, uPointedRegion, uDetailed, uFlow
 uniform float uSelectedGain;
 uniform float uLineWidth;
 uniform vec3 uKey;                       // the key light, in view space (keyLight)
-uniform vec3 uKeyTint, uFillTint;        // the light's colour, linear, 1 for the marble's white (setTint)
-uniform vec4 uHaze;                      // the sky the turned edges go toward, linear, and how far
 uniform vec3 uMin;
 uniform vec2 uTechnique;                 // how far the drawing and the cast have come in (SCULPTURE_TECHNIQUES)
 uniform vec3 uLevels;                    // the cast: its surface, where its hot band begins, the burn mark (heights)
@@ -2100,10 +2044,6 @@ void main() {
   float turn = mix(0.8, 1.0, sqrt(max(n.z, 0.0)));
   float shade = light * turn * mix(1.0, vOcclusion, 0.95);
   vec3 c = vAlbedo * pow(shade, mix(1.0, uSelectedGain, vSelected));
-  // The hour's colour: the key's where the key falls, the sky's elsewhere;
-  // then the air between, strongest where the surface turns away.
-  c *= ((0.2 + 0.12 * sky + 0.12 * f) * uFillTint + 0.74 * k * uKeyTint) / max(light, 1e-3);
-  c = mix(c, uHaze.rgb, uHaze.a * mix(0.55, 1.0, 1.0 - max(n.z, 0.0)));
 
   // Where regions meet, in px on screen: the traces and the focus edge are
   // measured from it. The marble itself draws no line there
