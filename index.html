@@ -173,9 +173,9 @@
   </section>
 
   <!-- =========================== Stage 4: week plan ======================== -->
-  <!-- The day as a ring of hours round the figure, a day at a time, then
-       the week: week-view.js sets it on a plate, the ring behind the figure. -->
-  <section class="stage stage-plan" id="stage-plan" data-scroll data-view="config" aria-labelledby="plan-title">
+  <!-- The day as one line the busy hours are pressed into, then the week
+       and its sessions: week-view.js sets them on a plate. -->
+  <section class="stage stage-plan" id="stage-plan" data-scroll aria-labelledby="plan-title">
     <div class="wk" id="week-panel"></div>
   </section>
 
@@ -188,8 +188,8 @@
     <nav class="foot-dots" id="foot-dots" aria-label="Stages"></nav>
     <!-- Nutrition's index: the goal, the meals, a block a meal, and the day (nutrition-view.js). -->
     <nav class="foot-day" id="foot-day" aria-label="The goal, the meals and the day" hidden></nav>
-    <!-- The Week plan's index: a small sun a day, and the week (week-view.js). -->
-    <nav class="foot-week" id="foot-week" aria-label="The week's days" hidden></nav>
+    <!-- The Week plan's index: the hours, the week, and a block a training day (week-view.js). -->
+    <nav class="foot-week" id="foot-week" aria-label="The hours, the week and its sessions" hidden></nav>
     <!-- The Measure's index: a block a fact, and the sum at rest (measure-view.js). -->
     <nav class="foot-measure" id="foot-measure" aria-label="The four facts and the resting burn" hidden></nav>
     <div class="foot-end">
@@ -244,6 +244,7 @@
 <script src="js/measure.js"></script>
 <script src="js/measure-ring.js"></script>
 <script src="js/nutrition-rainbow.js"></script>
+<script src="js/week-line.js"></script>
 <script src="js/exercises.js"></script>
 <script src="js/set-credit.js"></script>
 <script src="js/workouts.js"></script>

@@ -203,7 +203,7 @@ and coloured it stopped being scenery and became the data.
 | Every name on the bands is the same colour **(user)** | Breakfast alone in black looked like a mistake |
 | Pointing at a food lights its length of the band | The band is the plate: the detail is shown on the same shape |
 | The words change sides from meal to meal | Three like steps in a row don't look alike |
-| The light changing through the day was left out | The Week plan has it already |
+| The light changing through the day was left out | The Week plan had it then; it has gone from there too |
 
 The cameras: **square on, from the side, inside, from the floor.**
 
@@ -234,6 +234,55 @@ Open: gold, green, blue and rose are the muscle families on Targets, facts on
 Measure and times of day here. White on the gold band is the faintest of the
 four names; the hour and calories are always in the reading too.
 
-## The Week plan
+## The Week plan: one pressed line
 
-Not redesigned this way yet.
+*The user: "You have no idea how happy I am with this result."* The version
+before had a ring of hours for each day, a sky, a sun and the hour's colour on
+the marble. The idea was liked; it was "out of place a bit", tedious to fill in
+day by day, and hard to learn.
+
+- **Shape:** one thin line across the screen, a day from six to midnight. Busy
+  hours are pressed down into it.
+- **Gesture:** press the line down. Point at a day's name to see that day; run
+  along the names to give them the same hours.
+- **Moment:** built, the line's ground parts in seven and rises into the week's
+  arcs; opened, a day becomes stripes as thick as their sets, running into the
+  muscles they train.
+
+How it was found: backwards. The seven small arcs were loved from the start and
+the session's stripes as soon as they were seen ("astonishing"), so those two
+screens were finished first and the hours were drawn to lead into them. Four
+ideas were turned down on the way:
+
+| Turned down | What the user said |
+|---|---|
+| A map that folds | "It has no real reason to be that way"; blocky, and the figure "just there" |
+| Days as side-by-side lanes | A calendar; "more like Nutrition 2.0" |
+| Days as stripes that squeeze | The squeezing was interesting, but it "takes away the uniqueness of the session page" |
+| The hours as a sentence, "Busy nine to five" | "Limiting or tedious" for anyone whose hours are scattered |
+
+The squeezing is what survived: it became pressing a line.
+
+| Decision | Why |
+|---|---|
+| One day on one line; the others are only their names **(user)** | Seven small copies "look like the top of an eggshell", and editing them was two clicks away |
+| Pointing at a name shows the day, moving up to the line keeps it | Nothing to select first |
+| It starts with Monday alone; *Same every weekday* is one press | Filling five days unasked was "annoying" **(user)** |
+| The wire thickens and gives under the pointer | A black marker over it did not move like the line **(user)** |
+| The hours stand on the line, the pressed ones darker | At the foot they were taken for the days **(user)** |
+| The day's name is the big word under the line, in its session's colour | The current day needs "more focus, more style" **(user)** |
+| The terms are one sentence at the top right; the days small at the foot | Together at the foot they were clustered **(user)** |
+| The session's clock is large, with the hour written inside | In a corner it was "too small and awkward" **(user)** |
+| A day in the week comes forward when pointed at | Which day you are on has to be plain **(user)** |
+| No figure on the hours or the week | It only stands where the stripes need a body |
+| Two muscles of a family are two shades of its colour | The stripes stay four colours, and still tell the muscles apart |
+
+Found on the way:
+
+- Two separate times read as a sentence ("six to eight, nine to eleven"); from
+  three on it gets long, and the user still found it fun.
+- The canvas lives in the figure's stage, which on a phone is only a strip:
+  the line was missing there until its stage was let out to the whole screen.
+
+Open: the phone only shows the plate scaled down. Gold lettering on the cream
+ground is faint. Not tried with a screen reader.

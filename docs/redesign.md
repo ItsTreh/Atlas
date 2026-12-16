@@ -93,8 +93,8 @@ fallback all keep working.
   | `nutrition` | Nutrition | −18 | −26 | 124 cm | 250 cm | left |
   | `plan` | Week plan, on a phone | 36 | −7 | 116 cm | 270 cm | right |
 
-  On a wide screen the Week plan stands the figure on its ring each frame
-  (`standAt`, the shot `plan-ring` is only where a change of stage heads).
+  On a wide screen Measure, Nutrition and the Week plan film the figure
+  through a camera of their own, worked out each frame (`filmAt`).
 
   `SCULPTURE_MOBILE` reframes them for the phone band.
 - **The move** lasts 1.35–2.3 s depending on how far round the body it goes,
@@ -132,7 +132,7 @@ moved through. The marble is one mesh, one renderer and one material.
 | I Targets | the sculpture hall | the figure and the pages scrolled past it | scroll; point at the body |
 | II Measure | the marble on bare ground, one flat band of colour round it, a stripe in its pigment for each fact given | the figure at the left, a camera for each question; at the right one question, one figure, one line | drag the ring, the arrows, or type; the scroll goes from fact to fact and ends on the resting burn, the stripes unrolled into one ring |
 | III Nutrition | the marble on bare ground in a rainbow, a band a meal as thick as its calories, in the colour of its time of day | a camera a step, the words on the side the figure is not; inside a meal its band goes over the whole plate | pull the rainbow or slide an arch; scroll, the arrow keys, the footer's blocks or a press on a band |
-| IV Week plan | the sun's path: the day as a ring of hours behind the figure, in the hour's light | a day at a time on its ring, then the week as seven rings and one sentence; generated, seven arches on one horizon | drag along a day's ring over busy hours (the session moves); scroll, the arrow keys or the footer's suns from day to day |
+| IV Week plan | one thin line across the screen, a day from six to midnight, with the busy hours pressed down into it; built, its ground rises into an arc a day, and a training day is stripes running into the muscles they train | the hours, then the week, then each training day | press the line down along the busy hours; point at a day's name to see that day; scroll, the arrow keys or the footer's index |
 
 How each is built:
 
@@ -192,42 +192,40 @@ How each is built:
     once.
   - On a phone the rainbow is left out and the plate is only scaled down for
     now (the phone gets its own redesign later).
-- **Week plan** (`js/week-view.js`), from the user's Claude Design file
-  "Week Plan - Lumen v3" (2026-11-15), with the user's changes on top. A
-  1440 × 900 plate as Nutrition's; behind the figure, in the anatomy stage,
-  the ring (`.lm-arc`, SVG on the same plate) and the sky (`.lm-sky`).
-  Steps 0–6 are the days, 7 the week (`lm.step`, saved as the place).
-  - *The ring.* Busy hours are hatched capsules that drift slowly; the
-    session is a strand per family in its pigment, with a soft glow; meals
-    are dots with their names inside the ring. Dragging along it paints
-    busy hours on the routine as the stroke goes and gives back what it
-    leaves; the plan (`weekPlan`) answers at once. On a generated day the
-    session's band is dragged to another hour (`moveSession`). A row of
-    hour toggles stands in for the drag for the keyboard.
-  - *The light* (the user's change, 2026-11-15). The sun on the ring is a
-    now-line that follows the pointer and writes the hour and what it
-    holds. Its hour colours the page: `LM_SKY`, ten stops at the hours
-    whose light people know, each a ground, a glow at the sun, a cooler
-    light across from it and the sun's own colour, which turns into a pale
-    moon after dusk. Morning and evening no longer read alike. The figure
-    takes the same light (`setTint` on the renderer: the key the glow's
-    hue and the hour's strength, the shade the far light's, the turned
-    edges toward the ground) and is lit from the sun's place (`setSun`).
-  - *The figure* (the user's change). It faces the page as on Targets, its
-    feet on the ring's centre, and turns round when most of the day's
-    muscles are seen from behind. The day's muscles are marked as Targets
-    marks a selection (`setHighlight(ids, { selected, pointed })`), not in
-    the design's own look; a muscle pointed at in the day's list is marked
-    as one pointed at there. The day's name is Targets' ghost word, low at
-    the shins, woven through the legs by `flow-front.js`.
-  - *The week.* The terms as one sentence whose words open choosers;
-    pointing at an option previews the week (`lmPreviewed` sets it on the
-    routine for the one reading). Generated, seven arches on one horizon
-    with every exercise; there the figure leaves (the user's change) and
-    the day pointed at is named under its column in the ghost word's hand
-    (`lmDayWord`), as large as the room under its list allows.
-  - The frieze (`plates`), *Shape your week*, `paint.js` and the session
-    panel went with it. On a phone the plate is only scaled down.
+- **Week plan** (`js/week-view.js`, its numbers in `js/week-line.js`):
+  *the pressed line* (2026-12-16), which replaced the ring of hours and its
+  coloured light ("Lumen v3"). A 1440 × 900 plate as Nutrition's, over one
+  canvas behind the figure (`.ln-canvas`). Three kinds of step: the hours,
+  the week, and a page for each training day.
+  - *The hours.* The line is a wire of 241 points, each on a spring and
+    pulled by its neighbours (`WEEK_LINE`). Pressing it makes hours busy on
+    the routine as the hand goes, and pressing from a busy hour frees them;
+    where the pointer rests the wire itself thickens and gives a little, so
+    there is no separate mark. The hour is written beside it. The plan
+    (`weekPlan`) answers at once: the session rides the line at the hour it
+    would take.
+  - *One day, or several.* The screen opens on one day. Pointing at another
+    day's name shows that day on the line, and moving up to the line keeps
+    it. Running along the names with the button held copies the day to them;
+    *Same every weekday*, *Same every day* and *Take Monday off* stand under
+    the name, and *Undo* under the title. Every day can be busy or off,
+    weekends too.
+  - *The terms* are one sentence at the right whose words open choosers.
+    Pointing at an option shows what the week would become without changing
+    it.
+  - *The week.* The line's ground parts in seven and rises into the days'
+    arcs, each with its session, its exercises and its sets. A day comes
+    forward when pointed at, and is carried to another by dragging; days that
+    can't take it say why.
+  - *A training day.* A stripe an exercise (`WEEK_STRIPES`), as thick as its
+    sets, in its family's colour and the muscle's own shade, ending at the
+    muscle on the figure. The figure turns round when most of the day is
+    trained from behind. Pressing a stripe swaps the exercise; sliding the
+    session along the arc changes its hour; the days under the arc move it.
+  - The figure stands in plain, steady light. The sky, the sun and the hour's
+    tint went, and with them `setSun`, `setTint` and `standAt`.
+  - Without WebGL the line, the arcs and the stripes still draw, with no
+    figure. On a phone the plate is only scaled down.
 
 Open, for the user:
 
@@ -235,9 +233,10 @@ Open, for the user:
   (`SCULPTURE_TECHNIQUES`, `setTechnique`, `setCast`) and
   `tests/sculpture-technique.test.js` tests them. Nothing calls them now:
   to delete, once this direction is accepted.
-- Measure's and Nutrition's drawings have no tests; their numbers have:
+- The drawings of Measure, Nutrition and the Week plan have no tests; their numbers have:
   the ring, the rainbow and their cameras (`tests/measure-ring.test.js`,
-  `tests/nutrition-rainbow.test.js`), Measure's maths
+  `tests/nutrition-rainbow.test.js`), the line and the stripes
+  (`tests/week-line.test.js`), Measure's maths
   (`tests/measure.test.js`), and the camera it films the figure through
   (`tests/sculpture-film.test.js`).
 - The phone keeps plain versions of all three rooms.
@@ -411,6 +410,9 @@ includes a top-level name declared twice. It was checked to fail on that
 exact clash.
 
 ## Stage 03 · Week plan
+
+The first design, kept for its decisions about the planner. Its screens are
+gone: see *Four rooms* above for the stage as it is.
 
 **From the design (v3, framing B):** the camera comes in close on the upper
 body, three-quarter from the figure's left, and the plan takes the other

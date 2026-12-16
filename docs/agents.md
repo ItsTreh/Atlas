@@ -50,7 +50,7 @@ under **Seen in passing** and don't investigate it.
 | `js/anatomy-regions.js`, `js/anatomy.js`, `js/anatomy-stage.js`, `js/selection.js`, `js/programs.js`, `js/model.js` (muscles) | `anatomy` |
 | `js/exercises.js`, `js/workouts.js`, `js/estimate.js`, `js/evidence.js`, `js/distribution.js`, `js/workout-view.js` | `training` |
 | `js/nutrition.js`, `js/foods.js`, `js/nutrition-rainbow.js`, `js/nutrition-view.js` | `nutrition` |
-| `js/routine.js`, `js/scheduler.js`, `js/week-view.js` | `schedule` |
+| `js/routine.js`, `js/scheduler.js`, `js/week-view.js`, `js/week-line.js` | `schedule` |
 | `css/styles.css`, `js/targets.js` (layout and copy only) | `ui-ux` |
 | `index.html`, `js/app.js`, `js/stages.js`, `js/render.js`, `js/storage.js`, `README.md`, `docs/`, `CLAUDE.md` | the lead |
 | `tests/` | whoever owns the code under test |
@@ -110,11 +110,11 @@ once it has).
   or set on the ring drawn around the figure.
 - **Nutrition:** `#nutrition-panel`; goals `[data-act="goal"]`, then the
   day walked one meal at a time.
-- **Week plan:** `#week-panel`; eight steps (`[data-lm="step"]`): a ring
-  of hours for each day, dragged along to mark busy hours, then the week,
-  whose sentence's words (`[data-lm="chooser"]`, `[data-lm="pick"]`) set
-  its terms. `#foot-next` on the week generates it; a generated day opens
-  with `[data-lm="open"]`.
+- **Week plan:** `#week-panel`; the hours, the week, then a page for each
+  training day (the footer's index, `#foot-week button`). Drag along the line
+  to mark busy hours; from the keyboard, focus `.ln-pad`. The sentence's words
+  open the choosers. `#foot-next` on the hours builds the week; on the week,
+  a day is a `.ln-col[data-d]`.
 
 ## Known, already tracked
 

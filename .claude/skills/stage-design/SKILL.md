@@ -20,6 +20,8 @@ readings of what worked: change them freely when something works better.
    and none repeats another. Shared: the marble, the plain ground, the serif
    titles, the four family colours, blocks and hatching, the footer. Its own:
    the shape, the way of moving through it, the camera.
+   - What one screen is known by stays there. The Week plan's stripes are for
+     sessions only. **(user)**
    - The phone has every step the desktop has, in the same order. Dropping or
      moving one is the user's call, never ours: it is the same app. **(user)**
    - A desktop part moved to the phone keeps its meaning and its feel, and
@@ -28,7 +30,8 @@ readings of what worked: change them freely when something works better.
      version made smaller, which looks basic. **(user)**
    - The marble may leave a screen whose own shape needs all the attention, as
      on Training focus on a phone. It is the exception, not the habit. **(user)**
-2. **One shape a stage, and the shape is the data.** Targets: bars. Measure: a
+2. **One shape a stage, and the shape is the data.** Targets: bars.
+   Week plan: a line. Measure: a
    ring. Nutrition: a rainbow. If it would look the same with other numbers, it is decoration.
    - Many things need few shapes: one a family, four at most. A stripe for
      each of sixteen muscles looked weird. **(user)**
@@ -61,6 +64,13 @@ readings of what worked: change them freely when something works better.
 4. **Nothing moves by itself; everything answers the hand.** This is how a
    stage gets emptier without getting boring. Movement belongs to a change of
    step, a drag, a hover, or the one moment.
+   - What follows the pointer moves as fluidly as the shape it is on. Best is
+     the shape itself giving way; a plain marker on top is "too simple".
+     **(user)**
+   - Pointing is enough to look, and what you look at is what you change. An
+     action two clicks away feels off. **(user)**
+   - Start with one thing (one day). Never change a group the user did not
+     choose; offer the group as one press afterwards. **(user)**
    - On a phone, a change of screen carries something over: one thing stays and
      becomes part of the next screen (the total climbs to the top, the colour
      parts into bars). It reads as one piece, not as slides. **(user)**
@@ -94,6 +104,10 @@ readings of what worked: change them freely when something works better.
 7. **Each step earns its own camera.** Choose the angle that shows what the
    shape is doing there, and vary height and distance from step to step. It
    moves between steps, then holds still.
+   - The figure has to do something on a step, or it leaves. "It's just
+     there" is a reason to take it out. **(user)**
+   - Its light stays plain and steady: coloured light on the figure "looks
+     off" when the ground does not change with it. **(user)**
    - On a phone, use a wide lens (about 50°) from close, high or low. A long
      lens makes every angle look alike, and "boring". **(user)**
    - Text or a figure that is "just there" is a fault: it moves with the screen
@@ -121,7 +135,9 @@ Every design or redesign uses all of them, each at its own point:
    to do but look nice: it goes. Say what stays, too: what the user already likes
    is where the shape is often hiding (Nutrition's arches were there all along).
 2. **Compare with the stage the user loves** (Targets), by feel, not by copying
-   its parts.
+   its parts. When one screen is loved and the next one isn't, work backwards
+   from the loved one: the Week plan's hours were drawn last, out of its week.
+   **(user)**
 3. **Name the shape, the gesture and the moment** in one sentence each, then
    the swap test: if another stage could have it unchanged, look again.
 4. **Offer it in words first.** Build after a yes, and only what was agreed.
@@ -148,6 +164,13 @@ Every design or redesign uses all of them, each at its own point:
 | Do two steps look alike at a glance? | Change the camera's height or distance, or the side the words are on |
 | Does the shape run under a link or a label? | On the desktop, stop the shape short of it; on a phone, lead it round or behind the body (rule 5). Never put a box behind the words **(user)** |
 | Leave the stage halfway through: does anything of it stay on the next one? | Let it go out with the stage |
+| Does small information have a column or a corner to itself? | Set it beside what it is about **(user)** |
+| Do the title and the words at the right stand on the menu's edges? | Line them up; in between looks awkward **(user)** |
+| Does each number sit on the thing it measures? | Hours written over the days' names were read as part of the days **(user)** |
+| Is the current thing the largest, in colour, with the others quiet? | Several rows at the foot, all black, are "overstimulating" **(user)** |
+| Is the hint where the eye already is, and gone once used? | Move it there; in a corner it is "just there" **(user)** |
+| Does anything look disabled that isn't? | Pale weekends read as "I can't be busy then" **(user)** |
+| Would someone new know what to press first? | Watch what they try, and make that work |
 | Do words appear while something still crosses them? | Let them wait until it has passed |
 | On a phone, are the stage buttons and the way on still there? | Hide the stage's own index there |
 | Does it work by keyboard, with a screen reader, with reduced motion? | Fix before showing |
