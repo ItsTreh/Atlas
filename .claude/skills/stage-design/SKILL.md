@@ -22,11 +22,45 @@ readings of what worked: change them freely when something works better.
    the shape, the way of moving through it, the camera.
    - What one screen is known by stays there. The Week plan's stripes are for
      sessions only. **(user)**
+   - The phone has every step the desktop has, in the same order. Dropping or
+     moving one is the user's call, never ours: it is the same app. **(user)**
+   - A desktop part moved to the phone keeps its meaning and its feel, and
+     always gets a new form, made from what is already on the phone screen:
+     "not exactly, your own version, but same feel". Never the desktop's
+     version made smaller, which looks basic. **(user)**
+   - The marble may leave a screen whose own shape needs all the attention, as
+     on Training focus on a phone. It is the exception, not the habit. **(user)**
 2. **One shape a stage, and the shape is the data.** Targets: bars.
    Week plan: a line. Measure: a
    ring. Nutrition: a rainbow. If it would look the same with other numbers, it is decoration.
+   - Many things need few shapes: one a family, four at most. A stripe for
+     each of sixteen muscles looked weird. **(user)**
+   - A shape the user loved on one screen is not the next screen's too. The
+     bands carried on into Make it yours "felt pretty much the same as
+     before". **(user)**
+   - A stage's main shape is never another stage's, later ones included: the
+     ring is Measure's, the rainbow is Nutrition's. Rings for Training focus were
+     turned down "because we already have that in the later measure stage". **(user)**
+   - The best shape comes from the marble itself. Bands that follow its
+     outline, and change as it turns, could not be in another app.
 3. **Say each thing once.** One question, one large figure, one line on what it
    does. A value shown on the shape and in the field is enough.
+   - Where the user has to act, the screen says what to do in plain words, and
+     the thing to act on is the largest thing there. **(user)**
+   - Never a box or strip of text options under the figure: it "looks cheap"
+     and "kills the fluid and dynamic feel of the stage". **(user)**
+   - The way on is never a small "Continue with …" line in a corner, in any
+     wording: it doesn't match the style. **(user)** The one exception: a stage's
+     last screen names the next stage, with its numeral and at reading size
+     ("II Measure *is next.*"). **(user)**
+   - The phone's header is one thing, top left: ATLAS on the way in, then the
+     stage ("I *Targets*"). Never one at each end, which "feels odd": two small
+     labels pull apart. **(user)**
+   - On a phone, an empty area takes the screen's own main figure, large (the
+     week's sets under the bands). Never extra text to fill it. On the desktop,
+     empty ground stays empty. **(user)**
+   - Doing the same thing several times over must not mean going back and
+     forth between views. **(user)**
 4. **Nothing moves by itself; everything answers the hand.** This is how a
    stage gets emptier without getting boring. Movement belongs to a change of
    step, a drag, a hover, or the one moment.
@@ -37,12 +71,36 @@ readings of what worked: change them freely when something works better.
      action two clicks away feels off. **(user)**
    - Start with one thing (one day). Never change a group the user did not
      choose; offer the group as one press afterwards. **(user)**
+   - On a phone, a change of screen carries something over: one thing stays and
+     becomes part of the next screen (the total climbs to the top, the colour
+     parts into bars). It reads as one piece, not as slides. **(user)**
+   - When a value can be changed, its name or level changes in size and weight
+     with it, not only its number: the change is felt before it is read. A name
+     and a small level under it alone was "not much going on". **(user)**
 5. **Colour is flat, bold and means something.** The four family colours carry
    the picture on a plain ground. No glow, grain, gradient or sky behind them.
    Names lettered on the colours are all one colour. **(user)**
+   - On a phone that colour is always the light `#f9f5ee`, on gold too, never
+     black. **(user)** On gold it is about 2.8 to 1, so keep those letters large and
+     a little heavier (600). The desktop letters its bands in the ground's colour,
+     which is dark in the dark theme; the phone has no dark theme yet.
+   - On a phone, a colour shape never just stops in mid-screen, which "feels a
+     bit odd". It leaves by an edge of the screen or falls away behind the body.
+     On the desktop, Nutrition's bands still end at their floor line. **(user)**
+   - Never fill the muscles with colour: painted marble is "very cheap and
+     basic". A chosen muscle is marked by the traces in its own surface, drawn
+     in ink, not in its family's colour. **(user)**
+   - The word through the legs is pastel: a muscle's name is its family's colour
+     mixed a fifth into the ground (`.ghost-word` in `css/styles.css`). **(user)**
+   - A phone screen takes its colours and type from the desktop's CSS and a
+     screenshot of the desktop, never from memory. **(user)**
 6. **Words and figure cross.** Large type goes behind, between and across the
    body (Targets' names through the legs, Measure's band). The user loves this,
    and the retro-modern feel it gives. **(user)**
+   - A name never sits inside a bar, block or square: that is "too basic". It
+     runs along the shape as lettering, or stands beside it on the ground. **(user)**
+   - On a phone, prefer to start a title about a tenth of the way down the screen
+     (`10.5vh` under the safe area), not tight under the header. **(user)**
 7. **Each step earns its own camera.** Choose the angle that shows what the
    shape is doing there, and vary height and distance from step to step. It
    moves between steps, then holds still.
@@ -50,10 +108,25 @@ readings of what worked: change them freely when something works better.
      there" is a reason to take it out. **(user)**
    - Its light stays plain and steady: coloured light on the figure "looks
      off" when the ground does not change with it. **(user)**
+   - On a phone, use a wide lens (about 50°) from close, high or low. A long
+     lens makes every angle look alike, and "boring". **(user)**
+   - Text or a figure that is "just there" is a fault: it moves with the screen
+     or is part of its shape. **(user)**
 8. **Estimates say so**, and show their sum (CLAUDE.md).
 
 Where general design advice disagrees, these win: the italic last word of a
 title, the small stage label above it and the cream ground are ATLAS's own.
+
+## The skills that go with this one **(user)**
+
+Every design or redesign uses all of them, each at its own point:
+
+| Skill or method | When | What for |
+|---|---|---|
+| `frontend-design` | Before the first idea | A point of view, and the generic defaults to avoid |
+| Awwwards methods (borrowed; not an installed skill) | On every idea, before offering it | One signature moment with quiet around it, and the swap test: if another product could use it unchanged, it isn't ATLAS's |
+| `remove-animations` | Once the layout is settled | Every movement names its purpose or goes. List the cuts before making them; motion the user asked for stays |
+| `learn-taste` | At the end of a design session | Turns the user's corrections into rules here. Only the user can start it, so remind them to type `/learn-taste` |
 
 ## The order that works
 
@@ -70,6 +143,9 @@ title, the small stage label above it and the cream ground are ATLAS's own.
 4. **Offer it in words first.** Build after a yes, and only what was agreed.
 5. **Prototype outside the repo**, as a copy with its own saved data. Stop at
    the first version that answers the question, and let the user judge it.
+   Judge every idea first on the case most people will use, which is often
+   the fullest (Full Body, sixteen muscles). **(user)** Then test the others.
+   For a phone, the verdict that counts is the one on a real phone.
 6. **Look at it, don't reason about it.** Screenshot every step, halfway
    through a change, mid-drag, empty and filled, both themes, reduced motion,
    and the extremes (120 and 230 cm, 30 and 250 kg, 14 and 99 years, 2 and 6
@@ -86,7 +162,7 @@ title, the small stage label above it and the cream ground are ATLAS's own.
 | Hands on: does the shape visibly follow? | The camera may be cancelling the drag: let it follow partway |
 | Is the text clear of the body, ring and menu at the extremes? | Move the camera back, not the words |
 | Do two steps look alike at a glance? | Change the camera's height or distance, or the side the words are on |
-| Does the shape run under a link or a label? | Stop the shape short of it; never put a box behind the words **(user)** |
+| Does the shape run under a link or a label? | On the desktop, stop the shape short of it; on a phone, lead it round or behind the body (rule 5). Never put a box behind the words **(user)** |
 | Leave the stage halfway through: does anything of it stay on the next one? | Let it go out with the stage |
 | Does small information have a column or a corner to itself? | Set it beside what it is about **(user)** |
 | Do the title and the words at the right stand on the menu's edges? | Line them up; in between looks awkward **(user)** |
