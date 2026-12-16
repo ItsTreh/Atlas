@@ -27,6 +27,109 @@ made it. Add an entry when a stage is finished; correct one when it changes.
 | Opens on an unmarked figure, even on a return | It reads as a fresh start; the choice comes back on scrolling |
 | Empty ground is left empty | It is what makes the bars and the names bold |
 
+## Targets on a phone: bands round the marble
+
+*The user, of Programs and What you have chosen: "absolutely fantastic,
+seriously amazing job."* A prototype outside the repo; not in the app yet.
+Make it yours, between the two, has its own entry below.
+
+- **Shape:** the marble's own outline, repeated outward in flat bands. A family
+  is a band, as wide as its share of the muscles.
+- **Gesture:** swipe sideways and the program's name, bands, lettering and body
+  all follow the finger; swipe up to go on.
+- **Moment:** going on, the muscles' names run off along the outline and each
+  band takes its family's name and count ("Legs 5"), under one big sentence.
+  Below them the week's sets roll up, large; on the next screen that same number
+  is the total.
+
+How it was found: the first version had a full-width bar for each muscle, with
+its name inside. The user loved the layout (a huge program name, the colour
+behind the marble, a big sentence) and not the bars: sixteen on Full Body were
+too many, and the names in them "too basic". The layout stayed; only the form
+of the colour changed. Nested arches and a striped sun were sketched too, and
+dropped because any app could have them.
+
+| Decision | Why |
+|---|---|
+| A band a family, not a bar a muscle **(user)** | Full Body, the one most people use, is four shapes instead of sixteen |
+| The names are lettered along the bands, climbing the arm from the ground | They belong to the shape; they are not labels in boxes |
+| The bands come in from the left edge, climb the body and fall away behind it | Cut off along the bottom they looked odd **(user)**; the words keep the clear ground at the left |
+| The week's sets stand large in the empty ground under the bands **(user)** | The space was doing nothing, and the number leads into Training focus |
+| A wide lens from close, high or low | With a long lens every program's angle looked alike, and "boring" **(user)** |
+| Every name on the bands is light, on gold too **(user)** | Black on the gold alone looked out of place |
+| A band's width is part equal, part by count | The smallest family can still be read; the count is written |
+| Black for the big words, colour only for the families | The name, the colour and the marble are the three large things |
+| Full Body opens first | It is the one most people take |
+
+Found on the way:
+
+- The raw outline hooked in at the hand and turned lumpy. Below an arm it now
+  falls straight to the ground, and it is smoothed.
+- The outline is worked out again each time the body moves. In the app it may
+  belong on the graphics card.
+- The summary's bands were wrong for every program but Full Body, and nobody
+  saw it, because every check used Full Body. Judge the idea on the fullest
+  case; test the others too.
+
+Open: the lettering is small on Full Body (about 16 px) and is read sideways.
+
+## Make it yours on a phone: portraits
+
+*The user, after trying it on a phone: "Yes it works, its fine like this."* A
+prototype outside the repo; not in the app yet.
+
+- **Shape:** the marble, so close that it fills the screen, one muscle at a time.
+- **Gesture:** swipe sideways to walk round the body; touch to take the muscle
+  in view out or bring it back.
+- **Moment:** its lines slide off the stone as the colour leaves its name, and
+  only the name's outline is left.
+
+It took five versions. The stripes carried on from Programs were "pretty much
+the same as before". Muscles filled with colour were "very cheap and basic". A
+close-up on every touch needed a strip of options to get out of. The marble in
+your hands, a small standing body to turn, was approved on a computer and then
+disliked on a phone: "boring how its just there", and not clear that it could be
+touched or skipped. Paper cut-outs of the muscles hanging round the body were
+"too much" in words, before being built.
+
+| Decision | Why |
+|---|---|
+| It stays a step of its own, though most will skip it **(user)** | The desktop has it, and an optional step still needs its charm |
+| One muscle fills the screen | What a touch will change is never in doubt |
+| The camera goes on from muscle to muscle and never pulls back | Changing several is not back and forth **(user)** |
+| The name is solid when in, an outline when out | It is the largest thing on the screen, so the state is too |
+| "Full Body, ready as it is. Swipe up to go on." | Skipping is said in words, and a touch on the words does it |
+| Undo is in the sentence: "without chest. *Bring it back*" | It says what changed and puts it right in one place |
+| The number of lines stays fixed as the camera nears | They belong to the stone; otherwise they slide |
+
+Given up for it: turning the body freely, and holding a muscle to look closer.
+On the back, a muscle that is out has no lines to show where it is.
+
+## Training focus on a phone: one mass of colour
+
+*The user, on a phone: "i really think the mechanic is fun and it feels good".*
+A prototype outside the repo; not in the app yet.
+
+- **Shape:** one flat mass of the family's colour down the edge, a swell for
+  each muscle, as deep as its weekly sets.
+- **Gesture:** pull a swell out for Focus, press it in for Maintain.
+- **Moment:** the marble leaves, and the stripe nearest to it stays and becomes
+  the first swells. The summary's number stays too, and is now the total.
+- **Ending:** the view draws back until the whole week's colour fits down the
+  edge, and a wave parts it into bars, one a set, as the total climbs to the top.
+  The user asked for the desktop's bars "not exactly, your own version, but same
+  feel"; their verdict on it is not known yet.
+
+| Decision | Why |
+|---|---|
+| No marble here **(user)** | The bar is the thing to look at, and it has to be good enough alone |
+| Not rings **(user)** | Rings belong to Measure |
+| No blocks, lines, or names in bars while setting a level **(user)** | It has to be as much its own as Programs |
+| The bars at the end are cut from that same colour | They are the swells, counted, not a chart that replaces them |
+| A muscle's bars are nearly even in length | Following the swells exactly, they looked like thorns |
+| The name grows and gets heavier with the level | The level is seen before it is read |
+| It sleeps when nothing moves | It cost a frame's work for nothing |
+
 ## Measure: one ring
 
 *The user: "I really love how Measure turned out."* The version before had a

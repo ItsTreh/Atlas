@@ -75,6 +75,8 @@ Done: the theme, the redesign of all four stages (`docs/redesign.md`; the Week p
 
 Also done: the anatomical cartography (`docs/cartography.md`), the hover and selection state. Fine surface traces in the sculpture's material show the pointed and selected training groups, with a serif label beside the body. It follows the painted borders and adds no anatomy: selectable regions still come only from the mesh and `ANATOMY_REGIONS`. `setDetailMode(true)` on the renderer gives exact anatomical names for the future zoom level and has no page control yet.
 
+Designed, not in the app: **Targets on a phone** (`docs/phone.md`), a prototype outside the repo, with what to build and in what order.
+
 In progress: **the maths of Targets, based on scientific research.** `docs/training-evidence.md` is the foundation: every number, rule and comment follows it, carries its tier, and is never worded as a finding when it is a design choice. Its proposed model is not adopted until the user says so. The order:
 1. **Map the existing Targets logic.** Read-only: how priorities are stored, how exercises are assigned to muscles, how Build Your Week uses those choices. Deliverable: a short map of what exists, what needs changing and which tests cover it.
 2. **Define the volume targets in one place.** Configurable weekly targets per priority: Maintain about 4 sets, Normal about 10, Focus about 12–18, as planning defaults, not exact prescriptions. Deliverable: one source of truth with unit tests; no visual or schedule changes.
@@ -99,6 +101,7 @@ Don't build toward it unprompted, but flag any change that would make it harder.
 - **Agents:** spawn exactly the ones the user lists, and treat a combined line ("Training/Nutrition/Schedule") as one agent. The user asks for `.claude/agents/anatomy-implementation` by name for asset, converter and renderer work. Sweeps (lanes, review against fix mode, file ownership, browser setup, report format) follow `docs/agents.md`.
 - **Load the `frontend-design:frontend-design` skill before any visual or UI work.**
 - **Load the `stage-design` skill (`.claude/skills/stage-design`) before designing or changing how a stage looks or moves.** It holds what the user loves and why; where the two disagree, it wins. Edit it when the user decides something new.
+- **Every design or redesign uses the whole design set** (the user's rule, 2026-12-16): `frontend-design`, `stage-design`, `remove-animations`, `learn-taste` and the two methods borrowed from "awwwards" (one signature moment, the swap test). `stage-design` says when each one comes in.
 - **Git:**
   - feature branches only, with PRs into `main`;
   - commit or push only when asked;
