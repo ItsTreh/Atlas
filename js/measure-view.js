@@ -362,6 +362,13 @@
       const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, "rgba(" + k + "," + a + ")"); g.addColorStop(.5, "rgba(" + k + "," + a * .35 + ")"); g.addColorStop(1, "rgba(" + k + ",0)");
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore();
     },
+    /** Everything a frame is drawn from: the same key, the same picture, and the canvases are left as they are. */
+    key() {
+      const s = this.state;
+      return frameKey(this.themeFor, this.reduce, fit, stage.clientWidth, stage.clientHeight, devicePixelRatio, document.fonts && document.fonts.status, this.advC && this.advC.size,
+        s.step, s.cm, s.kg, s.age, s.sex, s.units, this.L, this.off, this.lean, this.w, this.h, this.fill, this.bulge, this.gap, this.swell,
+        this.rotP, this.ph1, this.ph2, this.rest, this.fl, this.cam);
+    },
     draw() {
       this.palette();
       this.cb = this.canvas(backC); this.cf = this.canvas(frontC);
@@ -599,7 +606,7 @@
   foot.addEventListener("click", onClick);
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true;
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
   function loop(now) {
     raf = 0;
     if (!live()) {
@@ -609,12 +616,12 @@
     raf = requestAnimationFrame(loop);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
-    if (refit) { refit = false; fitPlate(); }
+    if (refit) { refit = false; drawn = ""; fitPlate(); }
     try {
       room.palette();
       room.frame(dt);
       room.placeReadout();
-      if (!Stages.narrow) { room.draw(); if (live()) room.film(); }
+      if (!Stages.narrow) { const k = room.key(); if (k !== drawn) { drawn = k; room.draw(); } if (live()) room.film(); }
     } catch (err) { if (!loop.err) { loop.err = 1; console.warn("Measure: " + err.message); } }
   }
   const run = () => { if (!raf) raf = requestAnimationFrame(loop); };
