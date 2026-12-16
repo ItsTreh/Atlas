@@ -1,7 +1,7 @@
 /* ===========================================================================
    The Week plan's shapes, as numbers and words: the line a day's hours are
-   pressed into, and the hours themselves. js/week-view.js draws them;
-   nothing here touches the page.
+   pressed into, the hours themselves, and the stripes a session is drawn
+   with. js/week-view.js draws them; nothing here touches the page.
 
    Lengths are in px of the 1440 × 900 plate the stage is laid out on.
    ========================================================================= */
@@ -126,5 +126,50 @@ const WEEK_HOURS = {
     if (routine.offDays.has(day)) return "off";
     const runs = this.runs(routine, day);
     return runs.length > 2 ? NUMBER_WORDS[runs.length].toLowerCase() + " parts" : runs.map(([a, b]) => a + "–" + b).join(", ");
+  }
+};
+
+/**
+ * A session as stripes: one an exercise, as thick as its sets, running from
+ * the left edge into the muscle it trains on the figure.
+ */
+const WEEK_STRIPES = {
+  X: 48, X1: 286, X2: 468,          // where its words start, and where a stripe starts and ends its turn toward the body
+  TOP: 112, HIGH: 474, GAP: 4,      // the column of stripes
+  PER_SET: 40,                      // the most a set is worth
+  AXIS: 582, FEET: 794, CM: 4.06,   // the figure: its axis, its soles, and px to its cm
+  /* Each muscle's own shade of its family's colour, and where it lies on the figure: cm up from the soles, and from the axis out toward the stripes. */
+  MUSCLES: {
+    chest: ["#c38a1e", 131, 7], shoulders: ["#a35f1b", 140, 21], triceps: ["#7d4a1c", 124, 22],
+    lats: ["#2f5fa8", 116, 10], "upper-back": ["#1f3f78", 129, 8], biceps: ["#4f78b6", 122, 22], traps: ["#16294f", 146, 6], forearms: ["#436896", 98, 27],
+    quads: ["#3e7b4c", 66, 12], hamstrings: ["#28573a", 60, 12], glutes: ["#5f9460", 87, 8], calves: ["#1d4030", 34, 13], adductors: ["#7a9a4e", 75, 6],
+    abs: ["#b5536f", 112, 4], obliques: ["#8a3654", 107, 12], "lower-back": ["#bd687d", 102, 5]
+  },
+
+  /**
+   * The stripes of a workout's entries, head to foot so none crosses another:
+   * each `entry`, its place `nth` in the session, its `y` and height `h`
+   * where it is named, and `toY`, `toH` and `toX` where it meets its muscle.
+   */
+  of(entries) {
+    const sets = entries.reduce((t, e) => t + e.sets, 0) || 1, per = Math.min(this.PER_SET, (this.HIGH - this.GAP * entries.length) / sets);
+    const out = entries.map((entry, nth) => ({ entry, nth, h: entry.sets * per, at: this.MUSCLES[entry.muscleId] }))
+      .sort((a, b) => b.at[1] - a.at[1] || a.nth - b.nth);
+    let y = this.TOP;
+    const groups = [];
+    for (const s of out) {
+      s.y = y; y += s.h + this.GAP;
+      s.toH = Math.max(8, Math.min(30, s.h * .34)); s.toX = this.AXIS - s.at[2] * this.CM;
+      // Those of one muscle meet it side by side.
+      const g = groups[groups.length - 1];
+      if (g && g.at === s.at) { g.list.push(s); g.h += s.toH + 2; } else groups.push({ at: s.at, list: [s], h: s.toH, mid: this.FEET - s.at[1] * this.CM });
+    }
+    // Neighbouring muscles' stripes stand clear of each other.
+    for (let n = 0; n < 12; n++) for (let i = 1; i < groups.length; i++) {
+      const a = groups[i - 1], b = groups[i], over = (a.h + b.h) / 2 + 5 - (b.mid - a.mid);
+      if (over > 0) { a.mid -= over / 2; b.mid += over / 2; }
+    }
+    for (const g of groups) { let at = g.mid - g.h / 2; for (const s of g.list) { s.toY = at; at += s.toH + 2; } }
+    return out;
   }
 };

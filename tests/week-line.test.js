@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { loadApp } from "./load-app.js";
+import { generatedWeek, loadApp } from "./load-app.js";
 
-const app = loadApp({ exports: ["WEEK_LINE", "WEEK_HOURS"] });
-const { WEEK_LINE: L, WEEK_HOURS: H, WeeklyRoutine, DayOfWeek, FIRST_HOUR, LAST_HOUR } = app;
+const app = loadApp({ exports: ["WEEK_LINE", "WEEK_HOURS", "WEEK_STRIPES"] });
+const { WEEK_LINE: L, WEEK_HOURS: H, WEEK_STRIPES: S, WeeklyRoutine, DayOfWeek, FIRST_HOUR, LAST_HOUR, MUSCLES, PROGRAMS } = app;
 const DAYS = DayOfWeek.values, HOURS = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i);
 
 /** A routine with `busy` ({ MON: [[9, 17]] }) pressed into it. */
@@ -91,5 +91,37 @@ describe("the Week plan's hours", () => {
     r.setDayUnavailable("SUN", true);
     H.put(r, H.copy(r), DAYS, "SUN");
     expect(DAYS.every(d => H.key(r, d) === "off")).toBe(true);
+  });
+});
+
+describe("a session's stripes", () => {
+  test("every muscle has its place on the figure", () => {
+    expect(Object.keys(S.MUSCLES).sort()).toEqual(MUSCLES.map(m => m.id).sort());
+  });
+
+  const sessions = PROGRAMS.flatMap(p => [[2, 45], [4, 60], [6, 90]].flatMap(([n, minutes]) =>
+    generatedWeek(app, { program: p.id, sessions: n, minutes }).routine.sessions.map(s => [p.id + " " + n + " × " + minutes + " " + s.day, s.workout.entries])));
+
+  test("there are sessions to draw", () => expect(sessions.length).toBeGreaterThan(40));
+
+  test("each is there once, in the column, and none lies on another", () => {
+    for (const [name, entries] of sessions) {
+      const out = S.of(entries);
+      expect(out.map(s => s.nth).sort((a, b) => a - b), name).toEqual([...entries.keys()]);
+      expect(out.every(s => s.entry === entries[s.nth]), name).toBe(true);
+      expect(out[0].y, name).toBe(S.TOP);
+      for (const [i, s] of out.entries()) {
+        expect(s.h, name).toBeGreaterThan(20);                        // its exercise's name fits on it
+        expect(s.y + s.h, name).toBeLessThanOrEqual(S.TOP + S.HIGH);
+        if (i) { const b = out[i - 1]; expect(s.y, name).toBeGreaterThanOrEqual(b.y + b.h); expect(s.toY, name).toBeGreaterThan(b.toY + b.toH); }
+      }
+    }
+  });
+
+  test("a stripe is as thick as its sets", () => {
+    for (const [name, entries] of sessions) {
+      const out = S.of(entries), per = out[0].h / out[0].entry.sets;
+      for (const s of out) expect(s.h / s.entry.sets, name).toBeCloseTo(per, 9);
+    }
   });
 });
