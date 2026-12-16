@@ -101,7 +101,7 @@ Don't build toward it unprompted, but flag any change that would make it harder.
 - **Agents:** spawn exactly the ones the user lists, and treat a combined line ("Training/Nutrition/Schedule") as one agent. The user asks for `.claude/agents/anatomy-implementation` by name for asset, converter and renderer work. Sweeps (lanes, review against fix mode, file ownership, browser setup, report format) follow `docs/agents.md`.
 - **Load the `frontend-design:frontend-design` skill before any visual or UI work.**
 - **Load the `stage-design` skill (`.claude/skills/stage-design`) before designing or changing how a stage looks or moves.** It holds what the user loves and why; where the two disagree, it wins. Edit it when the user decides something new.
-- **Every design or redesign uses the whole design set** (the user's rule, 2026-12-16): `frontend-design`, `stage-design`, `remove-animations`, `learn-taste` and the two methods borrowed from "awwwards" (one signature moment, the swap test). `stage-design` says when each one comes in.
+- **Every design or redesign uses the whole design set** (the user's rule, 2026-12-16): `frontend-design`, `stage-design`, `remove-animations`, `learn-taste` and the two methods borrowed from "awwwards" (one signature moment, the swap test). `stage-design` says when each one comes in. `learn-taste` writes its rules into the `stage-design` skill, never a separate `DESIGN.md`.
 - **Git:**
   - feature branches only, with PRs into `main`;
   - commit or push only when asked;
