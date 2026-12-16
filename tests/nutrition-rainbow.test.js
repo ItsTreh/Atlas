@@ -86,6 +86,15 @@ describe("Nutrition's rainbow", () => {
     });
   });
 
+  test("each meal: the figure is filmed from above the floor and from no more than two figures up", () => {
+    // A thick last band (2 meals of 1,000 kcal or more) once aimed the camera metres up, or under the floor.
+    for (const n of plans) n.meals.forEach((m, i) => {
+      const { ty } = N.shot(i + 2, n);
+      expect(ty).toBeGreaterThan(0);
+      expect(ty).toBeLessThan(2 * 158);
+    });
+  });
+
   test("the day: the whole rainbow stands clear of its words and the menu", () => {
     for (const n of plans) {
       const pts = nest(R.view(N.shot(N.last(n.meals.length), n)), n, 0);
