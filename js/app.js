@@ -9,10 +9,10 @@
 
 /* What the week on screen was generated from (routine.inputsKey and
    mealsKey), to spot a stale week. A changed input means the week no longer
-   answers what was asked. Painting over a session or removing one is an
-   edit, not a changed input (see weekEdited()), though it can leave the
-   meals on the calendar out of date: a day fewer to fuel. */
-let generatedFor = null, placedCount = 0;
+   answers what was asked. Removing a session is an edit, not a changed
+   input, though it can leave the meals on the calendar out of date: a day
+   fewer to fuel. */
+let generatedFor = null;
 function planInputs() { return { inputs: routine.inputsKey(), meals: routine.mealsKey() }; }
 const days = n => n + (n === 1 ? " day" : " days");
 /** Weekdays as a short list, runs joined: "Mon–Fri", "Mon, Wed and Sun". */
@@ -37,33 +37,13 @@ function mealsOutdated() {
 }
 
 /**
- * After a session leaves the week by the user's hand — removed, painted
- * over, or its day marked off — the status says what the week now holds.
- * Returns true if it did.
- */
-function weekEdited() {
-  if (!generatedFor || routine.sessions.length === placedCount) return false;
-  placedCount = routine.sessions.length;
-  setStatus("Your week now has " + days(placedCount) + " of training after your edits." +
-    (mealsOutdated() ? " Your daily targets changed with it; generate again " +
-      "to update the meals on the calendar." : ""), "warn");
-  return true;
-}
-function warnIfStale() {
-  if (weekIsStale())
-    setStatus("Your targets, training or nutrition changed since this week was generated. " +
-              "To plan for them, adjust the plan and build your new week.", "warn");
-}
-
-/**
  * Generates the week (routine.generate) and says what happened: how many
  * days, why fewer than asked if so, and which split would fit better. The
- * message goes to the week's status (setStatus, week-view.js).
+ * Week plan (week-view.js) says it.
  */
 function generateWeek() {
   const r = routine.generate();
   generatedFor = planInputs();
-  placedCount = routine.sessions.length;
 
   // A meal no hour near its time was free for, on some days, is named:
   // those days carry less than the daily targets on the calendar.
@@ -155,7 +135,7 @@ function generateWeek() {
   if (r.placed) {
     const v = routine.weeklyVolume();
     if (v.untrained.length || v.short.length) {
-      text += " Some muscles get less than they usually need this week — see the notes below.";
+      text += " Some muscles get less than they usually need this week.";
       kind = kind || "warn";
     }
   }
@@ -267,10 +247,7 @@ $("brand").addEventListener("click", () => StartScreen.replay());
    bookkeeping Generate does, so an edit right after loading is correctly
    seen as an edit rather than a silent, unflagged change. */
 const restored = loadRoutine(routine);
-if (restored && routine.sessions.length) {
-  generatedFor = planInputs();
-  placedCount = routine.sessions.length;
-}
+if (restored && routine.sessions.length) generatedFor = planInputs();
 /* Saving follows the selection only from here on. Restoring the selection
    tells its listeners, and a save at that point would store the routine
    half restored: the muscles, with every other setting still at its
