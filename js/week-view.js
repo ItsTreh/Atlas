@@ -43,10 +43,6 @@ SCULPTURE_SHOTS["plan-ring"] = { az: LM.AZ, el: 0, ty: 79, d: 756, sx: .68, sy: 
 /* The muscles read from behind: a day that mostly trains them turns the figure round, as Targets turns it to the side a muscle is on. */
 const LM_BEHIND = new Set(["traps", "upper-back", "lats", "triceps", "hamstrings", "glutes", "calves", "lower-back"]);
 
-const LM_NUM = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
-  "Thirteen", "Fourteen", "Fifteen", "Sixteen"];
-const LM_HOUR = ["midnight", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
-  "noon", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "midnight"];
 const LM_LEN = { 45: "forty-five minutes", 60: "an hour", 75: "seventy-five minutes", 90: "an hour and a half" };
 const LM_WIN = { morning: ["Morning", "in the morning"], midday: ["Midday", "around midday"],
                  evening: ["Evening", "in the evening"], any: ["Any time", "whenever you’re free"] };
@@ -208,7 +204,7 @@ function lmBrief(d, byDay) {
   if (routine.offDays.has(d)) return "Off. Left to you.";
   const x = byDay[d];
   if (x) {
-    const at = x.start === 12 ? "at noon" : "at " + LM_HOUR[x.start] +
+    const at = x.start === 12 ? "at noon" : "at " + HOUR_WORDS[x.start] +
       (x.start < 12 ? " in the morning" : x.start < 17 ? " in the afternoon" : " in the evening");
     return x.name + " " + at + ", for " + (LM_LEN[routine.sessionMinutes] || routine.sessionMinutes + " minutes") + ".";
   }
@@ -436,7 +432,7 @@ function lmTemplate() {
     if (!isWeek && !draft) {
       // A day, planned.
       const x = W.byDay[focus], off = routine.offDays.has(focus);
-      const h1b = off ? "off." : x ? "at " + LM_HOUR[x.start] + "." : "at rest.";
+      const h1b = off ? "off." : x ? "at " + HOUR_WORDS[x.start] + "." : "at rest.";
       let sub, body = "";
       if (x) {
         const s = x.session, w = s.workout, sets = w ? w.sets : 0;
@@ -509,12 +505,12 @@ function lmTemplate() {
         '<h1 id="plan-title" tabindex="-1" style="margin:14px 0 0; font:400 56px/.98 var(--serif); letter-spacing:-.015em; color:var(--ink)">Seven days <em>at once.</em></h1>' +
         '<div style="position:relative">' +
           '<p style="margin:20px 0 0; font:400 25px/1.32 var(--serif); color:var(--ink-soft)">' +
-            word("days", LM_NUM[days]) + ' ' + (days === 1 ? "day a week" : "days a week") + ', ' + word("len", LM_LEN[len] || len + " minutes") + ' each, ' +
+            word("days", NUMBER_WORDS[days]) + ' ' + (days === 1 ? "day a week" : "days a week") + ', ' + word("len", LM_LEN[len] || len + " minutes") + ' each, ' +
             word("win", LM_WIN[win][1]) + ', ' + word("split", LM_SPLIT[split]) + '.</p>' +
           (ch && ch !== "exp" ? '<div data-lm-chooser style="position:absolute; left:-12px; top:calc(100% + 8px); z-index:20; display:flex; align-items:flex-end; gap:20px; padding:12px 18px 10px; background:var(--bg); box-shadow:0 0 28px 18px var(--bg); white-space:nowrap">' + CH[ch]().join("") + '</div>' : '') +
         '</div>' +
         '<div style="position:relative">' +
-          '<p style="margin:10px 0 0; font-size:14.5px; color:var(--ink-soft)">' + (LM_NUM[routine.selection.size] || String(routine.selection.size)).replace(/^None$/, "No") + (routine.selection.size === 1 ? " muscle group" : " muscle groups") +
+          '<p style="margin:10px 0 0; font-size:14.5px; color:var(--ink-soft)">' + (NUMBER_WORDS[routine.selection.size] || String(routine.selection.size)).replace(/^None$/, "No") + (routine.selection.size === 1 ? " muscle group" : " muscle groups") +
             ' from Targets, for someone training <button type="button" data-lm="chooser" data-k="exp" aria-expanded="' + (ch === "exp") + '" style="padding:0 1px; background:none; border:0; cursor:pointer; font-size:14.5px; font-weight:500; color:var(--ink); text-decoration:underline; text-decoration-color:' +
             (ch === "exp" ? "var(--ink)" : "var(--ink-faint)") + '; text-underline-offset:3px">' + LM_EXP[cur("exp") || exp][1] + '</button>.</p>' +
           (ch === "exp" ? '<div data-lm-chooser style="position:absolute; left:-12px; top:calc(100% + 8px); z-index:20; display:flex; align-items:flex-end; gap:20px; padding:12px 18px 10px; background:var(--bg); box-shadow:0 0 28px 18px var(--bg); white-space:nowrap">' + CH.exp().join("") + '</div>' : '') +
@@ -548,7 +544,7 @@ function lmTemplate() {
     const sets = g.reduce((t, s) => t + (s.workout ? s.workout.sets : 0), 0);
     const v = routine.weeklyVolume(), tv = [...new Set(v.rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b);
     const tw = { 1: "once", 2: "twice", 3: "three times" };
-    const sub = LM_NUM[g.length] + (g.length === 1 ? " session " : " sessions ") + LM_WIN[routine.preferredWindow][1] +
+    const sub = NUMBER_WORDS[g.length] + (g.length === 1 ? " session " : " sessions ") + LM_WIN[routine.preferredWindow][1] +
       (tv.length ? ", each muscle " + tv.map(t => tw[t] || t + " times").join(" or ") + " a week." : ".");
     const hrs = Math.round(g.reduce((t, s) => t + sessionMinutes(s), 0) / 30) / 2;
     const stats = [[String(g.length), g.length === 1 ? "session" : "sessions"], [String(hrs), "hours"], [String(sets), "hard sets"]];
