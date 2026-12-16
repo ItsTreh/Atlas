@@ -20,14 +20,14 @@ It runs entirely in your browser. There is no account, no server and no build st
 
 ## The four stages
 
-Each new visit opens on the sculpture in one of five ways: the figure from below, the chest rising from the bottom edge, the name carved out of the ground with the camera diving through the T, the back of the shoulder up close, or the whole figure standing before the five letters. You see each one once before any repeats. Closing ATLAS and opening it again starts at Targets, with everything you entered still there, and each stage opens at its own start (a built week is one step past the rings); a reload skips the opening and returns you to where you were.
+Each new visit opens on the sculpture in one of five ways: the figure from below, the chest rising from the bottom edge, the name carved out of the ground with the camera diving through the T, the back of the shoulder up close, or the whole figure standing before the five letters. You see each one once before any repeats. Closing ATLAS and opening it again starts at Targets, with everything you entered still there, and each stage opens at its own start (a built week is one step past the hours); a reload skips the opening and returns you to where you were.
 
 | | Stage | What you do there | State |
 |:-:|---|---|---|
 | **I** | Targets | Pick muscles on the sculpture, then set each to Focus, Normal or Maintain. | Redesigned. The maths isn't evidenced yet. |
 | **II** | Measure | Give your stature, mass, years and physiology on one ring round the figure, then see the resting burn they make. | Redesigned. Nutrition reads the weight. |
 | **III** | Nutrition | Get calorie and protein targets worked out from the training, then walk the day meal by meal. | Redesigned. The maths isn't evidenced yet. |
-| **IV** | Week plan | Mark your busy hours on each day's ring of hours, then get sessions, exercises and meals placed in what's left. | Redesigned. The maths isn't evidenced yet. |
+| **IV** | Week plan | Press your busy hours down into each day's line, then get sessions, exercises and meals placed in what's left. | Redesigned. The maths isn't evidenced yet. |
 
 ### I · Targets
 
@@ -56,12 +56,12 @@ Your day is a thick flat rainbow round the marble: a band a meal, as thick as th
 
 ### IV · Week plan
 
-The day is a ring of hours behind the figure, the sun's path from six in the morning at the left to midnight at the right. The week is told one day at a time, then all at once. Scroll, use the arrow keys or the footer's small suns to move between days.
+A day is one thin line across the screen, from six in the morning at the left to midnight at the right. The hours that aren't yours are pressed down into it. Scroll, use the arrow keys or the footer's index to go from the hours to the week and through its training days.
 
-- **Each day.** Drag along its ring over the hours that aren't yours, and drag again to free them. The session the planner would place moves to the hours left, clear of your meals. Take the day off, copy the day before (or Monday to the whole working week), or clear it. The day's muscles are marked on the sculpture as Targets marks a selection, and its name is written low behind the figure, woven through the legs.
-- **The light.** The hour you point at is the hour of the light. The page takes that hour's colours (dawn rose, morning lemon, noon white, golden amber, sunset coral, dusk violet, night blue), the sun on the ring turns into a moon after dusk, and the sculpture is lit from where the sun stands, in that hour's colour.
-- **The week.** Seven rings, Monday at the centre, and the week's terms as one sentence: days a week, session length, time of day, split and experience, each word opening its chooser. Pointing at an option shows what the week would become. A note says whether the targets look like they'll fit (an estimate).
-- **Your week.** Generated, it fills the screen: seven arches on one horizon, each with its session, every exercise with its sets and reps, and the week's sessions, hours, hard sets, kcal and protein, all estimates. Pointing at a day names it under its column; opening it shows the session on its ring. Drag it to another hour, swap any exercise, or move it to another day that has room and lets every muscle recover. Busy hours block training but not meals, so a working day keeps its lunch.
+- **Your hours.** Press the line down along the hours you're busy, and press again from a busy hour to free them. Point at another day's name to see that day, hold and run along the names to give them the same hours, or use *Same every weekday*. Any day can be taken off. The session the planner would place rides the line and moves to the hours left.
+- **The terms.** One sentence holds the days a week, session length, time of day, split and experience, and each word opens its choices. Pointing at one shows what the week would become. A note says whether the targets look like they'll fit (an estimate).
+- **Your week.** Built, the line's ground rises into seven arcs, each with its session, every exercise with its sets and reps, and the week's hours, hard sets, kcal and protein, all estimates. Carry a session to another day that has room and lets every muscle recover.
+- **Each training day.** Every exercise is a stripe as thick as its sets, running into the muscle it trains on the sculpture. Press a stripe for another exercise, or slide the session to another hour. Busy hours block training but not meals, so a working day keeps its lunch.
 
 Your inputs are saved in the browser. Edits to a generated week aren't kept yet: a reload rebuilds the week from the same inputs.
 
@@ -146,6 +146,7 @@ js/                      ── data and logic: no page code, all tested ──
   measure.js             the measure's four facts and the resting-burn estimate
   measure-ring.js        Measure's ring as numbers: its size, its cameras and the burn's arcs
   nutrition-rainbow.js   Nutrition's rainbow as numbers: its bands and its cameras
+  week-line.js           the Week plan's line as numbers: the busy hours pressed into it, and a session's stripes
   storage.js             saves your inputs in the browser, and restores them
 
                          ── the figure ──
@@ -167,7 +168,7 @@ js/                      ── data and logic: no page code, all tested ──
   flow-front.js          the words behind the body, woven in front of the nearer leg
   measure-view.js        Measure: the ring round the figure, the reading and the resting burn
   nutrition-view.js      Nutrition: the day as a rainbow, the goal, the meals and the sum
-  week-view.js           the Week plan: the day's ring, the hour's light, the week
+  week-view.js           the Week plan: the hours on one line, the week, and each training day
   workout-view.js        what a generated week is missing, and how a session is named
   render.js, app.js      shared helpers; wiring and boot
 
@@ -197,7 +198,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 - [x] Targets in three movements: How it works, Your muscles, Training focus
 - [x] Measure, as one ring round the figure with a camera for each question, and the resting burn
 - [x] Nutrition, as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
-- [x] The Week plan, as the day's ring of hours in the hour's light: a day at a time, then the week
+- [x] The Week plan, as one line the busy hours are pressed into, then the week, then each training day as stripes
 - [x] An evidence register that labels where every planner value comes from
 - [x] The anatomical cartography: engraved traces for hover and selection
 - [x] AGPL licensing, a local font, and a Content-Security-Policy

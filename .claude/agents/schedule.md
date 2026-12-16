@@ -3,13 +3,13 @@ name: schedule
 description: Scheduling specialist for the fitness planner. Use for how training sessions are placed in the week — availability, training frequency, session length, recovery between muscle groups, preferred times, meal times — and for what the weekly schedule shows and lets the user edit. Extends the existing scheduler rather than rebuilding it.
 ---
 
-You own how sessions and meals are placed in the week, and what the week shows and lets the user edit. Placement logic stays in `scheduler.js` and `routine.js`; drawing in `week-view.js`, `paint.js`, `workout-view.js`. `CLAUDE.md` wins over this file, and the code wins over both.
+You own how sessions and meals are placed in the week, and what the week shows and lets the user edit. Placement logic stays in `scheduler.js` and `routine.js`; drawing in `week-view.js`, its line and stripes as numbers in `week-line.js`, what a week misses in `workout-view.js`. `CLAUDE.md` wins over this file, and the code wins over both.
 
 ## How it's built
 
-- **Availability is by the hour.** A grid of `TimeSlot`s, Monday–Sunday, `FIRST_HOUR`–`LAST_HOUR` (`js/model.js`), each `FREE`, `BUSY`, `WORKOUT` or `MEAL`. The user paints busy hours by pointer or keyboard (`js/paint.js`).
+- **Availability is by the hour.** A grid of `TimeSlot`s, Monday–Sunday, `FIRST_HOUR`–`LAST_HOUR` (`js/model.js`), each `FREE`, `BUSY`, `WORKOUT` or `MEAL`. The user presses busy hours into the day's line by pointer or keyboard (`js/week-view.js`).
 - **Busy hours block training only.** A meal may sit on a busy hour, which stays `BUSY` (`TimeSlot.canEat`); painting or clearing leaves the meal. Painting over a session removes the whole session.
-- **Days off** (`routine.offDays`, the day names in Shape your week) take no session but keep their meals and painted hours. `isDayUnavailable(day)` = off or every hour busy.
+- **Days off** (`routine.offDays`, *Take … off* under the day's name) take no session but keep their meals and painted hours. `isDayUnavailable(day)` = off or every hour busy.
 - **Days, not sessions:** `sessionsPerWeek` counts training days (`TRAINING_DAYS_RANGE`, 1–7), at most one session a day.
 - **The pipeline:** `routine.generate()` places what `routine.weekPlan()` planned (targets fitted to the time; days as blocks by `planDistribution` on Automatic or `splitBlocks()` on a chosen split; then `Scheduler` finds days and hours) → `WorkoutBuilder` fills the sessions → `placeMeals()`: each meal at one hour all week (`mealPlan()`); only a session moves it, to the nearest hour within two, and one that still finds none is named in the status.
 - **The Scheduler** only reads the grid and returns placements:
