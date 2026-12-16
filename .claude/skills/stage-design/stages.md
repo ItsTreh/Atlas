@@ -25,7 +25,7 @@ made it. Add an entry when a stage is finished; correct one when it changes.
 | A dot of ink marks the chosen program, not a tick or pencil | One quiet sign is enough |
 | Pointing at a family or a priority previews it | You see what a choice does before making it |
 | Opens on an unmarked figure, even on a return | It reads as a fresh start; the choice comes back on scrolling |
-| Empty ground is left empty | It is what makes the bars and the names bold |
+| Empty ground is left empty (on the desktop; a phone differs, rule 3) | It is what makes the bars and the names bold |
 
 ## Targets on a phone: bands round the marble
 
@@ -118,7 +118,7 @@ A prototype outside the repo; not in the app yet.
 - **Ending:** the view draws back until the whole week's colour fits down the
   edge, and a wave parts it into bars, one a set, as the total climbs to the top.
   The user asked for the desktop's bars "not exactly, your own version, but same
-  feel"; their verdict on it is not known yet.
+  feel", and "liked the last summary a lot".
 
 | Decision | Why |
 |---|---|

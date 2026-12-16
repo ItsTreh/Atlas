@@ -20,6 +20,14 @@ readings of what worked: change them freely when something works better.
    and none repeats another. Shared: the marble, the plain ground, the serif
    titles, the four family colours, blocks and hatching, the footer. Its own:
    the shape, the way of moving through it, the camera.
+   - The phone has every step the desktop has, in the same order. Dropping or
+     moving one is the user's call, never ours: it is the same app. **(user)**
+   - A desktop part moved to the phone keeps its meaning and its feel, and
+     always gets a new form, made from what is already on the phone screen:
+     "not exactly, your own version, but same feel". Never the desktop's
+     version made smaller, which looks basic. **(user)**
+   - The marble may leave a screen whose own shape needs all the attention, as
+     on Training focus on a phone. It is the exception, not the habit. **(user)**
 2. **One shape a stage, and the shape is the data.** Targets: bars. Measure: a
    ring. Nutrition: a rainbow. If it would look the same with other numbers, it is decoration.
    - Many things need few shapes: one a family, four at most. A stripe for
@@ -27,6 +35,9 @@ readings of what worked: change them freely when something works better.
    - A shape the user loved on one screen is not the next screen's too. The
      bands carried on into Make it yours "felt pretty much the same as
      before". **(user)**
+   - A stage's main shape is never another stage's, later ones included: the
+     ring is Measure's, the rainbow is Nutrition's. Rings for Training focus were
+     turned down "because we already have that in the later measure stage". **(user)**
    - The best shape comes from the marble itself. Bands that follow its
      outline, and change as it turns, could not be in another app.
 3. **Say each thing once.** One question, one large figure, one line on what it
@@ -36,15 +47,36 @@ readings of what worked: change them freely when something works better.
    - Never a box or strip of text options under the figure: it "looks cheap"
      and "kills the fluid and dynamic feel of the stage". **(user)**
    - The way on is never a small "Continue with …" line in a corner, in any
-     wording: it doesn't match the style. **(user)**
+     wording: it doesn't match the style. **(user)** The one exception: a stage's
+     last screen names the next stage, with its numeral and at reading size
+     ("II Measure *is next.*"). **(user)**
+   - The phone's header is one thing, top left: ATLAS on the way in, then the
+     stage ("I *Targets*"). Never one at each end, which "feels odd": two small
+     labels pull apart. **(user)**
+   - On a phone, an empty area takes the screen's own main figure, large (the
+     week's sets under the bands). Never extra text to fill it. On the desktop,
+     empty ground stays empty. **(user)**
    - Doing the same thing several times over must not mean going back and
      forth between views. **(user)**
 4. **Nothing moves by itself; everything answers the hand.** This is how a
    stage gets emptier without getting boring. Movement belongs to a change of
    step, a drag, a hover, or the one moment.
+   - On a phone, a change of screen carries something over: one thing stays and
+     becomes part of the next screen (the total climbs to the top, the colour
+     parts into bars). It reads as one piece, not as slides. **(user)**
+   - When a value can be changed, its name or level changes in size and weight
+     with it, not only its number: the change is felt before it is read. A name
+     and a small level under it alone was "not much going on". **(user)**
 5. **Colour is flat, bold and means something.** The four family colours carry
    the picture on a plain ground. No glow, grain, gradient or sky behind them.
    Names lettered on the colours are all one colour. **(user)**
+   - On a phone that colour is always the light `#f9f5ee`, on gold too, never
+     black. **(user)** On gold it is about 2.8 to 1, so keep those letters large and
+     a little heavier (600). The desktop letters its bands in the ground's colour,
+     which is dark in the dark theme; the phone has no dark theme yet.
+   - On a phone, a colour shape never just stops in mid-screen, which "feels a
+     bit odd". It leaves by an edge of the screen or falls away behind the body.
+     On the desktop, Nutrition's bands still end at their floor line. **(user)**
    - Never fill the muscles with colour: painted marble is "very cheap and
      basic". A chosen muscle is marked by the traces in its own surface, drawn
      in ink, not in its family's colour. **(user)**
@@ -55,8 +87,10 @@ readings of what worked: change them freely when something works better.
 6. **Words and figure cross.** Large type goes behind, between and across the
    body (Targets' names through the legs, Measure's band). The user loves this,
    and the retro-modern feel it gives. **(user)**
-   - Small names run along the shape, as lettering. A plain label sitting in a
-     bar is "too basic". **(user)**
+   - A name never sits inside a bar, block or square: that is "too basic". It
+     runs along the shape as lettering, or stands beside it on the ground. **(user)**
+   - On a phone, prefer to start a title about a tenth of the way down the screen
+     (`10.5vh` under the safe area), not tight under the header. **(user)**
 7. **Each step earns its own camera.** Choose the angle that shows what the
    shape is doing there, and vary height and distance from step to step. It
    moves between steps, then holds still.
@@ -112,7 +146,7 @@ Every design or redesign uses all of them, each at its own point:
 | Hands on: does the shape visibly follow? | The camera may be cancelling the drag: let it follow partway |
 | Is the text clear of the body, ring and menu at the extremes? | Move the camera back, not the words |
 | Do two steps look alike at a glance? | Change the camera's height or distance, or the side the words are on |
-| Does the shape run under a link or a label? | Stop the shape short of it; never put a box behind the words **(user)** |
+| Does the shape run under a link or a label? | On the desktop, stop the shape short of it; on a phone, lead it round or behind the body (rule 5). Never put a box behind the words **(user)** |
 | Leave the stage halfway through: does anything of it stay on the next one? | Let it go out with the stage |
 | Do words appear while something still crosses them? | Let them wait until it has passed |
 | On a phone, are the stage buttons and the way on still there? | Hide the stage's own index there |
