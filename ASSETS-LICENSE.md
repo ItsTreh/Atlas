@@ -13,10 +13,12 @@ covered by that license:
 - `assets/anatomy/male-body.glb`
 - `assets/anatomy/male-body.manifest.json`
 - `js/anatomy-model-male-body.js`
+- `.github/readme/` (the README's clips, which show the sculpture)
 
 Together they are the Male_Body sculpture: its geometry, rig, muscle painting
-and region data, in source and exported form. `js/anatomy-model-male-body.js`
-is a script only as a wrapper; its contents are the sculpture's geometry.
+and region data, in source and exported form, and the clips recorded of it.
+`js/anatomy-model-male-body.js` is a script only as a wrapper; its contents are
+the sculpture's geometry.
 
 You may view these files and run them as part of the official ATLAS. You may
 not copy, modify, redistribute or reuse them, in whole or in part, in any other
