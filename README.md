@@ -1,35 +1,34 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/atlas-plate-dark.svg">
-  <img alt="ATLAS, a weekly training planner. I Targets, II Measure, III Nutrition, IV Week plan." src=".github/atlas-plate-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.webp">
+  <img alt="The cinematic opening: the camera drifts up a marble anatomical figure, ATLAS is lettered beside it, and a scroll carries it into the first stage." src=".github/readme/hero-light.webp" width="100%">
 </picture>
 
 <br>
 
 **Plan a week of training around the muscles you want to build, and the hours you actually have.**
 
-ATLAS is a weekly training planner built around a single sculpture. You choose muscles on a marble anatomical figure, give your measure, see what to eat for that training, and ATLAS places the sessions, exercises and meals into the free hours of your week.
+ATLAS is a weekly training planner built around one marble sculpture. You choose muscles on the body, give your measure, see what to eat for that training, and ATLAS places the sessions, exercises and meals in the free hours of your week. The body never leaves the screen: moving to another stage moves the camera around it.
 
-The body never leaves the screen. Moving to another stage moves the camera around it, and the interface settles beside it: motion happens between stages, and within a stage everything stays still while you work.
-
-It runs entirely in your browser. There is no account, no server and no build step: open `index.html` and it works. Nothing you enter leaves your machine.
+It runs entirely in your browser, from one file. No account, no server, no build step, and nothing you enter leaves your machine.
 
 > [!NOTE]
 > ATLAS is a work in progress, built in the open. All four stages have their new design; the maths behind them is being evidenced next. See [the roadmap](#roadmap).
 
 <br>
 
-## The four stages
+## I · Targets
 
-Each new visit opens on the sculpture in one of five ways: the figure from below, the chest rising from the bottom edge, the name carved out of the ground with the camera diving through the T, the back of the shoulder up close, or the whole figure standing before the five letters. You see each one once before any repeats. Closing ATLAS and opening it again starts at Targets, with everything you entered still there, and each stage opens at its own start (a built week is one step past the hours); a reload skips the opening and returns you to where you were.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/targets-dark.webp">
+  <img alt="Pointing at muscles on the sculpture: each one is engraved with fine traces and its name rises through the legs in its family's colour. Then the body turns to its back." src=".github/readme/targets-light.webp" width="100%">
+</picture>
 
-| | Stage | What you do there | State |
-|:-:|---|---|---|
-| **I** | Targets | Pick muscles on the sculpture, then set each to Focus, Normal or Maintain. | Redesigned. The maths isn't evidenced yet. |
-| **II** | Measure | Give your stature, mass, years and physiology on one ring round the figure, then see the resting burn they make. | Redesigned. Nutrition reads the weight. |
-| **III** | Nutrition | Get calorie and protein targets worked out from the training, then walk the day meal by meal. | Redesigned. The maths isn't evidenced yet. |
-| **IV** | Week plan | Press your busy hours down into each day's line, then get sessions, exercises and meals placed in what's left. | Redesigned. The maths isn't evidenced yet. |
+**Point at a muscle and it is engraved in the marble.** Start from a program, then add or drop any of the 16 muscle groups on the body itself.
 
-### I · Targets
+<details>
+<summary>How Targets works</summary>
+
+<br>
 
 Targets has three movements, each with its own framing of the sculpture.
 
@@ -37,15 +36,51 @@ Targets has three movements, each with its own framing of the sculpture.
 - **Your muscles.** Start from a program (whole-body splits, Push · Pull · Legs, or classic pairings), then refine it on the body. Pointing at a program previews its muscles on the sculpture. Click or tap any of the 16 muscle groups to add or remove it. Front and Back turn the body round, and a sideways drag turns it a little either way.
 - **Training focus.** Your selection, grouped by family, each muscle with the weekly sets it starts from. Set a muscle to Focus for more sets and days, or Maintain for the minimum, which is trimmed first when the week is short. Resting on a row lights that muscle and turns the body to show it.
 
-On the start screen, Targets and Measure, the light on the sculpture follows your pointer like a lamp held up to marble. Pointing at a muscle draws fine engraved traces across its whole training group, in the sculpture's own material, with a serif label beside the body. This is the **anatomical cartography** ([`docs/cartography.md`](docs/cartography.md)). The traces follow the painted borders and never invent anatomy.
+On the start screen, Targets and Measure, the light on the sculpture follows your pointer like a lamp held up to marble. Pointing at a muscle draws fine engraved traces across its whole training group, in the sculpture's own material, with its name in the family's colour through the legs. This is the **anatomical cartography** ([`docs/cartography.md`](docs/cartography.md)). The traces follow the painted borders and never invent anatomy.
 
-### II · Measure
+The maths behind the weekly sets isn't evidenced yet: that is the work now.
 
-Measure puts one flat band of colour round the marble and asks one question at a time. The band sits at the crown for your height, widens at the waist with your weight, lies on the floor as a dial for your years, a block a year, and turns at the hips for the physiology the resting-burn equation uses. Each question is seen by its own camera: from the floor, close, from above, level and wide. Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term. Nothing moves until you move it.
+</details>
+
+<br>
+
+## II · Measure
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/measure-dark.webp">
+  <img alt="A band of colour round the figure: lifted to the crown for height, pulled wider at the waist for weight, then unrolled into the estimated resting burn." src=".github/readme/measure-light.webp" width="100%">
+</picture>
+
+**One ring round the figure, one question at a time.** Lift it for your height, pull it wider for your weight, and watch it unroll into your estimated resting burn.
+
+<details>
+<summary>How Measure works</summary>
+
+<br>
+
+Measure puts one flat band of colour round the marble and asks one question at a time. The band sits at the crown for your height, widens at the waist with your weight, lies on the floor as a dial for your years, a block a year, and turns at the hips for the physiology the resting-burn equation uses. Each question is seen by its own camera: from the floor, close, from above, level and wide.
+
+Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term. Nothing moves until you move it.
 
 Nutrition plans from the weight given here. The resting-burn estimate is shown on Measure only; wiring it into Nutrition and training is next on the roadmap.
 
-### III · Nutrition *(optional)*
+</details>
+
+<br>
+
+## III · Nutrition *(optional)*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/nutrition-dark.webp">
+  <img alt="The day as a flat rainbow round the figure, a band a meal. It swells or slims with the goal, opens into arches along the hours, then walks the day meal by meal." src=".github/readme/nutrition-light.webp" width="100%">
+</picture>
+
+**Your day as a rainbow, a band a meal**, each as thick as its calories. Choose a goal and the rainbow swells or slims, then walk the day one meal at a time.
+
+<details>
+<summary>How Nutrition works</summary>
+
+<br>
 
 Your day is a thick flat rainbow round the marble: a band a meal, as thick as the meal's calories, in the colour of its time of day. Scroll, use the arrow keys, the footer's index or press a band to walk the day. Nothing moves until you move it.
 
@@ -54,7 +89,32 @@ Your day is a thick flat rainbow round the marble: a band a meal, as thick as th
 - **Each meal:** its band comes round you, and what still stands round the figure is what is left to eat. It shows the hour, the calories and protein, and an example plate portioned to them. Point at a food to see its share of the band, or ask for another dish.
 - **The day:** the bands come home one by one as the total counts up, with each meal's dish beside them.
 
-### IV · Week plan
+Every calorie and protein figure is an estimate and says how it was worked out. The maths isn't evidenced yet.
+
+</details>
+
+<br>
+
+## IV · Week plan
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/week-dark.webp">
+  <img alt="A day as one line from six in the morning to midnight. The pointer presses Monday's working hours down into it, then Tuesday's morning." src=".github/readme/week-light.webp" width="100%">
+</picture>
+
+**A day is one line. Press your busy hours down into it**, and the sessions move to the hours you have left.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/day-dark.webp">
+  <img alt="The built week, then each training day: every exercise a stripe as thick as its sets, running into the muscle it trains on the sculpture." src=".github/readme/day-light.webp" width="100%">
+</picture>
+
+**Then each training day, as stripes.** Every exercise runs into the muscle it trains, as thick as its sets.
+
+<details>
+<summary>How the Week plan works</summary>
+
+<br>
 
 A day is one thin line across the screen, from six in the morning at the left to midnight at the right. The hours that aren't yours are pressed down into it. Scroll, use the arrow keys or the footer's index to go from the hours to the week and through its training days.
 
@@ -65,6 +125,16 @@ A day is one thin line across the screen, from six in the morning at the left to
 
 Your inputs are saved in the browser. Edits to a generated week aren't kept yet: a reload rebuilds the week from the same inputs.
 
+</details>
+
+<br>
+
+## The way in
+
+Each new visit opens on the sculpture in one of five ways: the figure from below (above), the chest rising from the bottom edge, the name carved out of the ground with the camera diving through the T, the back of the shoulder up close, or the whole figure standing before the five letters. You see each one once before any repeats.
+
+Closing ATLAS and opening it again starts at Targets, with everything you entered still there, and each stage opens at its own start (a built week is one step past the hours). A reload skips the opening and returns you to where you were.
+
 <br>
 
 ## What ATLAS holds to
@@ -72,7 +142,7 @@ Your inputs are saved in the browser. Edits to a generated week aren't kept yet:
 - **Every number is an estimate, and it says so.** Each calorie, protein and progress figure shows how it was worked out. ATLAS never promises a physique by a date.
 - **Evidence is kept apart from decisions.** [`js/evidence.js`](js/evidence.js) records what the research says and how sure it is. Each planner value is labelled *evidence*, *heuristic*, *preference*, *optimization* or *safety*. A value may be called evidence only when a source supports that exact number, and today none is.
 - **Anatomy comes first.** Every clickable area selects the muscle actually under it. Bone, tendon, the kneecap and the point of the elbow select nothing.
-- **Four pigments for four families.** Push is yellow ochre, Pull Egyptian blue, Legs green earth and Core madder rose. These are the four colours under the name above.
+- **Four pigments for four families.** Push is yellow ochre, Pull Egyptian blue, Legs green earth and Core madder rose. They are the colours of every band, ring and stripe above.
 
 <br>
 
@@ -81,12 +151,12 @@ Your inputs are saved in the browser. Edits to a generated week aren't kept yet:
 ```sh
 git clone https://github.com/ItsTreh/Atlas.git
 cd Atlas
-open index.html        # or double-click it
+open index.html        # macOS; on Windows: start index.html; or double-click it
 ```
 
-That's all: it opens straight from disk, with no build step and no server. Light and dark themes are built in (top-right toggle). The titles use Cormorant Garamond, which ships with the page, so ATLAS looks the same offline. A Content-Security-Policy in `index.html` lets the page load only its own files.
+That's all: it opens straight from disk, with no build step and no server. Light and dark themes are built in (the lamp at the top right). The titles use Cormorant Garamond, which ships with the page, so ATLAS looks the same offline. A Content-Security-Policy in `index.html` lets the page load only its own files.
 
-It's designed for desktop first. The phone layout works but is due its own redesign.
+It's designed for desktop first. The phone design of Targets is finished ([`docs/phone.md`](docs/phone.md)) but not built into the app yet; on a phone today the stages work but haven't had their redesign.
 
 | URL | Opens |
 |---|---|
@@ -94,22 +164,30 @@ It's designed for desktop first. The phone layout works but is due its own redes
 | `index.html?start=carved` | A chosen opening: `cinematic`, `torso`, `carved`, `detail` or `monument` |
 | `index.html?anatomy=procedural` | The procedural figure that came before the sculpture |
 
-### Tests
+<details>
+<summary>Tests</summary>
+
+<br>
 
 ```sh
 npm install
 npm test
 ```
 
-The [Vitest](https://vitest.dev) suites run the app's own files unchanged, loading them in Node in the same order and shared scope the browser uses. They cover the muscles, programs, evidence, estimates, nutrition, exercise selection and scheduling. They also check the sculpture's data and regions, the cartography, saving and restoring, and that no two scripts declare the same global.
+The [Vitest](https://vitest.dev) suites run the app's own files unchanged, loading them in Node in the same order and shared scope the browser uses. They cover the muscles, programs, evidence, estimates, nutrition, exercise selection and scheduling. They also check the sculpture's data and regions, the cartography, Measure's ring, Nutrition's rainbow, the Week plan's line, saving and restoring, and that no two scripts declare the same global.
+
+</details>
 
 <br>
 
 ## How it's built
 
-The app is plain HTML, CSS and JavaScript, loaded as classic scripts in dependency order, with no framework, bundler or modules. That's why it opens from `file://`. The data stays apart from the UI: views read and write one shared state (`routine`, and `routine.selection` for the targets), and nothing keeps its own copy.
+Plain HTML, CSS and JavaScript, loaded as classic scripts in dependency order, with no framework, bundler or modules. That's why it opens from `file://`. The data stays apart from the UI: views read and write one shared state (`routine`, and `routine.selection` for the targets), and nothing keeps its own copy.
 
-### The sculpture
+<details>
+<summary>The sculpture</summary>
+
+<br>
 
 ```
 assets/anatomy/Male_Body.blend         sculpted, and painted by hand in Blender: one colour per muscle
@@ -123,7 +201,12 @@ js/anatomy-model-male-body.js          what the page loads
 
 Every training muscle is painted, so the sculpture selects all 16 groups. Some painted muscles that no program trains, such as those of the shin, are drawn but not selectable. The renderer is WebGL2 with a matte marble material. Without WebGL2, an SVG figure takes over. If the sculpture's file is missing, the procedural figure (`npm run build:anatomy`) stands in. A rigged copy, `Male_Body_rigged.blend` (59 bones), is being prepared for posing, and the app doesn't use it yet ([`docs/male-body-rig.md`](docs/male-body-rig.md)).
 
-### Files
+</details>
+
+<details>
+<summary>Files</summary>
+
+<br>
 
 ```
 index.html               one screen: the sculpture, with the four stages over it
@@ -175,9 +258,13 @@ js/                      ── data and logic: no page code, all tested ──
 assets/anatomy/          the sculpture, its paint and its export (all rights reserved)
 tools/anatomy/           the Blender export and the builds that turn it into scripts
 tests/                   Vitest suites; load-app.js runs the real scripts in Node
-docs/                    design notes: the redesign, the cartography, anatomy levels, the rig; the training evidence
-CLAUDE.md, .claude/      working notes and agents for building ATLAS with Claude Code
+docs/                    design notes: the redesign, the cartography, the phone, anatomy levels, the rig,
+                         the training evidence; the agents' sweeps, known issues, the performance log
+.github/readme/          the clips above, recorded from the app in both themes
+CLAUDE.md, .claude/      working notes, agents and skills for building ATLAS with Claude Code
 ```
+
+</details>
 
 <br>
 
@@ -188,20 +275,6 @@ The four stages are the path for a new user. Once you've been through them, your
 ATLAS is a website first, with no backend yet. A backend comes next, and a native app after that.
 
 ## Roadmap
-
-**Done**
-- [x] The theme: calm, monochrome, gallery-like, with light and dark modes and the serif
-- [x] Male_Body, a sculpted 3D body painted muscle by muscle, selecting all 16 groups
-- [x] One sculpture across every stage, with the camera moving between named shots
-- [x] Front and Back, with a limited drag orbit, and a lamp that follows the pointer
-- [x] The start screen and its five openings
-- [x] Targets in three movements: How it works, Your muscles, Training focus
-- [x] Measure, as one ring round the figure with a camera for each question, and the resting burn
-- [x] Nutrition, as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
-- [x] The Week plan, as one line the busy hours are pressed into, then the week, then each training day as stripes
-- [x] An evidence register that labels where every planner value comes from
-- [x] The anatomical cartography: engraved traces for hover and selection
-- [x] AGPL licensing, a local font, and a Content-Security-Policy
 
 **Now: the maths of Targets, based on research** ([`docs/training-evidence.md`](docs/training-evidence.md))
 - [ ] Map the existing Targets logic: how priorities are stored, how exercises are assigned, how the Week plan uses them
@@ -217,7 +290,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 1. Make Measure's data affect the training algorithm.
 2. Evidence Nutrition's maths the same way as Targets.
 3. Evidence the Week plan's maths.
-4. Redesign the full phone layout.
+4. Build Targets' phone design into the app, then design the other three stages for the phone.
 5. Add a backend, then My Atlas for returning users, with saved data.
 6. Make it an app.
 7. Add a fitness news section.
@@ -231,6 +304,27 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 **An idea, not a commitment**
 - Optional sharing of progress: globally, locally or with friends.
 
+<details>
+<summary><b>Done</b></summary>
+
+<br>
+
+- [x] The theme: calm, monochrome, gallery-like, with light and dark modes and the serif
+- [x] Male_Body, a sculpted 3D body painted muscle by muscle, selecting all 16 groups
+- [x] One sculpture across every stage, with the camera moving between named shots
+- [x] Front and Back, with a limited drag orbit, and a lamp that follows the pointer
+- [x] The start screen and its five openings
+- [x] Targets in three movements: How it works, Your muscles, Training focus
+- [x] Measure, as one ring round the figure with a camera for each question, and the resting burn
+- [x] Nutrition, as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
+- [x] The Week plan, as one line the busy hours are pressed into, then the week, then each training day as stripes
+- [x] An evidence register that labels where every planner value comes from
+- [x] The anatomical cartography: engraved traces for hover and selection
+- [x] Targets designed for the phone, screen by screen ([`docs/phone.md`](docs/phone.md))
+- [x] AGPL licensing, a local font, and a Content-Security-Policy
+
+</details>
+
 <br>
 
 ## License
@@ -239,6 +333,6 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 
 The code is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version for others, including as a website, you must offer them its source.
 
-The Male_Body sculpture is **not** under the AGPL: it is all rights reserved. That covers its `.blend` files (including the rigged one), the paint image and its colour key, the `.glb`, the manifest and `js/anatomy-model-male-body.js`; [ASSETS-LICENSE.md](ASSETS-LICENSE.md) lists them. Without the sculpture, ATLAS falls back to the procedural figure, which is AGPL like the rest of the code.
+The Male_Body sculpture is **not** under the AGPL: it is all rights reserved. That covers its `.blend` files (including the rigged one), the paint image and its colour key, the `.glb`, the manifest and `js/anatomy-model-male-body.js`; [ASSETS-LICENSE.md](ASSETS-LICENSE.md) lists them. Without the sculpture, ATLAS falls back to the procedural figure, which is AGPL like the rest of the code. The clips in `.github/readme/` show the sculpture and are all rights reserved with it.
 
 Cormorant Garamond is © the Cormorant Project Authors, under the [SIL Open Font License 1.1](fonts/cormorant-garamond/OFL.txt).
