@@ -69,6 +69,49 @@ about a very slow machine than about a real one.
 
 ## Entries
 
+### 2026-12-16 · nightly run (PR "Nightly break-and-fix 2026-12-16")
+
+Measured on the new Measure (one ring) and Nutrition (rainbow) stages.
+New method, **idle stages**: four muscles selected, weight 80 kg, the
+pointer parked in a corner; on each step, wait 6 s after it lands, then
+4 s of rAF count, `drawElements` into the default framebuffer, 2D
+`fill()` calls and CDP task / script time. "Fast GPU" (`drawElements`
+stubbed), 3 runs each, `main` (worktree) and the branch alternating.
+
+Kept:
+
+| Idle, main thread busy (task % / script %) | `main` | Branch |
+|---|---|---|
+| Measure, stature | 23.6 / 3.6 | 13.0 / 1.1 |
+| Measure, at rest | 23.2 / 3.4 | 14.7 / 1.6 |
+| Nutrition, goal | 41.1 / 9.0 | 24.1 / 4.0 |
+| Nutrition, meals | 39.2 / 9.3 | 25.3 / 4.0 |
+| Nutrition, a meal | 42.2 / 9.3 | 25.8 / 4.1 |
+| Nutrition, the day | 43.6 / 12.5 | 25.0 / 5.2 |
+| Week plan (control, untouched) | 29.0 / 1.4 | 30.9 / 1.5 |
+
+The change: both stages cleared and redrew their two canvases every frame
+while nothing moved (420–780 `fill()` calls a second). Each frame now
+makes a key of what it is drawn from (`frameKey` in `render.js`: camera,
+bands or ring, theme, fit, canvas size, fonts; numbers to a thousandth,
+8 µs a key) and draws only when it changes: 0 fills a second at rest. The
+figure is still filmed every frame; it already skips an unchanged camera.
+Screenshots identical to `main` at every step of both stages in both
+themes with reduced motion; with motion, after hover, resize and a theme
+change, differences only at the antialiasing level of a spinning ring
+still settling.
+
+Measured, nothing to gain:
+- The sculpture at idle on these stages: no `drawElements` once the
+  camera has settled (~5 s after a step), so nothing to save there.
+
+Ideas not tried yet:
+- What is left at idle on Measure and Nutrition (13–25 % here) is mostly
+  the frame loop's own `ro.style` writes and compositing; the loops could
+  stop once settled and restart on input, a larger change.
+- Week plan idles at ~30 % main thread with no canvas drawing; not looked
+  into.
+
 ### 2026-12-14 · nightly run (PR "Nightly break-and-fix 2026-12-14")
 
 Kept:
