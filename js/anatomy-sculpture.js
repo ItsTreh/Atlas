@@ -498,10 +498,14 @@ class AnatomySculpture {
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, stride, 10);    // region, occlusion, seam
     // The training group's seam distance, worked out once and kept across
-    // context recovery, like the flow frames (sculptureGroupSeams).
-    this.groupSeams = this.groupSeams || sculptureGroupSeams(m, bytes, r => this.muscleOf[r]);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, this.groupSeams, gl.STATIC_DRAW);
+    // context recovery, like the flow frames (sculptureGroupSeams). Only a
+    // region's traces and focus edge read it, so it waits until the body's
+    // first frame is up (loadGroupSeams): until then the buffer is zeros.
+    this.seamBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.seamBuffer);
+    if (this.groupSeams) gl.bufferData(gl.ARRAY_BUFFER, this.groupSeams, gl.STATIC_DRAW);
+    else { gl.bufferData(gl.ARRAY_BUFFER, m.vertexCount, gl.STATIC_DRAW); this.seamBytes = bytes; }
+    this.seamsIn = !!this.groupSeams;
     gl.enableVertexAttribArray(3);
     gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);           // group seam
     gl.bindVertexArray(null);
@@ -540,6 +544,32 @@ class AnatomySculpture {
     this.idTarget = null;
     this.pickKey = null;                     // no region buffer, so none matches the camera
     this.ready = true;
+  }
+
+  /** Puts the group seams in their buffer, working them out first if no earlier context did. */
+  loadGroupSeams() {
+    this.seamsDue = false;
+    if (!this.ready || this.seamsIn) return;
+    this.groupSeams = this.groupSeams || sculptureGroupSeams(this.model, this.seamBytes, r => this.muscleOf[r]);
+    this.seamBytes = null;
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.seamBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.groupSeams, gl.STATIC_DRAW);
+    this.seamsIn = true;
+  }
+
+  /**
+   * True when some region draws traces or a focus edge this frame (its map
+   * state or focus in the data rows): the only fragments that read the
+   * group seams. Any other passes the shader's first test and returns.
+   */
+  tracesShown() {
+    const t = this.data.texels, w = this.data.width, R = SCULPTURE_DATA_ROWS;
+    for (let i = 0; i < this.model.regions.length; i++) {
+      const s = (R.state * w + i) * 4, m = (R.map * w + i) * 4;
+      if (t[s + 1] || t[m] || t[m + 1] || t[m + 2]) return true;
+    }
+    return false;
   }
 
   program(vs, fs) {
@@ -1194,6 +1224,11 @@ class AnatomySculpture {
     gl.uniform1f(u.uTraceScale, this.traceScale());
     gl.uniform1f(u.uMarkWeight, this.markWeight());
     this.uploadData();
+    if (!this.seamsIn) {
+      if (this.tracesShown()) this.loadGroupSeams();
+      // Otherwise once this first frame is on screen.
+      else if (!this.seamsDue) { this.seamsDue = true; requestAnimationFrame(() => setTimeout(() => this.loadGroupSeams())); }
+    }
     const k = this.castOf, { min, max } = this.model.bounds, tall = max[1] - min[1];
     gl.uniform2f(u.uTechnique, this.tech[0], this.tech[1]);
     gl.uniform3f(u.uLevels, min[1] + k.level * tall, min[1] + k.hot * tall, min[1] + k.mark * tall);
