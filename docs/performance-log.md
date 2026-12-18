@@ -69,6 +69,41 @@ about a very slow machine than about a real one.
 
 ## Entries
 
+### 2026-12-18 · nightly run (PR "Nightly break-and-fix 2026-12-18")
+
+Load, measured as in *Method* (6 runs each, `main` from a worktree, same
+session):
+
+| Measure | `main` | Branch |
+|---|---|---|
+| First draw of the body | 364 ms | 252 ms |
+| First frame | 629 ms | 516 ms |
+| Script time to first frame | 393 ms | 388 ms |
+| Memory after load (heap + buffers) | 17.7 MB | 17.7 MB |
+
+Kept: `sculptureGroupSeams` (about 90 ms on the first frame's path) runs
+the frame after the body's first draw. Only a region's traces and focus
+edge read the group seams, and the fragment shader returns before them for
+any region that is not selected, pointed at, lit or focused, so until one
+is, a buffer of zeros draws the same. A draw that does show traces before
+then (a reload onto a lit Week plan day) works them out first
+(`tracesShown`, `loadGroupSeams`). Checked: screenshots identical to `main`
+at the five openings (`?start=`), every stage, a hover, the Week plan's day
+and a reload onto it; a check on every draw found none with traces and no
+seams; a context lost right after the first draw restores with them.
+
+Measured, nothing to gain:
+- **Week plan at rest** (6 s to settle, then 4 s of CDP task time, `drawElements`
+  stubbed, as PR #181 measures Measure and Nutrition):
+  hours 11.7 %, week 12.2 %, a day 14.9 % main thread busy, script 2–3 %,
+  against Targets' 14.5 %. The pressed line no longer has the ~30 % the
+  old Week plan showed, so no frame key there.
+- The three region reads after the first draw (live, front, back; about
+  130 ms on SwiftShader) still come before the first frame. At load the
+  camera is on the start screen's shot, not Targets' front, so the live
+  and front reads can't share a pass there; the idea stays untried for
+  Targets.
+
 ### 2026-12-14 · nightly run (PR "Nightly break-and-fix 2026-12-14")
 
 Kept:
@@ -100,8 +135,9 @@ Tried and dropped (no gain, don't retry):
   less read; not worth a second loading path for the fallback.
 
 Ideas not tried yet:
-- Moving `sculptureGroupSeams` and the cartography off the first frame's
-  path (idle time after the first draw). Both feed the shader, so it needs
-  care that nothing drawn before they land looks different.
+- Moving the cartography off the first frame's path (idle time after the
+  first draw). It feeds the shader's defines, so it needs care that nothing
+  drawn before it lands looks different. (`sculptureGroupSeams` moved,
+  2026-12-18.)
 - The three startup region reads (live, front, back) could share one
   pass for the live and front views when the camera is on the front shot.

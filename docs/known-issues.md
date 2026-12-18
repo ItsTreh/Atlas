@@ -20,6 +20,10 @@ it stays here and is flagged in the PR for you to decide.
   Otherwise, in Chromium at nine window sizes, every point of both buttons
   turns the body. Still open: which browser, and which part of the words
   doesn't react?
+  *Nightly 2026-12-18:* not reproduced in Firefox 1543 (headed, WebGL on)
+  or WebKit 26.6 either: 160 real clicks each at random points across both
+  words, at 1440 × 900, 1280 × 800, 1920 × 1080 and 1180 × 800, all turned
+  the body. Still open: does it show on Tred's own Firefox, and where?
 - **Your week, to start: the bars don't all react to hover** (Tred,
   2026-12-13). On Targets' "Your week, to start" (`.tw-band` in
   `js/targets-train.js`), the Push, Legs and Core bars show their hover
@@ -30,6 +34,9 @@ it stays here and is flagged in the PR for you to decide.
   figure faces front there, so Pull's lats, upper back and traps, and
   Legs' hamstrings, glutes and calves, are lit out of sight. If that is
   the missing effect, whether the figure should turn is a design call.
+  *Nightly 2026-12-18:* not reproduced in Firefox or WebKit either (four
+  sizes, 1 to 4 families): every bar matches `:hover` and grows to 1.22×
+  across its whole width.
 
 ## Fixed
 
