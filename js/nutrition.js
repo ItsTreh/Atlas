@@ -283,7 +283,8 @@ class NutritionPlan {
     if (known(ACTIVITY_LEVELS, snap.activity)) this.activity = snap.activity;
     if (known(DIETS, snap.diet)) this.diet = snap.diet;
     if (typeof snap.showMeals === "boolean") this.showMeals = snap.showMeals;
-    if (snap.burnInput === null || num(snap.burnInput)) this.burnInput = snap.burnInput && clampBurn(snap.burnInput);
+    // Zero means no number of the user's own, as setBurn has it: the estimate.
+    if (snap.burnInput === null || num(snap.burnInput)) this.burnInput = snap.burnInput ? clampBurn(snap.burnInput) : null;
     if (snap.adjustInput === null || num(snap.adjustInput))
       this.adjustInput = snap.adjustInput === null ? null : clamp(snap.adjustInput, ADJUST_RANGE);
     if (snap.proteinInput === null || num(snap.proteinInput))
