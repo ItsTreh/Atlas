@@ -348,6 +348,9 @@ for now and kept for a later stage, likely an end-of-plan summary.
 
 ## Stage 02 · Nutrition
 
+The first design, kept for its decisions. Its screens are gone: see *Four
+rooms* above for the stage as it is (the rainbow, now stage III).
+
 **From the design (v3, the "panels" layout with framing C):**
 - The sculpture turns to its left and the camera looks up at the torso. The
   plan sits to its right, at a width where each row reads on one line.
