@@ -710,28 +710,6 @@ class WeeklyRoutine {
   }
 
   /**
-   * Muscles still inside their recovery window on `day`: trained on a day
-   * before it, fewer than their recoveryDays ago. Riders get no work, so
-   * they have nothing to recover from.
-   */
-  recoveringOn(day) {
-    const out = [];
-    for (const s of this.sessions) {
-      const ago = (DayOfWeek.indexOf(day) - DayOfWeek.indexOf(s.day) + 7) % 7;
-      for (const m of s.block.muscles)
-        if (!s.block.riders.has(m) && ago > 0 && ago < m.recoveryDays && !out.includes(m)) out.push(m);
-    }
-    return out;
-  }
-
-  /** The next session after `session`, round the week, that trains `muscle`. */
-  nextTraining(session, muscle) {
-    const ahead = s => (DayOfWeek.indexOf(s.day) - DayOfWeek.indexOf(session.day) + 7) % 7 || 7;
-    return this.sessions.filter(s => s !== session && s.trains(muscle))
-      .sort((a, b) => ahead(a) - ahead(b))[0] || null;
-  }
-
-  /**
    * Puts the meals on the grid.
    *
    * Each meal gets ONE hour for the whole week, not one per day. Choosing per
