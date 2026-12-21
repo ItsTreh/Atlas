@@ -25,6 +25,13 @@ function announce(text) {
   requestAnimationFrame(() => { el.textContent = text; });
 }
 
+/** A whole number with a comma every three digits, "2,500", as en-US and
+ *  en-GB both write it. Done by hand: the first toLocaleString call starts
+ *  the browser's locale data, about 15 ms on the page's first load. */
+function thousands(n) {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 /* In any radio group, the arrow keys move to the next or previous choice
    and choose it, as the ARIA radio pattern expects. */
 document.addEventListener("keydown", e => {

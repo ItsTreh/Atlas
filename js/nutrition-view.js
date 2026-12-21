@@ -26,7 +26,7 @@
    out here.
    ========================================================================= */
 (() => {
-  const nutrition = () => routine.nutrition, fmtK = n => Math.round(n).toLocaleString("en-US"), N = NUTRITION_RAINBOW;
+  const nutrition = () => routine.nutrition, fmtK = thousands, N = NUTRITION_RAINBOW;
   const sec = $("stage-nutrition"), stage = $("anatomy-stage"), mount = stage.querySelector(".anatomy-viewport"), foot = $("foot-day");
   const live = () => Stages.current === "nutrition";
   const TAU = Math.PI * 2, RAD = Math.PI / 180, SERIF = '"Cormorant Garamond", Georgia, serif';

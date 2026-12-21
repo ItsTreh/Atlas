@@ -462,7 +462,7 @@ let renderWeek;
     const times = [...new Set(routine.weeklyVolume().rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b), often = { 1: "once", 2: "twice", 3: "three times" };
     const sub = NUMBER_WORDS[g.length] + (g.length === 1 ? " session " : " sessions ") + termWords("win", routine.preferredWindow) + (times.length ? ", each muscle " + times.map(t => often[t] || NUMBER_WORDS[t].toLowerCase() + " times").join(", ").replace(/, ([^,]*)$/, " or $1") + " a week." : ".");
     const hrs = Math.round(g.reduce((t, s) => t + sessionMinutes(s), 0) / 30) / 2, stats = [[hrs, hrs === 1 ? "hour" : "hours"], [sets, "hard sets"]];
-    if (n.isValid()) stats.push([n.kcal.toLocaleString("en-US"), "kcal a day"], [n.protein + " g", "protein a day"]);
+    if (n.isValid()) stats.push([thousands(n.kcal), "kcal a day"], [n.protein + " g", "protein a day"]);
     const gaps = weekGaps().filter(Boolean), notes = gaps.length ? gaps : ui.status && ui.status.kind === "warn" ? [ui.status.text] : [];
     return '<div class="ln-top"><div>' + eyebrow("Your week") + '<h1 class="ln-title" id="plan-title" tabindex="-1">Your <em>week.</em></h1><p class="ln-sub">' + esc(sub) + '</p>' +
         (notes.length ? '<p class="ln-note" data-warn>Some targets fall short this week (estimate). ' + link(ui.notes ? "Hide" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "") + (notes.length && ui.notes ? '<div class="ln-notes">' + notes.map(t => "<p>" + esc(t) + "</p>").join("") + '</div>' : "") + '</div>' +
