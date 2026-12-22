@@ -239,7 +239,8 @@ Open, for the user:
   (`tests/week-line.test.js`), Measure's maths
   (`tests/measure.test.js`), and the camera it films the figure through
   (`tests/sculpture-film.test.js`).
-- The phone keeps plain versions of all three rooms.
+- On a phone all three rooms' plates are only scaled down for now (see
+  each above); the phone gets its own redesign.
 
 ### Type
 

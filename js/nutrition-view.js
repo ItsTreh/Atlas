@@ -258,6 +258,13 @@
       }
       c.globalAlpha = 1;
     },
+    /** Everything a frame is drawn from: the same key, the same picture, and the canvases are left as they are. */
+    key() {
+      const c = this.cam, hours = ui.step === 1 ? clamp((this.clock - this.stepT - 500) / 600, 0, 1) : 0;
+      return frameKey(this.theme, this.still, fit, stage.clientWidth, stage.clientHeight, devicePixelRatio, document.fonts && document.fonts.status,
+        ui.step, lastStep(), count(), this.hi, this.hiFood, this.parts, hours, c.az, c.e, c.ty, c.d, c.cx, c.cy, c.f,
+        this.bands.map(b => [b.key, b.hue, b.on, b.i, b.name, b.hour, b.kcal, b.th, b.z, b.r, b.sp, b.yaw]));
+    },
     draw() {
       const cb = this.canvas(backC), cf = this.canvas(frontC);
       this.shadow(cb);
@@ -468,15 +475,15 @@
   });
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true;
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
   function loop(now) {
     raf = 0;
     if (!live()) { if (!leftAt) leftAt = now; if (now - leftAt > 900) { leftAt = 0; last = 0; return; } } else leftAt = 0;
     raf = requestAnimationFrame(loop);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
-    if (refit) { refit = false; fitPlate(); }
-    try { R.palette(); R.frame(dt); if (!Stages.narrow) { R.draw(); if (live()) R.film(); } }
+    if (refit) { refit = false; drawn = ""; fitPlate(); }
+    try { R.palette(); R.frame(dt); if (!Stages.narrow) { const k = R.key(); if (k !== drawn) { drawn = k; R.draw(); } if (live()) R.film(); } }
     catch (err) { if (!loop.err) { loop.err = 1; console.warn("Nutrition: " + err.message + " " + err.stack); } }
   }
   addEventListener("resize", () => { refit = true; if (live()) render(); });

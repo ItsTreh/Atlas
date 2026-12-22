@@ -58,9 +58,16 @@ const NUTRITION_RAINBOW = {
       return { az: -side * 21, e: -Math.asin(Math.min(.5, 72 / d)) / RAD, ty: 82, d, cx: 720 - side * 244, cy: 560, f };
     }
     // Inside a band: it goes over the whole plate (k plate px to its cm), and the figure stands past it, on the side the words are not.
-    const f = 1100, th = day.meals[i].kcal * s, k = Math.min(5.07, 200 / th), r = this.DOORWAY / k, x = 720 - side * 292;
+    const f = 1100, K = 5.07, th = day.meals[i].kcal * s, k = Math.min(K, 200 / th), r = this.DOORWAY / k, x = 720 - side * 292;
     const rest = i < count - 1 ? OPEN + this.width(day, i + 1) : 0, floor = rest ? 806 : 846, top = 64 + this.DOORWAY + th * k;
     let d = 372;
+    if (!rest && k < K) {
+      // The last band, thicker than any seen whole at 372 away: back far enough that the figure is
+      // aimed at no higher than through the thickest of those. At 372 its aim rose out of sight and,
+      // past ~1,700 kcal, under the floor.
+      const most = (64 + this.DOORWAY + 200 + this.KNEE * K - floor) / (K - f / d);
+      d = Math.max(d, f / (k - (top + this.KNEE * k - floor) / most));
+    }
     if (rest) {
       d = Math.max(420, f * Math.max(rest / 236, (SPRING + rest) / 396));
       // Back until what is still to come stands clear inside the band.

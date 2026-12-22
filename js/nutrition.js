@@ -151,9 +151,6 @@ const KG_PER_LB = 0.45359237;
 /** A daily burn held to the accepted range, to the nearest 10 kcal. */
 const clampBurn = v => Math.max(BURN_RANGE[0], Math.min(BURN_RANGE[1], Math.round(v / 10) * 10));
 
-/* Around this much protein per sitting is a practical amount to eat and use. */
-const PROTEIN_PER_MEAL = 40;
-
 /**
  * How the day's calories split, by number of meals. `main` meals are full
  * plates; `snack` ones are smaller, protein-led top-ups. Shares add to 1.
@@ -363,11 +360,6 @@ class NutritionPlan {
 
   get protein() { return Math.round(this.weightKg * this.proteinPerKg); }
   get proteinRange() { return GOALS[this.goal].protein.map(g => Math.round(this.weightKg * g)); }
-
-  /** Enough meals to spread the protein at a practical amount per sitting. */
-  get suggestedMeals() {
-    return Math.min(5, Math.max(3, Math.ceil(this.protein / PROTEIN_PER_MEAL)));
-  }
 
   /* ------------------------------- meals -------------------------------- */
 

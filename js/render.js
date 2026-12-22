@@ -47,22 +47,17 @@ document.addEventListener("keydown", e => {
   to.click();
 });
 
-function hourLabel(h) {
-  h = h % 24;                   // a session ending at midnight ends at 12am
-  const s = h < 12 ? "am" : "pm";
-  return (h % 12 === 0 ? 12 : h % 12) + s;
-}
-
-/** "6–7pm", "11am–1pm": an hour range, the shared suffix said once. */
-function hourRange(a, b) {
-  const A = hourLabel(a), B = hourLabel(b);
-  return A.slice(-2) === B.slice(-2) ? A.slice(0, -2) + "–" + B : A + "–" + B;
-}
-
 /** A session's length as the plan shows it: its workout, else the block's share of the session. */
 function sessionMinutes(session) {
   return session.workout ? session.workout.minutes : session.block.sessionMinutes;
 }
+
+/**
+ * A fingerprint of what a canvas frame is drawn from, its numbers to a
+ * thousandth: a stage whose canvases nothing has changed since the last
+ * frame need not draw them again (Measure, Nutrition).
+ */
+const frameKey = (...parts) => JSON.stringify(parts, (k, v) => typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
 
 /**
  * Brings `el`'s children in line with `html`, keeping every element that

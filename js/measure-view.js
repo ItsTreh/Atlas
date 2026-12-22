@@ -281,8 +281,11 @@
       const ok = (v, lo, hi) => commit || (v >= lo && v <= hi);
       if (f === "cm") { if (blank) { if (commit) this.setState({ cm: null }); return; } if (isFinite(n) && ok(n, 120, 230)) this.setState({ cm: clamp(n, 120, 230) }); }
       else if (f === "ft" || f === "in") {
+        // Already taken as typed: once more would read the other field off the height it made (6 ft 13 in is 7 ft 1 in) and count it twice.
+        const same = this.tookFt && this.tookFt.f === f && this.tookFt.text === text; this.tookFt = null;
+        if (commit && same) return;
         const [ft0, in0] = s.cm != null ? fi(s.cm) : [5, 2], ft = f === "ft" ? n : ft0, inch = f === "in" ? (blank ? 0 : n) : in0;
-        if (!isFinite(ft)) return; const cm = (ft * 12 + inch) * 2.54; if (ok(cm, 120, 230)) this.setState({ cm: clamp(cm, 120, 230) });
+        if (!isFinite(ft) || !isFinite(inch)) return; const cm = (ft * 12 + inch) * 2.54; if (ok(cm, 120, 230)) { this.setState({ cm: clamp(cm, 120, 230) }); if (!commit) this.tookFt = { f, text }; }
       } else if (f === "kg") { if (blank) { if (commit) this.setState({ kg: null }); return; } const kg = imp ? n * KG : Math.round(n * 10) / 10; if (isFinite(kg) && ok(kg, 30, 250)) this.setState({ kg: clamp(kg, 30, 250) }); }
       else if (f === "age") { if (blank) { if (commit) this.setState({ age: null }); return; } if (isFinite(n) && ok(n, 14, 99)) this.setState({ age: clamp(Math.round(n), 14, 99) }); }
     },
@@ -358,6 +361,13 @@
       c.save(); c.translate(f0.x, f0.y); c.scale(1, ry / rx);
       const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, "rgba(" + k + "," + a + ")"); g.addColorStop(.5, "rgba(" + k + "," + a * .35 + ")"); g.addColorStop(1, "rgba(" + k + ",0)");
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore();
+    },
+    /** Everything a frame is drawn from: the same key, the same picture, and the canvases are left as they are. */
+    key() {
+      const s = this.state;
+      return frameKey(this.themeFor, this.reduce, fit, stage.clientWidth, stage.clientHeight, devicePixelRatio, document.fonts && document.fonts.status, this.advC && this.advC.size,
+        s.step, s.cm, s.kg, s.age, s.sex, s.units, this.L, this.off, this.lean, this.w, this.h, this.fill, this.bulge, this.gap, this.swell,
+        this.rotP, this.ph1, this.ph2, this.rest, this.fl, this.cam);
     },
     draw() {
       this.palette();
@@ -543,7 +553,8 @@
 
   addEventListener("keydown", e => {
     const el = e.target instanceof Element ? e.target : document.body;
-    if (!live() || Stages.busy || el.closest("input, textarea, select, [role=radiogroup]")) return;
+    // A radio group keeps its arrows (below), but not the page keys.
+    if (!live() || Stages.busy || el.closest("input, textarea, select") || (el.closest("[role=radiogroup]") && !/^Page(Up|Down)$/.test(e.key))) return;
     const side = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 }[e.key], up = { ArrowUp: 1, ArrowDown: -1 }[e.key], K = KEYS[ui.step];
     if (side) { e.preventDefault(); room.go(ui.step + side); }
     else if (up && K) { e.preventDefault(); room.stepBy(K, up * (e.shiftKey && K !== "physis" ? 10 : 1)); }
@@ -595,7 +606,7 @@
   foot.addEventListener("click", onClick);
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true;
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
   function loop(now) {
     raf = 0;
     if (!live()) {
@@ -605,12 +616,12 @@
     raf = requestAnimationFrame(loop);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
-    if (refit) { refit = false; fitPlate(); }
+    if (refit) { refit = false; drawn = ""; fitPlate(); }
     try {
       room.palette();
       room.frame(dt);
       room.placeReadout();
-      if (!Stages.narrow) { room.draw(); if (live()) room.film(); }
+      if (!Stages.narrow) { const k = room.key(); if (k !== drawn) { drawn = k; room.draw(); } if (live()) room.film(); }
     } catch (err) { if (!loop.err) { loop.err = 1; console.warn("Measure: " + err.message); } }
   }
   const run = () => { if (!raf) raf = requestAnimationFrame(loop); };

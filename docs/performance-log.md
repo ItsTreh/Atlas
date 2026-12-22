@@ -107,6 +107,84 @@ Measured, not changed (each for a reason):
 
 Tried and dropped: none.
 
+### 2026-12-18 · nightly run (PR "Nightly break-and-fix 2026-12-18")
+
+Load, measured as in *Method* (6 runs each, `main` from a worktree, same
+session):
+
+| Measure | `main` | Branch |
+|---|---|---|
+| First draw of the body | 364 ms | 252 ms |
+| First frame | 629 ms | 516 ms |
+| Script time to first frame | 393 ms | 388 ms |
+| Memory after load (heap + buffers) | 17.7 MB | 17.7 MB |
+
+Kept: `sculptureGroupSeams` (about 90 ms on the first frame's path) runs
+the frame after the body's first draw. Only a region's traces and focus
+edge read the group seams, and the fragment shader returns before them for
+any region that is not selected, pointed at, lit or focused, so until one
+is, a buffer of zeros draws the same. A draw that does show traces before
+then (a reload onto a lit Week plan day) works them out first
+(`tracesShown`, `loadGroupSeams`). Checked: screenshots identical to `main`
+at the five openings (`?start=`), every stage, a hover, the Week plan's day
+and a reload onto it; a check on every draw found none with traces and no
+seams; a context lost right after the first draw restores with them.
+
+Measured, nothing to gain:
+- **Week plan at rest** (6 s to settle, then 4 s of CDP task time, `drawElements`
+  stubbed, as PR #181 measures Measure and Nutrition):
+  hours 11.7 %, week 12.2 %, a day 14.9 % main thread busy, script 2–3 %,
+  against Targets' 14.5 %. The pressed line no longer has the ~30 % the
+  old Week plan showed, so no frame key there.
+- The three region reads after the first draw (live, front, back; about
+  130 ms on SwiftShader) still come before the first frame. At load the
+  camera is on the start screen's shot, not Targets' front, so the live
+  and front reads can't share a pass there; the idea stays untried for
+  Targets.
+
+### 2026-12-16 · nightly run (PR "Nightly break-and-fix 2026-12-16")
+
+Measured on the new Measure (one ring) and Nutrition (rainbow) stages.
+New method, **idle stages**: four muscles selected, weight 80 kg, the
+pointer parked in a corner; on each step, wait 6 s after it lands, then
+4 s of rAF count, `drawElements` into the default framebuffer, 2D
+`fill()` calls and CDP task / script time. "Fast GPU" (`drawElements`
+stubbed), 3 runs each, `main` (worktree) and the branch alternating.
+
+Kept:
+
+| Idle, main thread busy (task % / script %) | `main` | Branch |
+|---|---|---|
+| Measure, stature | 23.6 / 3.6 | 13.0 / 1.1 |
+| Measure, at rest | 23.2 / 3.4 | 14.7 / 1.6 |
+| Nutrition, goal | 41.1 / 9.0 | 24.1 / 4.0 |
+| Nutrition, meals | 39.2 / 9.3 | 25.3 / 4.0 |
+| Nutrition, a meal | 42.2 / 9.3 | 25.8 / 4.1 |
+| Nutrition, the day | 43.6 / 12.5 | 25.0 / 5.2 |
+| Week plan (control, untouched) | 29.0 / 1.4 | 30.9 / 1.5 |
+
+The change: both stages cleared and redrew their two canvases every frame
+while nothing moved (420–780 `fill()` calls a second). Each frame now
+makes a key of what it is drawn from (`frameKey` in `render.js`: camera,
+bands or ring, theme, fit, canvas size, fonts; numbers to a thousandth,
+8 µs a key) and draws only when it changes: 0 fills a second at rest. The
+figure is still filmed every frame; it already skips an unchanged camera.
+Screenshots identical to `main` at every step of both stages in both
+themes with reduced motion; with motion, after hover, resize and a theme
+change, differences only at the antialiasing level of a spinning ring
+still settling.
+
+Measured, nothing to gain:
+- The sculpture at idle on these stages: no `drawElements` once the
+  camera has settled (~5 s after a step), so nothing to save there.
+
+Ideas not tried yet:
+- What is left at idle on Measure and Nutrition (13–25 % here) is mostly
+  the frame loop's own `ro.style` writes and compositing; the loops could
+  stop once settled and restart on input, a larger change.
+- Week plan idles at ~30 % main thread with no canvas drawing; not looked
+  into.
+
 ### 2026-12-14 · nightly run (PR "Nightly break-and-fix 2026-12-14")
 
 Kept:
@@ -138,8 +216,9 @@ Tried and dropped (no gain, don't retry):
   less read; not worth a second loading path for the fallback.
 
 Ideas not tried yet:
-- Moving `sculptureGroupSeams` and the cartography off the first frame's
-  path (idle time after the first draw). Both feed the shader, so it needs
-  care that nothing drawn before they land looks different.
+- Moving the cartography off the first frame's path (idle time after the
+  first draw). It feeds the shader's defines, so it needs care that nothing
+  drawn before it lands looks different. (`sculptureGroupSeams` moved,
+  2026-12-18.)
 - The three startup region reads (live, front, back) could share one
   pass for the live and front views when the camera is on the front shot.
