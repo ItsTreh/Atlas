@@ -19,7 +19,9 @@ it stays here and is flagged in the PR for you to decide.
   (the f's tail) was hit as "The back", whose glyph box reaches up into it.
   Otherwise, in Chromium at nine window sizes, every point of both buttons
   turns the body. Still open: which browser, and which part of the words
-  doesn't react?
+  doesn't react? Tred (2026-12-15): it shows in Firefox. *Nightly
+  2026-12-16:* not checked, as no Firefox is installed in the run's
+  container.
 - **Your week, to start: the bars don't all react to hover** (Tred,
   2026-12-13). On Targets' "Your week, to start" (`.tw-band` in
   `js/targets-train.js`), the Push, Legs and Core bars show their hover
