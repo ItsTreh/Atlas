@@ -58,7 +58,7 @@
   const rgb = c => "rgb(" + c.join(",") + ")";
   const lum = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-  const fmt = n => Math.round(n).toLocaleString("en-GB");
+  const fmt = thousands;
   const signed = n => (n < 0 ? "−" : "+") + fmt(Math.abs(n));
 
   /* How wide a field is set (em), digit by digit: a 0 is wider than a 1, and a point hardly takes room. */

@@ -92,3 +92,10 @@ describe("the resting-burn estimate", () => {
     expect(app.RESTING_BURN.url).toBe("https://doi.org/10.1093/ajcn/51.2.241");
   });
 });
+
+/* The figures Measure, Nutrition and the Week plan print (render.js). */
+test("thousands writes a number as toLocaleString does in en-US and en-GB", () => {
+  const { thousands } = loadApp({ extra: ["js/render.js"], exports: ["thousands"], globals: { document: { addEventListener() {} } } });
+  for (const n of [0, 7, 999, 1000, 1200, 2499.5, 12345, 99999.4, 1234567, -1, -761, -1500, -1234567.8])
+    for (const locale of ["en-US", "en-GB"]) expect(thousands(n)).toBe(Math.round(n).toLocaleString(locale));
+});

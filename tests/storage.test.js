@@ -70,6 +70,13 @@ describe("restore", () => {
     expect(() => r.generate()).not.toThrow();
   });
 
+  test("a stored burn of 0 goes back to the estimate, as setBurn(0) does", () => {
+    const n = new app.NutritionPlan();
+    n.restore({ ...n.snapshot(), weight: 80, burnInput: 0 });
+    expect(n.burnIsEstimate).toBe(true);
+    expect(n.burn).toBe(n.estimatedBurn);
+  });
+
   test("moved meals come back as they were, even when moving one at a time could not place them", () => {
     const n = new app.NutritionPlan();
     n.moveMeal(2, 21); n.moveMeal(1, 20);           // dinner first, then lunch into its old hour

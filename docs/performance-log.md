@@ -69,6 +69,44 @@ about a very slow machine than about a real one.
 
 ## Entries
 
+### 2026-12-21 · nightly run (PR "Nightly break-and-fix 2026-12-21")
+
+Measured on `main` at 3e7bf05 (PRs #181 and #190 still open, so neither of
+their changes is in these numbers). Load method as above, 8 and 10 fresh
+browsers each, `main` and the branch alternating.
+
+Kept:
+
+| Change | Before | After |
+|---|---|---|
+| `thousands()` (`render.js`) writes "2,500" by hand in place of `toLocaleString`, whose first call starts the browser's locale data. Nutrition paid it at load for one constant (`HELD`); Measure and the Week plan paid it again on their first figure. Same text: a test checks it against `en-US` and `en-GB` | main thread in the three stage views during load: 14.3 ms (15.2, 11.3, 11.3, 22.3, 11.6) | 3.3 ms (3.4, 3.8, 2.5, 3.7, 3.2) |
+
+First draw, first frame and DOMContentLoaded move by less than their noise
+(±30–50 ms between runs on this container), so the gain shows only in the
+profile. Screenshots identical to `main` (0 pixels over 8) on every step of
+Measure and Nutrition, the sum, and the Week plan's hours and week.
+
+Measured, not changed (each for a reason):
+- **Nutrition at rest calls `routine.weekPlan()` about 5,400 times a
+  second** (some 90 a frame): every `meals`, `kcal` and `load` read goes
+  through `trainingLoad` → `plannedSessions` / `plannedWeeklySets` →
+  `planKey`, which snapshots the selection each time. In Node: `n.load`
+  16 µs, `n.kcal` 38 µs, `n.meals` 58 µs; about 53 ms of every 2 s on
+  the main thread. The cheap fix is in `nutrition-view.js` (read the day
+  once a frame), which PR #181 is rewriting; left for after it merges.
+  Making `planKey` skip `selection.source()` saves only ~1 µs a call.
+- **Each stage's canvas asks `getBoundingClientRect()` every frame**
+  (`canvas()` in measure-, nutrition- and week-view), after the frame has
+  set the readout's opacity, so the page lays out twice a frame while a
+  stage moves (15–30 ms of forced layout over each 3 s change). Measure's and Nutrition's are in
+  PR #181's lines; the Week plan's alone is ~4 ms a second. Not changed.
+- **Targets' "Scroll to begin" cue** (`.ds-cue-line::after`, an endless
+  transform): 0.7 % of the main thread in style recalcs at rest on Your
+  muscles, out of 34–36 % busy. The rest is the breathing selection,
+  which Tred chose to keep. Not worth touching.
+
+Tried and dropped: none.
+
 ### 2026-12-18 · nightly run (PR "Nightly break-and-fix 2026-12-18")
 
 Load, measured as in *Method* (6 runs each, `main` from a worktree, same
