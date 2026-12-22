@@ -19,7 +19,9 @@ it stays here and is flagged in the PR for you to decide.
   (the f's tail) was hit as "The back", whose glyph box reaches up into it.
   Otherwise, in Chromium at nine window sizes, every point of both buttons
   turns the body. Still open: which browser, and which part of the words
-  doesn't react?
+  doesn't react? Tred (2026-12-15): it shows in Firefox. *Nightly
+  2026-12-16:* not checked, as no Firefox is installed in the run's
+  container.
   *Nightly 2026-12-18:* not reproduced in Firefox 1543 (headed, WebGL on)
   or WebKit 26.6 either: 160 real clicks each at random points across both
   words, at 1440 × 900, 1280 × 800, 1920 × 1080 and 1180 × 800, all turned

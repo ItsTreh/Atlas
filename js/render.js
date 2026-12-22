@@ -46,6 +46,13 @@ function sessionMinutes(session) {
 }
 
 /**
+ * A fingerprint of what a canvas frame is drawn from, its numbers to a
+ * thousandth: a stage whose canvases nothing has changed since the last
+ * frame need not draw them again (Measure, Nutrition).
+ */
+const frameKey = (...parts) => JSON.stringify(parts, (k, v) => typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
+
+/**
  * Brings `el`'s children in line with `html`, keeping every element that
  * is still there: a button keeps its focus, a bar its transition.
  */
