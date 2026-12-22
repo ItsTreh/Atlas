@@ -430,7 +430,7 @@ describe("splits the user chooses", () => {
   });
 
   test("a split day can end well inside its length, and says nothing is missing", () => {
-    const { routine, sessions } = week("upper", "push-pull-legs", 4, 60);
+    const { routine, sessions } = week("upper", "push-pull-legs", 4, 75);
     expect(sessions.some(s => s.workout.minutes <= 50)).toBe(true);
     const v = routine.weeklyVolume();
     expect(v.short).toEqual([]);

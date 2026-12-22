@@ -117,6 +117,19 @@ let renderWeek;
       " of working sets in " + h(fit.capacityMinutes) + " of session time." };
   }
 
+  /**
+   * Said once on the week when Maintain is higher than Targets shows, from 60
+   * on (WeeklyRoutine.maintainsOlder), and whether one has a single day.
+   */
+  function olderNote() {
+    const rows = routine.weeklyVolume().rows.filter(r => routine.heldOlder(r.muscle));
+    if (!rows.length) return "";
+    const main = rows.find(r => r.muscle.kind === "main"), m = (main || rows[0]).muscle, once = rows.some(r => r.times === 1);
+    return "From age " + configValue("olderMaintainAge") + ", holding muscle seems to take more: Maintain aims for about " +
+      routine.plannedTarget(m) + " sets over two days here, not the " + weeklyTarget(m, "maintain") + " in Targets (estimate)." +
+      (once ? " One day may not be enough." : "");
+  }
+
   /** Why `session` can't move to `day`, in a few words, or null if it can. */
   function whyNot(session, day) {
     const b = day === session.day ? null : routine.moveBlocker(session, day);
@@ -464,8 +477,9 @@ let renderWeek;
     const hrs = Math.round(g.reduce((t, s) => t + sessionMinutes(s), 0) / 30) / 2, stats = [[hrs, hrs === 1 ? "hour" : "hours"], [sets, "hard sets"]];
     if (n.isValid()) stats.push([thousands(n.kcal), "kcal a day"], [n.protein + " g", "protein a day"]);
     const gaps = weekGaps().filter(Boolean), notes = gaps.length ? gaps : ui.status && ui.status.kind === "warn" ? [ui.status.text] : [];
+    const older = olderNote();
     return '<div class="ln-top"><div>' + eyebrow("Your week") + '<h1 class="ln-title" id="plan-title" tabindex="-1">Your <em>week.</em></h1><p class="ln-sub">' + esc(sub) + '</p>' +
-        (notes.length ? '<p class="ln-note" data-warn>Some targets fall short this week (estimate). ' + link(ui.notes ? "Hide" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "") + (notes.length && ui.notes ? '<div class="ln-notes">' + notes.map(t => "<p>" + esc(t) + "</p>").join("") + '</div>' : "") + '</div>' +
+        (notes.length ? '<p class="ln-note" data-warn>Some targets fall short this week (estimate). ' + link(ui.notes ? "Hide" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "") + (notes.length && ui.notes ? '<div class="ln-notes">' + notes.map(t => "<p>" + esc(t) + "</p>").join("") + '</div>' : "") + (older ? '<p class="ln-note ln-older">' + esc(older) + '</p>' : "") + '</div>' +
       '<div class="ln-stats"><div>' + stats.map(([a, b]) => '<p><b>' + a + '</b><span>' + b + '</span></p>').join("") + '</div><p>Estimates. Open a day, or carry it to another.</p></div></div>' +
       '<div class="ln-cols">' + D.map(columnHtml).join("") + '</div><div class="ln-dayword" aria-hidden="true"></div>';
   }

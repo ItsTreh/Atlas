@@ -1313,6 +1313,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .cb-of { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); max-width: 52ch; }
 .cb-sets { color: var(--ink); font-weight: 600; }
 .cb-of .text-link { font-size: 12.5px; }
+.cb-out { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); max-width: 60ch; text-wrap: balance; }
 .cb-mix { display: flex; gap: 4px; margin-top: 10px; }
 .cb[data-empty] .cb-mix { display: none; }
 .cb-seg { flex: 0 1 0; min-width: max-content; display: flex; flex-direction: column; gap: 10px; padding-right: 10px; transition: flex-grow .9s var(--ease-out); }
@@ -1776,6 +1777,11 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .ln-sub { margin: 8px 0 0; font: italic 400 22px/1.2 var(--serif); color: var(--ink-soft); }
 .ln-top .ln-note { margin-top: 4px; font-size: 12.5px; }
 .ln-top .ln-note::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 10px 2px 0; border-radius: 50%; background: currentColor; }
+.ln-top .ln-note:has(+ .ln-older) { float: left; margin-right: 28px; }     /* the two share one line, clear of the days */
+.ln-top .ln-older { white-space: nowrap; }
+.ln-top:has(.ln-older) > div:first-child { min-width: 0; }
+.ln-top:has(.ln-older) .ln-stats { flex: none; }
+.ln-top:has(.ln-notes) .ln-older { visibility: hidden; }
 .ln-notes { position: absolute; left: 346px; top: 8px; width: 620px; }
 .ln-top:has(.ln-notes) .ln-sub { visibility: hidden; }     /* the notes take its place */
 .ln-notes p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }

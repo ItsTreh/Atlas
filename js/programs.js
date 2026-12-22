@@ -22,8 +22,8 @@ const PROGRAMS = [
   {
     id: "full-body", name: "Full Body", group: "whole",
     muscles: MUSCLES.map(m => m.id),
-    why: "Every major muscle. Suits 2–4 sessions a week, with each muscle " +
-         "trained in most of them."
+    why: "All sixteen muscles. The most to fit in: a short week gives each " +
+         "of them fewer sets."
   },
   {
     id: "upper", name: "Upper Body", group: "whole",
@@ -36,42 +36,43 @@ const PROGRAMS = [
     id: "lower", name: "Lower Body", group: "whole",
     muscles: ["quads", "hamstrings", "glutes", "adductors", "calves",
               "abs", "obliques", "lower-back"],
-    why: "The lower half of an upper/lower split. Core work usually sits " +
-         "here, since squats and hinges already brace it."
+    why: "The lower half of an upper/lower split. The core joins it by " +
+         "convention: it needs sets of its own."
   },
   {
     id: "push", name: "Push", group: "movement",
     muscles: ["chest", "shoulders", "triceps"],
-    why: "Everything a press trains: bench, overhead press and dips all load " +
-         "these three together."
+    why: "Chest, front shoulders and triceps share the pressing. The side and " +
+         "rear shoulders need work of their own."
   },
   {
     id: "pull", name: "Pull", group: "movement",
     muscles: ["traps", "upper-back", "lats", "biceps", "forearms"],
-    why: "Everything a row or pull-up trains, down to the grip."
+    why: "Back and biceps share the pulling. Traps and forearms help, and " +
+         "get sets of their own too."
   },
   {
     id: "legs", name: "Legs", group: "movement",
     muscles: ["quads", "hamstrings", "glutes", "adductors", "calves"],
-    why: "Squats, hinges and lunges: the full lower body without the core " +
-         "block of an upper/lower split."
+    why: "Squats for quads, glutes and adductors, hinges or curls for " +
+         "hamstrings, raises for calves. No core."
   },
   {
     id: "chest-triceps", name: "Chest & Triceps", group: "pairing",
     muscles: ["chest", "triceps"],
-    why: "Triceps finish every press, so they are already warm when chest " +
-         "work ends."
+    why: "Every press works the triceps too, so the two share a day easily."
   },
   {
     id: "back-biceps", name: "Back & Biceps", group: "pairing",
     muscles: ["traps", "upper-back", "lats", "biceps"],
-    why: "Biceps assist every row and pull-up — the mirror of chest & triceps."
+    why: "Every row and pull-up works the biceps too, so the two share a day " +
+         "easily."
   },
   {
     id: "shoulders-arms", name: "Shoulders & Arms", group: "pairing",
     muscles: ["shoulders", "biceps", "triceps", "forearms"],
-    why: "Smaller muscles that recover fast, often given their own day in a " +
-         "five-day split."
+    why: "The arms and shoulders on their own, often one day of a five-day " +
+         "split."
   },
   {
     id: "core", name: "Core", group: "pairing",

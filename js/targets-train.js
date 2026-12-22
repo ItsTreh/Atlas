@@ -176,7 +176,7 @@
     const mix = page.querySelector(".tw-mix");
     if (mix) {
       const s = andList(parts);
-      mix.textContent = s ? s.charAt(0) + s.slice(1).toLowerCase() + ". An estimate to start from: add sets as you adapt." : "";
+      mix.textContent = s ? s.charAt(0) + s.slice(1).toLowerCase() + ". An estimate to start from; adjust it as you go." : "";
     }
     const note = page.querySelector(".tw-note");
     if (note) note.innerHTML = noExercisesNote(ms);
