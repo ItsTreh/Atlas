@@ -167,9 +167,9 @@ describe("overshoot: deliberate fails, incidental is allowed (review of #70)", (
   });
 
   test("a compound for a muscle still short may push another past its target, within +2", () => {
-    // Full body, 3 x 75, glutes on Maintain: their target is 4 and they get 6, all of it
+    // Lower body, 3 x 75, glutes on Maintain: their target is 4 and they get 6, all of it
     // from squats chosen for the quads. Allowed; no lift is chosen for the glutes.
-    const w = week({ program: "full-body", split: "full-body", experience: "beginner", days: 3, minutes: 75,
+    const w = week({ program: "lower", split: "full-body", experience: "beginner", days: 3, minutes: 75,
                      priorities: { glutes: "maintain" } });
     const target = w.fit.targets.get("glutes");
     const got = w.r.weeklyVolume().rows.find(x => x.muscle.id === "glutes").sets;

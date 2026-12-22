@@ -12,7 +12,7 @@
 
    The weekly sets come from one table, weeklyTargets (evidence.js): a
    target and a floor for each priority, and a ceiling, on the main scale
-   or the accessory one (Muscle.kind). They are planning defaults built on
+   or the lower back's smaller one (Muscle.kind). They are planning defaults built on
    the volume research (docs/training-evidence.md): more sets help with
    diminishing returns, and no threshold exists.
    ========================================================================= */

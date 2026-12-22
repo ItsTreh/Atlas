@@ -36,9 +36,10 @@ const LAST_HOUR  = 23;
    modelling muscles individually instead of lumping them into splits.
 
    `kind` says which scale of weekly hard sets the muscle uses
-   (weeklyTargets in evidence.js): "main" for the groups users usually
-   target, "accessory" for the five with no dose data. The sets themselves
-   live in that one table, by priority, not here.
+   (weeklyTargets in evidence.js): "main" for every muscle but the lower
+   back, since no study shows a small muscle needs fewer sets; "accessory"
+   for the lower back alone, a precaution. The sets themselves live in that
+   one table, by priority, not here.
 
    The `id` is the stable key every other system uses — the anatomy figure,
    the programs, the selection. Names are for display and may change.
@@ -65,18 +66,18 @@ const MUSCLE_SEED = [
   ["chest",      "Chest",      "push", 20, 2, "main"],
   ["shoulders",  "Shoulders",  "push", 15, 2, "main"],
   ["triceps",    "Triceps",    "push", 15, 1, "main"],
-  ["traps",      "Traps",      "pull", 10, 1, "accessory"],
+  ["traps",      "Traps",      "pull", 10, 1, "main"],
   ["upper-back", "Upper Back", "pull", 20, 2, "main"],
   ["lats",       "Lats",       "pull", 20, 2, "main"],
   ["biceps",     "Biceps",     "pull", 15, 1, "main"],
-  ["forearms",   "Forearms",   "pull", 10, 1, "accessory"],
+  ["forearms",   "Forearms",   "pull", 10, 1, "main"],
   ["quads",      "Quads",      "legs", 25, 2, "main"],
   ["hamstrings", "Hamstrings", "legs", 20, 2, "main"],
   ["glutes",     "Glutes",     "legs", 20, 2, "main"],
-  ["adductors",  "Adductors",  "legs", 10, 1, "accessory"],
+  ["adductors",  "Adductors",  "legs", 10, 1, "main"],
   ["calves",     "Calves",     "legs", 10, 1, "main"],
   ["abs",        "Abs",        "core", 15, 1, "main"],
-  ["obliques",   "Obliques",   "core", 10, 1, "accessory"],
+  ["obliques",   "Obliques",   "core", 10, 1, "main"],
   ["lower-back", "Lower Back", "core", 10, 2, "accessory"]
 ];
 

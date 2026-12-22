@@ -129,9 +129,54 @@ describe("weekly target", () => {
     const chest = muscle("chest");
     expect(["maintain", "normal", "focus"].map(p => app.weeklyTarget(chest, p))).toEqual([4, 10, 14]);
     expect(app.weeklyCeiling(chest)).toBe(18);
-    const forearms = muscle("forearms");
-    expect(["maintain", "normal", "focus"].map(p => app.weeklyTarget(forearms, p))).toEqual([2, 4, 6]);
-    expect(app.weeklyCeiling(forearms)).toBe(6);
+  });
+
+  test("every muscle shares that scale but the lower back, which keeps a smaller one", () => {
+    for (const m of app.MUSCLES.filter(m => m.id !== "lower-back"))
+      expect(["maintain", "normal", "focus"].map(p => app.weeklyTarget(m, p)), m.id).toEqual([4, 10, 14]);
+    const back = muscle("lower-back");
+    expect(["maintain", "normal", "focus"].map(p => app.weeklyTarget(back, p))).toEqual([2, 4, 6]);
+    expect(app.weeklyCeiling(back)).toBe(6);
+  });
+
+  describe("Maintain from 60 on", () => {
+    const held = (age, days = 4, minutes = 60) => {
+      app.bodyMeasure.set("age", age);
+      try {
+        const r = new app.WeeklyRoutine();
+        for (const id of ["chest", "quads", "lats", "lower-back"]) { r.selection.set(id, true); r.selection.setPriority(id, "maintain"); }
+        r.selection.set("biceps", true);
+        Object.assign(r, { experience: "beginner", sessionsPerWeek: days, sessionMinutes: minutes });
+        r.generate();
+        return { key: r.inputsKey(), targets: r.plannedWeeklySets(), rows: new Map(r.weeklyVolume().rows.map(x => [x.muscle.id, x])) };
+      } finally { app.bodyMeasure.set("age", null); }
+    };
+
+    test("the plan aims higher from 60, and only then", () => {
+      for (const age of [null, 14, 59]) expect(held(age).targets.get("chest"), String(age)).toBe(4);
+      for (const age of [60, 99]) {
+        expect(held(age).targets.get("chest"), String(age)).toBe(6);
+        expect(held(age).targets.get("lower-back"), String(age)).toBe(4);
+      }
+    });
+
+    test("it is spread over two days when the week has them", () => {
+      for (const id of ["chest", "quads", "lats"]) {
+        expect(held(60).rows.get(id).times, id).toBeGreaterThanOrEqual(2);
+        expect(held(60).rows.get(id).sets, id).toBeGreaterThanOrEqual(held(60).rows.get(id).need);
+      }
+      expect(held(60, 1).rows.get("chest").times).toBe(1);
+    });
+
+    test("other priorities and Targets' own numbers stay as they were", () => {
+      expect(held(70).targets.get("biceps")).toBe(held(null).targets.get("biceps"));
+      expect(app.weeklyTarget(muscle("chest"), "maintain")).toBe(4);
+    });
+
+    test("passing 60 makes a built week out of date", () => {
+      expect(held(60).key).not.toBe(held(59).key);
+      expect(held(61).key).toBe(held(60).key);
+    });
   });
 
   test("experience does not change the targets", () => {
@@ -290,7 +335,10 @@ describe("found in the 2026-10-22 sweep", () => {
     const focus = plan({ program: "pull", days: 5, minutes: 90, experience: "intermediate", priorities: { traps: "focus" } });
     expect(sets(focus, "traps")).toBeGreaterThanOrEqual(sets(normal, "traps"));
     const alone = plan({ ids: ["traps"], days: 3, minutes: 60, experience: "advanced", priorities: { traps: "focus" } });
-    expect(sets(alone, "traps")).toBe(alone.plannedWeeklySets().get("traps"));
+    // Four sets a day at most, so 3 days hold 12 of the 13 planned: within the agreed margin.
+    const planned = alone.plannedWeeklySets().get("traps");
+    expect(sets(alone, "traps")).toBeGreaterThanOrEqual(planned - app.TARGET_MATCH.under);
+    expect(sets(alone, "traps")).toBeLessThanOrEqual(planned);
   });
 
   test("a day of a chosen split books the hours its workout takes", () => {

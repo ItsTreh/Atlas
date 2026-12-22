@@ -139,17 +139,38 @@ class WeeklyRoutine {
   /** Everything weekPlan() reads, as a list; the busy hours come second to last. */
   planKey(experience) {
     const sel = this.selection.snapshot();
-    return [experience, this.split, this.sessionsPerWeek, this.sessionMinutes,
+    return [experience, this.maintainsOlder, this.split, this.sessionsPerWeek, this.sessionMinutes,
       this.preferredWindow, [...this.offDays].sort(), sel.muscleIds, sel.priorities,
       this.allSlots().filter(s => s.state === SlotState.BUSY).map(s => s.day + s.hour),
       this.nutrition.showMeals && this.nutrition.isValid() ? this.nutrition.mealHours : []];
+  }
+
+  /* ------------------------- Maintain from 60 on ------------------------- */
+
+  /**
+   * Whether the plan holds Maintain muscles at the higher dose: the age given
+   * on Measure is olderMaintainAge or more. Targets shows the usual dose; the
+   * Week plan says where it differs. No age given: the usual dose.
+   */
+  get maintainsOlder() {
+    return bodyMeasure.age !== null && bodyMeasure.age >= configValue("olderMaintainAge");
+  }
+  /** Whether `m` is a Maintain muscle on that higher dose. */
+  heldOlder(m) { return this.maintainsOlder && this.selection.priority(m.id) === "maintain"; }
+  /** The weekly sets the plan aims for on `m` before the time is fitted. */
+  plannedTarget(m) {
+    return this.heldOlder(m) ? weeklyScale(m).maintainOlder.target : weeklyTarget(m, this.selection.priority(m.id));
+  }
+  /** The least `m` should end the week with before the page says it is short. */
+  plannedFloor(m) {
+    return this.heldOlder(m) ? weeklyScale(m).maintainOlder.floor : weeklyFloor(m, this.selection.priority(m.id));
   }
 
   computeWeekPlan(experience) {
     // Only muscles the exercise database can fill take time.
     const muscles = this.selection.muscles().filter(m => exercisesFor(m.id).length > 0);
     const priorities = new Map(muscles.map(m => [m.id, this.selection.priority(m.id)]));
-    const raw = new Map(muscles.map(m => [m.id, weeklyTarget(m, priorities.get(m.id))]));
+    const raw = new Map(muscles.map(m => [m.id, this.plannedTarget(m)]));
     const askedDays = Math.max(1, Math.min(this.sessionsPerWeek, this.availableDays().length));
     if (!muscles.length) {
       const fit = fitToTime(raw, muscles, priorities, askedDays, this.sessionMinutes);
@@ -219,7 +240,7 @@ class WeeklyRoutine {
     const unplaced = muscles.filter(m => !carried(m.id)).map(m => m.id);
     const trimmed = muscles.filter(m => carried(m.id) && targets.get(m.id) < raw.get(m.id)).map(m => m.id);
     // A muscle with no day is reported as unplaced, not as lowered below its minimum.
-    const belowMinimum = muscles.filter(m => carried(m.id) && targets.get(m.id) < weeklyFloor(m, priorities.get(m.id))).map(m => m.id);
+    const belowMinimum = muscles.filter(m => carried(m.id) && targets.get(m.id) < this.plannedFloor(m)).map(m => m.id);
     const worked = week.reduce((t, s) => t + Math.max(0, s.workout.minutes - ESTIMATE.warmupMinutes), 0);
     return {
       fit: { ...fit, targets, trimmed, belowMinimum, unplaced, meetsMinimums: !belowMinimum.length,
@@ -432,7 +453,8 @@ class WeeklyRoutine {
     const priorities = new Map(trainable.map(m => [m.id, this.selection.priority(m.id)]));
     const free = this.availableDays();
     const timesCap = m => maxSpread(free, m.recoveryDays);
-    const plan = planDistribution(trainable, targets, priorities, days, this.sessionMinutes, timesCap);
+    const plan = planDistribution(trainable, targets, priorities, days, this.sessionMinutes, timesCap,
+      m => this.heldOlder(m) ? configValue("olderMaintainDays") : 1);
 
     const blocks = plan.days.map(d => {
       const block = new TrainingBlock(d.muscles);
@@ -608,7 +630,7 @@ class WeeklyRoutine {
    * (estimate.js). For each chosen muscle with exercises: its weekly sets,
    * direct plus assisting credit (already halved), each also given on its own
    * (`direct`, `assisted`), against the floor for
-   * its priority (weeklyFloor), and how many sessions train it: give it at least a
+   * its priority (plannedFloor), and how many sessions train it: give it at least a
    * set's worth, direct or assisting (a press trains the triceps too).
    *
    * A muscle is "trained" in a session when that session gives it at least a
@@ -641,7 +663,7 @@ class WeeklyRoutine {
         if (d + a >= 1) times++;          // at least a set's worth, direct or assisting
       }
       return { muscle: m, sets: direct + assisted, direct, assisted, times,
-               need: weeklyFloor(m, this.selection.priority(m.id)) };
+               need: this.plannedFloor(m) };
     });
     const untrained = rows.filter(r => r.times === 0 && Math.round(r.sets) < r.need).map(r => r.muscle);
     const carrying = m => this.sessions.filter(s => s.block.muscles.includes(m) && !s.block.riders.has(m));

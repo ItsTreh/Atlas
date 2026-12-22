@@ -336,7 +336,7 @@ function estimateHTML(muscles, open = false) {
     '</button>' +
     (open ? '<div class="est-body" id="est-body">' +
       '<p>Hard sets across ' + plural(e.muscleCount, "selected muscle", "selected muscles") +
-        '; start at the low end and add sets as you adapt. ≈ ' + range(e.sessions.low, e.sessions.high) + ' ' +
+        '; start at the low end and adjust as you go. ≈ ' + range(e.sessions.low, e.sessions.high) + ' ' +
         (e.sessions.high === 1 ? "session" : "sessions") + ' of ' + e.sessionMinutes + ' min, warm-up included.</p>' +
       '<p>A muscle trains as often as it takes to keep each session to ' + WORKOUT.maxSetsPerSession +
         ' sets or fewer. The research does not show a best number.</p>' +

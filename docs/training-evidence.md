@@ -52,7 +52,7 @@ The evidence supports a *shape*: more weekly hard sets help, with diminishing re
   - Minimum effective dose for detectable growth about **4 fractional sets a week**. Smallest detectable effect **2.05%**. Efficiency tiers: 5–10 high, 11–18 intermediate.
   - Model fit is modest (marginal R² about 22%).
   - Reconstructing the curve (the check's arithmetic, not the paper's): 10 → 16 FHS adds about 1.5%, 16 → 20 about 0.8%, both below the 2.05% detectable effect.
-- **ACSM Position Stand 2026** [A, full text]: DOI 10.1249/MSS.0000000000003897. 137 reviews, more than 30,000 participants. Growth is enhanced at about **≥10 sets per muscle per week**, resting on 5 positive reviews, 1 inconclusive, 1 negative. It does **not** describe diminishing returns, says experience had "minimal impact", and gives no volume-by-experience guidance.
+- **ACSM Position Stand 2026** [A, full text]: DOI 10.1249/MSS.0000000000003897. 137 reviews, more than 30,000 participants. Growth is enhanced at about **≥10 sets per muscle per week**, resting on 5 positive reviews, 1 inconclusive, 1 negative. It reports diminishing returns past about 18–20 weekly sets (corrected 2026-12-22), says experience had "minimal impact", and gives no volume-by-experience guidance.
 - **Schoenfeld, Ogborn & Krieger 2017** [A, abstract]: DOI 10.1080/02640414.2016.1210197. About 0.37% per set; 5.4 / 6.6 / 9.8% for <5 / 5–9 / 10+ sets, but the category comparison was only a trend (P = 0.074), it fell to about 0.25% per set without one influential study, and most participants were untrained.
 - **Krieger 2010** [A, abstract]: multiple sets gave a 40% larger effect than single sets; 2–3 vs 4–6 sets per exercise did not differ.
 - **Bernárdez-Vázquez 2022** umbrella review [A, full text]: volume and frequency "could condition" growth.
@@ -116,7 +116,7 @@ Measured regional growth (almost all in untrained young adults, often 10–20 pe
 - **Schoenfeld, Grgic & Krieger 2019** [A, abstract]: 25 studies, no volume-equated difference.
 - **Pelland 2026** [A]: growth +0.32% per extra weekly session (−0.14 to 0.82), "compatible with negligible". Frequency **does** help strength: about 3.27% per extra day.
 - **Currier et al. 2023** [A]: *BJSM*, DOI 10.1136/bjsports-2023-106807. All programmes grew muscle; top-ranked was higher-load, multi-set, 2×/week (SMD 0.66, 0.47–0.85 vs no training). Its "at least twice weekly" compares programmes whose volume also differs.
-- Split and full-body programmes give similar gains (Ramos-Campo 2024 [A, secondary only; identifier unconfirmed]).
+- Split and full-body programmes give similar gains (Ramos-Campo 2024 [A, abstract; 10.1519/jsc.0000000000004774]).
 - Splitting a high bench volume into two same-day sessions sped recovery in one acute trial (RQES 2023 [B, abstract]). That supports adding an exposure over stacking sets, on recovery grounds only.
 
 **For ATLAS:** about 2 exposures a week is a convenient default, not a requirement. The Week plan may change frequency to fit the schedule without that being "suboptimal".
@@ -229,7 +229,6 @@ The tier lists in `js/exercises.js` (`EXERCISE_RATINGS`) match his criteria; the
 - Schoenfeld 2016 for "frequency doesn't matter" (superseded).
 - Nippard's 64% / 84% figures.
 - Borde 2015 for hypertrophy volume.
-- ACSM for diminishing returns (cite Pelland).
 
 ## Corrections to the earlier passes
 
@@ -240,7 +239,6 @@ The tier lists in `js/exercises.js` (`EXERCISE_RATINGS`) match his criteria; the
 | Draft: novice RIR 2–3 | No basis; status doesn't change RIR accuracy, and "3" is often 5+ |
 | Draft: progression ends with "add volume if stalled" | Unproven; adding 30–60% gave nothing (Barsuhn) |
 | Draft: Borde supports conservative volume for older adults | Strength only |
-| Draft: ACSM cited for diminishing returns | Pelland only |
 | Draft and first check: 0.5 credit "fit best" | Best of 0 / 0.5 / 1 only; assumed |
 | First check: Brigatto "unverifiable", Heaselgrave "corrected to 2018" | Brigatto 2019 online / 2022 print, draft's DOI right; Heaselgrave 2018 online / 2019 print |
 | First check: Hermann's outcome may be endurance | Jump height ("power"), weak |
@@ -297,11 +295,11 @@ Every number is a starting policy that adapts to the user's logs. It replaces th
 | **Specialisation** (opt-in, later) | above 18, one muscle only | none | Tolerable, never shown to add growth; label "limited evidence, costs time and recovery" [D] |
 
 - **Main groups (11):** chest, shoulders, triceps, upper back, lats, biceps, quads, hamstrings, glutes, calves, abs.
-- **Accessory groups (5):** traps, forearms, adductors, obliques, lower back. Default priority Maintain.
+- **Accessory groups (5), as first proposed:** traps, forearms, adductors, obliques, lower back. Default priority Maintain. Since 2026-12-22 only the lower back is one.
 - The split is [D]. The reason is *not* that small muscles need less: no dose data exist for these five, most users don't target them, and adductors and lower back get large compound credit. Abs is on the main scale because users target it, but it also has no dose data: [D].
 - Per-muscle ranges for main groups would count compound overlap twice once a credit table exists, so they go.
 
-**As built** (`weeklyTargets` in `js/evidence.js`, step 2), with the user's choices of 2026-10-29: the accessory scale is used; experience does not change the targets; with no logs, Focus aims at 14.
+**As built** (`weeklyTargets` in `js/evidence.js`, step 2), with the user's choices of 2026-10-29 and 2026-12-22 (`docs/targets-research.md`): the accessory scale is the lower back's alone, and traps, forearms, adductors and obliques use the main one; from age 60 the plan holds Maintain at 6 (floor 5), or 4 (floor 3) for the lower back, over two days; experience does not change the targets; with no logs, Focus aims at 14.
 
 | | Main: floor / target | Accessory: floor / target |
 |---|---|---|
@@ -327,7 +325,7 @@ Rules [D]: credits are 1.0, 0.5, 0.25 or 0 only. A set credits each app group at
 |---|---|---|---|
 | Bench / incline press → Chest | 1.0 | Prime mover | [D] convention |
 | Bench / incline press → Triceps | 0.5 | 0.51–0.57 measured; long head about 0.12 | [B], untrained; note "long head needs overhead or extension work" |
-| Any press → Shoulders (front delt) | 0.5 | No growth data | [D] |
+| Any press → Shoulders (front delt) | 0.5 | Bench press grew the front delt (Lanza 2024, abstract); no weight measured | [D] |
 | Overhead press → Shoulders / Triceps | 1.0 / 0.5 | No overhead-specific data | [D] |
 | Row → Upper back / Lats | 1.0 / 0.5 | No lat or back growth data | [D] |
 | Pulldown / pull-up → Lats / Upper back | 1.0 / 0.5 | Same | [D] |

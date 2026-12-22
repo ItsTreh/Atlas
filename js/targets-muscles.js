@@ -97,6 +97,7 @@
         '<span class="eyebrow" data-r="0">What you have chosen</span>' +
         '<h2 class="cb-say" data-r="1"></h2>' +
         '<p class="cb-of" data-r="1"></p>' +
+        '<p class="cb-out" data-r="1" hidden></p>' +
         '<div class="cb-mix" data-r="2">' + Object.keys(FAMILIES).map(k =>
           '<div class="cb-seg" data-family="' + k + '" style="--fam:var(--' + FAMILIES[k].css + ')">' +
             '<span class="cb-seg-bar" aria-hidden="true"></span>' +
@@ -440,6 +441,14 @@
     q(".cb-of").innerHTML = !n ? "Scroll up to start from a program, or click muscles on the figure." :
       "<span>Of the body’s " + countWord(MUSCLES.length).toLowerCase() + by + '</span><span class="cb-sets">≈ ' + total + " hard sets a week to start</span>" +
       '<button type="button" class="text-link cb-clear">Clear</button>';
+    // What leaving a muscle out means, once: named when they are few, counted when many.
+    const left = MUSCLES.filter(m => !selection.has(m.id)), out = q(".cb-out");
+    out.hidden = !n || !left.length;
+    if (!out.hidden) {
+      const who = left.length <= 3 ? andList(left.map(m => m.name.toLowerCase())) : "the other " + countWord(left.length).toLowerCase();
+      out.textContent = who.charAt(0).toUpperCase() + who.slice(1) + (left.length === 1 && !/s$/.test(who) ? " gets" : " get") +
+        " no sets of " + (left.length === 1 && !/s$/.test(who) ? "its" : "their") + " own, only what other lifts give.";
+    }
     for (const seg of doc.querySelectorAll(".cb-seg")) {
       const f = fams.find(x => x.k === seg.dataset.family), c = f ? f.ms.length : 0;
       seg.style.flexGrow = c;

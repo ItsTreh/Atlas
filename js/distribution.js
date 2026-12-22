@@ -87,6 +87,8 @@ function splitSets(target, times) {
  * @param sessionMinutes  the planned session length
  * @param timesCap    function(muscle) -> the most sessions a week its recovery
  *                    allows on the free days (see maxSpread); defaults to `days`
+ * @param minTimes    function(muscle) -> the fewest sessions a week it should keep
+ *                    when its days allow (Maintain from 60 on); defaults to 1
  * @returns { days: [{ muscles: Muscle[], sets: Map id -> sets }], frequency: Map id -> times }
  */
 /**
@@ -107,7 +109,7 @@ function sessionSetCap(muscleId) {
   return sessionCapCache.get(muscleId);
 }
 
-function planDistribution(muscles, targets, priorities, days, sessionMinutes, timesCap = () => Infinity) {
+function planDistribution(muscles, targets, priorities, days, sessionMinutes, timesCap = () => Infinity, minTimes = () => 1) {
   const level = m => priorities.get(m.id) || "normal";
   const rank = m => ({ focus: 0, normal: 1, maintain: 2 })[level(m)];
   const target = m => targets.get(m.id) || 0;
@@ -117,7 +119,7 @@ function planDistribution(muscles, targets, priorities, days, sessionMinutes, ti
 
   // 1. Frequency from the volume each session can hold.
   const frequency = new Map(wanted.map(m => [m.id,
-    Math.min(cap(m), Math.max(1, Math.ceil(target(m) / sessionSetCap(m.id))))]));
+    Math.min(cap(m), Math.max(minTimes(m), Math.ceil(target(m) / sessionSetCap(m.id))))]));
 
   // A muscle only gains a session while each session keeps at least two
   // exercises' worth of direct sets (twice WORKOUT.minDirectSets): a session
@@ -132,7 +134,7 @@ function planDistribution(muscles, targets, priorities, days, sessionMinutes, ti
     if (week.days.length >= D || !pool.length) {
       // Final pass: fold tiny sessions into the others (changes frequency).
       const final = new Map(frequency);
-      const folded = place(wanted, final, targets, priorities, D, sessionMinutes, true);
+      const folded = place(wanted, final, targets, priorities, D, sessionMinutes, true, minTimes);
       return { ...folded, frequency: final };
     }
     const chosen = [...pool].sort((a, b) =>
@@ -196,10 +198,10 @@ function balance(day, frequency) {
  * others when every muscle on it can go: one that trains once joins the
  * lightest other day that has room; one that trains several times gives its
  * sets to its other sessions, losing a session, if they stay within
- * WORKOUT.maxSetsPerSession and the day's room. If any muscle cannot be
+ * WORKOUT.maxSetsPerSession and the day's room, and it keeps `minTimes`. If any muscle cannot be
  * placed the day stays as it is. Repeats until no day can be folded.
  */
-function consolidate(day, frequency, capacity) {
+function consolidate(day, frequency, capacity, minTimes) {
   for (let guard = 0; guard < 20; guard++) {
     const used = day.filter(d => d.muscles.length);
     if (used.length < 2) return;
@@ -221,7 +223,7 @@ function consolidate(day, frequency, capacity) {
         plan.set(room[0], plan.get(room[0]) + cost); moves.push([m, room[0], s, false]);
       } else {
         const cost = d => muscleSessionMinutes(d.sets.get(m.id) + s) - muscleSessionMinutes(d.sets.get(m.id));
-        const home = sessions.filter(d => d.sets.get(m.id) + s <= sessionSetCap(m.id) &&
+        const home = sessions.filter(d => frequency.get(m.id) > minTimes(m) && d.sets.get(m.id) + s <= sessionSetCap(m.id) &&
                                           plan.get(d) + cost(d) <= capacity)
                              .sort((a, b) => plan.get(a) - plan.get(b))[0];
         if (!home) { ok = false; break; }
@@ -261,7 +263,7 @@ function trimOverfullDays(day, frequency, capacity, level) {
 }
 
 /** Step 3 of the rules: put each muscle's sessions on days. */
-function place(wanted, frequency, targets, priorities, D, sessionMinutes, fold = false) {
+function place(wanted, frequency, targets, priorities, D, sessionMinutes, fold = false, minTimes = () => 1) {
   const level = m => priorities.get(m.id) || "normal";
   const rank = m => ({ focus: 0, normal: 1, maintain: 2 })[level(m)];
   const target = m => targets.get(m.id) || 0;
@@ -300,7 +302,7 @@ function place(wanted, frequency, targets, priorities, D, sessionMinutes, fold =
   }
 
   balance(day, frequency);
-  if (fold) consolidate(day, frequency, capacity);
+  if (fold) consolidate(day, frequency, capacity, minTimes);
   trimOverfullDays(day, frequency, capacity, level);
 
   // Days nothing landed on are rest days. Biggest muscles first inside a day.

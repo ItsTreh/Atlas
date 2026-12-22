@@ -51,8 +51,8 @@ const EVIDENCE = Object.freeze([
             "meta-regression (the volume analysis used 35 studies, 1,032 people) found " +
             "about 0.24% more growth per extra set on a curve that flattens, a smallest " +
             "detectable effect of 2.05%, and thin data above about 25 sets. The position " +
-            "stand finds growth enhanced at about 10 sets or more but does not describe " +
-            "diminishing returns. The 8 to 16 step comes from a preprint. The trials past " +
+            "stand finds growth enhanced at about 10 sets or more, with diminishing returns " +
+            "past about 18 to 20. The 8 to 16 step comes from a preprint. The trials past " +
             "16 to 20 sets are small and short, almost all quads in men, so they rule out " +
             "a large extra gain, not any gain.",
     sources: [
@@ -69,7 +69,7 @@ const EVIDENCE = Object.freeze([
       { label: "Räntilä and Ahtiainen 2026, Journal of Science in Sport and Exercise (about 40 vs about 60 sets)",
         url: "https://doi.org/10.1007/s42978-026-00387-7" }
     ],
-    lastReviewed: "2026-10-29"
+    lastReviewed: "2026-12-22"
   },
   {
     id: "maintenance-volume",
@@ -79,18 +79,20 @@ const EVIDENCE = Object.freeze([
     certainty: "medium",
     limits: "Young adults kept fibre size on 3 sets a week for 32 weeks after cutting " +
             "from 27, though thigh lean mass began slipping after 16 weeks; older adults " +
-            "kept it on neither dose and need about 2 sessions a week. Untrained muscles " +
-            "shrank in novices, mainly in those eating too little. No trial tests " +
-            "maintenance in long-term trained lifters or during a calorie deficit.",
+            "kept it on neither dose, both on one day a week, and two days seem to matter for them. Untrained muscles " +
+            "shrank in novices, mainly in those eating too little. We found no trial " +
+            "that cut long-term lifters to a small dose against others who kept their volume.",
     sources: [
       { label: "Bickel, Cross and Bamman 2011, Medicine & Science in Sports & Exercise",
         url: "https://pubmed.ncbi.nlm.nih.gov/21131862/" },
       { label: "Spiering et al. 2021, Journal of Strength and Conditioning Research (review)",
         url: "https://pubmed.ncbi.nlm.nih.gov/33629972/" },
       { label: "Van Vossel et al. 2024, Medicine & Science in Sports & Exercise (untrained muscles shrank)",
-        url: "https://doi.org/10.1249/MSS.0000000000003475" }
+        url: "https://doi.org/10.1249/MSS.0000000000003475" },
+      { label: "Walker, Serrano and Van Roie 2018, Journal of Strength and Conditioning Research (older women, two days cut to one)",
+        url: "https://doi.org/10.1519/jsc.0000000000001930" }
     ],
-    lastReviewed: "2026-10-29"
+    lastReviewed: "2026-12-22"
   },
   {
     id: "frequency",
@@ -389,17 +391,20 @@ const PLANNER_CONFIG = Object.freeze({
     group: "target", origin: "heuristic", basedOn: ["weekly-volume", "maintenance-volume"],
     // Hard sets a week, by kind of muscle (Muscle.kind) and priority: the
     // target the plan aims for, and the floor a short week may trim it to.
-    // The ceiling is the most any priority may reach.
+    // The ceiling is the most any priority may reach. `maintainOlder` is
+    // Maintain from olderMaintainAge on (WeeklyRoutine.maintainsOlder).
     value: Object.freeze({
       main: Object.freeze({
         ceiling: 18,
         maintain: Object.freeze({ floor: 3,  target: 4 }),
+        maintainOlder: Object.freeze({ floor: 5, target: 6 }),
         normal:   Object.freeze({ floor: 8,  target: 10 }),
         focus:    Object.freeze({ floor: 12, target: 14 })
       }),
       accessory: Object.freeze({
         ceiling: 6,
         maintain: Object.freeze({ floor: 2, target: 2 }),
+        maintainOlder: Object.freeze({ floor: 3, target: 4 }),
         normal:   Object.freeze({ floor: 4, target: 4 }),
         focus:    Object.freeze({ floor: 6, target: 6 })
       })
@@ -409,10 +414,26 @@ const PLANNER_CONFIG = Object.freeze({
           "adults' fibre size; 4 is the smallest dose with detectable growth); Normal " +
           "10 within 8 to 12 (growth is enhanced at about 10 or more); Focus 14 within " +
           "12 to 18 (the 8 to 16 step is detectable, nothing more has been shown past " +
-          "about 18 in trained lifters, so 18 is a ceiling, not a safety limit). The " +
-          "accessory scale (traps, forearms, adductors, obliques, lower back) is a " +
-          "design choice: no dose data exist for them. Experience does not change these " +
-          "numbers: no status-specific curve has been found."
+          "about 18 in trained lifters, so 18 is a ceiling, not a safety limit). Traps, " +
+          "forearms, adductors and obliques use the same scale because we found no study " +
+          "showing they need fewer sets, not because one shows they need the same. The " +
+          "accessory scale is the lower back's alone, a precaution: one hard set trained " +
+          "its strength about as well as three, and we found no trial of ten or more " +
+          "direct sets a week. Maintain is higher from olderMaintainAge on: 6 sets is a " +
+          "design choice, since 3 and 9 sets on one day a week both failed to hold size " +
+          "in adults over 60. Experience does not change these numbers: no " +
+          "status-specific curve has been found."
+  },
+  olderMaintainAge: {
+    group: "target", value: 60, origin: "heuristic", basedOn: ["maintenance-volume"],
+    note: "The age from which the plan uses the higher Maintain. The trials enrolled from " +
+          "60 to 65 up; none tested a cut-off."
+  },
+  olderMaintainDays: {
+    group: "target", value: 2, origin: "heuristic", basedOn: ["maintenance-volume"],
+    note: "Days a week the higher Maintain is spread over, when the week allows. In women " +
+          "of 64 to 75, training on two days held muscle and one day did not. The sets " +
+          "differed too, so the days alone are not proven."
   }
 });
 
@@ -424,10 +445,8 @@ const PLANNER_CONFIG = Object.freeze({
 const PLANNER_TABLES = Object.freeze({
   muscleKind: {
     at: "model.js, MUSCLE_SEED (kind)", origin: "heuristic", basedOn: [],
-    note: "Which scale of weeklyTargets a muscle uses. Main for the eleven groups users " +
-          "usually target; accessory for traps, forearms, adductors, obliques and lower " +
-          "back, which have no dose data and get large credit from compound lifts. A " +
-          "design choice, not a finding that small muscles need less."
+    note: "Which scale of weeklyTargets a muscle uses. Main for every muscle but the " +
+          "lower back, which keeps a smaller scale as a precaution. A design choice."
   },
   muscleMinutes: {
     at: "model.js, MUSCLE_SEED (min)", origin: "heuristic", basedOn: [],
