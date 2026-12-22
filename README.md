@@ -58,9 +58,9 @@ The maths behind the weekly sets isn't evidenced yet: that is the work now.
 
 <br>
 
-Measure puts one flat band of colour round the marble and asks one question at a time. The band sits at the crown for your height, widens at the waist with your weight, lies on the floor as a dial for your years, a block a year, and turns at the hips for the physiology the resting-burn equation uses. Each question is seen by its own camera: from the floor, close, from above, level and wide.
+Measure puts one flat band of colour round the marble and asks one question at a time. The band sits at the crown for your height, widens at the waist with your weight, lies on the floor as a dial for your years, a block a year, and turns at the hips for the sex the resting-burn equation uses. Each question is seen by its own camera: from the floor, close, from above, level and wide.
 
-Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term. Nothing moves until you move it.
+Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term, with the range most people fall in once all four facts are given. Without a weight there is no estimate. Nothing moves until you move it. [`docs/measure-research.md`](docs/measure-research.md) has the evidence.
 
 Nutrition plans from the weight given here. The resting-burn estimate is shown on Measure only; wiring it into Nutrition and training is next on the roadmap.
 

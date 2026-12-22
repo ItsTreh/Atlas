@@ -139,7 +139,7 @@ three places. The user liked it but called it "too much".
 - **Shape:** one thick flat band round the body. It sits where the fact is
   measured, and each fact given stays on it as a stripe in its colour.
 - **Gesture:** take hold of the ring. Lift it (height), pull it wider (weight),
-  turn it (years, physiology), spin it (at rest).
+  turn it (years, sex), spin it (at rest).
 - **Moment:** at rest the stripes unroll into the resting burn, each an arc as
   long as what it adds, while the total counts up; what takes away is hatched
   back, as Maintain is on Targets.
@@ -152,6 +152,10 @@ three places. The user liked it but called it "too much".
 | Years are blocks, one a year | The same block as a set on Targets |
 | The band leans to the pointer and swings when moved | The life that replaced the constant motion |
 
+| Without a weight, at rest asks for it instead of showing a number | The user: no personal figure made from the marble's weight |
+| The number comes with a range | The user: one exact number looked more certain than it is |
+| No comparison with a lamp | The user didn't understand it |
+
 The cameras: **low, close, high, level, wide.**
 
 | Step | Camera | What it shows |
@@ -159,7 +163,7 @@ The cameras: **low, close, high, level, wide.**
 | Height | By the feet, looking up, a wider lens | The body towers; the ring is overhead |
 | Weight | Close, at the waist | The ring is big and heavy. The camera backs away as the ring grows, so it never reaches the words |
 | Years | High, looking down, the band laid out flat | The years read as a dial round the feet |
-| Physiology | Dead level | The stripes become flat bars across the body |
+| Sex | Dead level | The stripes become flat bars across the body |
 | At rest | Pulled back | The whole ring at last, as it unrolls |
 
 Found on the way:

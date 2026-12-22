@@ -5,7 +5,7 @@
 
    One flat band of colour goes round the marble. It sits at the crown for
    stature, widens at the waist for mass, lies on the floor as a dial for
-   years (a block a year) and turns at the hips for physiology. Every fact
+   years (a block a year) and turns at the hips for sex. Every fact
    given stays on it as a stripe. At rest the stripes unroll into the resting
    burn: each term an arc as long as what it adds, what takes away hatched
    back from the end.
@@ -16,7 +16,8 @@
 
    The reading stands in its own column at the right: one question, one
    figure, one line on what it does to the estimate. A fact is set by the
-   hand, the arrow keys, or typing.
+   hand, the arrow keys, or typing. At rest there is no figure until the
+   weight is given, and a range once all four are.
 
    The band is drawn on two canvases, one under the sculpture and one over
    it; the live figure is filmed through the same camera
@@ -35,19 +36,18 @@
   const KG = KG_PER_LB, TAU = Math.PI * 2;
   const KEYS = ["stature", "mass", "years", "physis"];
   const STEPS = [...KEYS, "rest"];
-  const NAMES = { stature: "Stature", mass: "Mass", years: "Years", physis: "Physiology", rest: "At rest" };
+  const NAMES = { stature: "Stature", mass: "Mass", years: "Years", physis: "Sex", rest: "At rest" };
   const PIG = { stature: "push", mass: "pull", years: "core", physis: "legs" };
   const MARBLE = RESTING_BURN.marble;
   const SEXN = MEASURE_SEX, STOPS = ["female", "unspecified", "male"];
   const SERIF = '"Cormorant Garamond", Georgia, serif';
-  const WATT = 4184 / 86400;
   const { WIDE, THIN, GAP, SUM, FLARE } = MEASURE_RING;
   const YAT = .62, YGAP = .9, SLOT = (TAU - YGAP) / 100;   // the years' dial: room for the words, then a block a year
-  const SP = .92;                   // between the physiology names, round the band
+  const SP = .92;                   // between the names, round the band
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const Q = { stature: "How tall do you <em>stand?</em>", mass: "What do you <em>weigh?</em>", years: "How many <em>years?</em>", physis: "Which <em>physiology?</em>", rest: "Your estimated burn at <em>rest.</em>" };
+  const Q = { stature: "How tall do you <em>stand?</em>", mass: "What do you <em>weigh?</em>", years: "How many <em>years?</em>", physis: "Which <em>sex?</em>", rest: "Your estimated burn at <em>rest.</em>" };
   const HINT = { stature: "Lift the ring, or lower it.", mass: "Pull the ring wider, or in.", years: "Turn the ring, a block a year.", physis: "Turn the ring, or press a name.", rest: "Spin the ring. Press a colour to change it." };
   const LIGHT = { bg: "#f3f0ea", ink: "#24201b", faint: "#6b6459", push: "#c38a1e", pull: "#2f5fa8", legs: "#3e7b4c", core: "#b5536f", pushT: "#87590a", pullT: "#1f4787", legsT: "#295a35", coreT: "#8b3352" };
   const DARK = { bg: "#14120f", ink: "#ede6d9", faint: "#9c9283", push: "#d4a03c", pull: "#5d8fd6", legs: "#5fa571", core: "#d27993", pushT: "#f0c870", pullT: "#a9c4ef", legsT: "#a2d3ab", coreT: "#f1adc1" };
@@ -154,7 +154,7 @@
       ro.style.opacity = "0";
       this.setState({ step: i, cur: null, typing: null });
       if (live()) { Stages.refresh(); if (!Stages.busy) Stages.remember(); }
-      if (into) { const f = ro.querySelector(".mz-in, [role=radio][tabindex='0'], .mz-term"); if (f) f.focus({ preventScroll: true }); }
+      if (into) { const f = ro.querySelector(".mz-in, [role=radio][tabindex='0'], .mz-ask, .mz-term"); if (f) f.focus({ preventScroll: true }); }
     },
 
     /* The resting burn's arcs, with the measure as it is now. */
@@ -444,6 +444,11 @@
   };
 
   /* ---------------------------------- words ---------------------------------- */
+  /** What the estimate is worth: nothing without a weight, a range once all four are given (to 50 kcal). */
+  const restLine = (B, n) => !B.weighed ? "Weight counts the most, so there is no estimate without it."
+    : B.range ? "Most people measure within 10% of this: " + B.range.map(v => fmt(Math.round(v / 50) * 50)).join(" to ") + ". With a lot of muscle, often more."
+    : n + " of 4 given; the rest are the marble’s. Give all four to see the range.";
+
   /** The reading at the right: one question, one figure, one line on what it does to the estimate; at rest, the sum line by line. */
   function readoutHtml() {
     const R = room, s = R.state, step = s.step, K = KEYS[step], rest = step === 4, imp = R.imp(s);
@@ -459,26 +464,27 @@
         : K === "mass" ? field("kg", s.kg != null ? (imp ? String(Math.round(s.kg / KG)) : String(Math.round(s.kg * 10) / 10)) : "", imp ? "154" : String(MARBLE.kg), imp ? "lb" : "kg", imp ? "Body weight in pounds" : "Body weight in kilograms")
         : field("age", s.age != null ? String(s.age) : "", String(MARBLE.age), "years", "Age in years")) + '</div>';
     } else if (K) {
-      h += '<div class="mz-val mz-val-phys" role="radiogroup" aria-label="Physiology">' + STOPS.map((sx, i) => {
+      h += '<div class="mz-val mz-val-phys" role="radiogroup" aria-label="Sex">' + STOPS.map((sx, i) => {
         const on = s.sex === sx;
         return '<button type="button" role="radio" class="mz-stop" data-sex="' + sx + '" aria-checked="' + on + '" tabindex="' + (on || (!s.sex && i === 0) ? 0 : -1) + '" style="color:' + (on ? "var(--ink)" : "var(--ink-faint)") + '">' +
           '<span class="mz-stop-l" style="font-style:' + (on ? "italic" : "normal") + '">' + SEXN[sx] + '</span><span class="mz-stop-bar" style="transform:' + (on ? "scaleX(1)" : "scaleX(0)") + '"></span></button>';
       }).join("") + '</div>';
-    } else h += '<div class="mz-val mz-val-num"><span class="mz-total">' + (ro.querySelector(".mz-total")?.textContent || "0") + '</span><span class="mz-unit mz-unit-rest" style="color:' + ink + '">kcal a day</span></div>';
+    } else if (!B.weighed) h += '<div class="mz-val mz-val-num"><button type="button" class="mz-ask" data-go="' + KEYS.indexOf("mass") + '">Give your weight</button></div>';
+    else h += '<div class="mz-val mz-val-num"><span class="mz-total">' + (ro.querySelector(".mz-total")?.textContent || "0") + '</span><span class="mz-unit mz-unit-rest" style="color:' + ink + '">kcal a day</span></div>';
 
     const v = K ? B.parts[step].v : 0, does = v < 0 ? "Takes " + fmt(-v) + " kcal off the estimate." : "Adds " + fmt(v) + " kcal to the estimate.";
     h += '<p class="mz-line">' + (
       K === "stature" ? (own ? (imp ? Math.round(s.cm) + " cm. " : ftin(s.cm / 2.54) + ". ") + does : "Not given yet, so the marble’s " + (imp ? "5′ 2″" : MARBLE.cm + " cm") + " counts.")
       : K === "mass" ? (own ? (imp ? Math.round(s.kg * 10) / 10 + " kg. " : Math.round(s.kg / KG) + " lb. ") + does : "Not given yet, so the marble’s " + (imp ? "154 lb" : MARBLE.kg + " kg") + " counts.")
-      : K === "years" ? (own ? "Five kcal a year. " + does : "Not given yet, so the marble’s thirty counts.")
-      : K ? (own ? does : "Not chosen yet, so the midpoint counts.")
-      : "About the warmth of a lamp of " + Math.round(B.total * WATT) + " watts." + (n < 4 ? " " + n + " of 4 given; the rest are the marble’s." : "")) + '</p>';
-    if (rest) {
+      : K === "years" ? (own ? does.slice(0, -1) + ": 5 for each year. That is an average between people, not what you lose each birthday." : "Not given yet, so the marble’s thirty counts.")
+      : K ? "The equation has a male and a female version, 166 kcal apart, mostly for lean tissue. " + (own ? does : "Not chosen yet, so the midpoint counts.")
+      : restLine(B, n)) + '</p>';
+    if (rest && B.weighed) {
       const HOW = { stature: () => "6.25 × " + Math.round(s.cm ?? MARBLE.cm) + " cm", mass: () => "10 × " + (Math.round((s.kg ?? MARBLE.kg) * 10) / 10) + " kg", years: () => "−5 × " + (s.age ?? MARBLE.age), physis: () => s.sex === "male" ? "male" : s.sex === "female" ? "female" : "midpoint" };
       h += '<div class="mz-terms">' + B.parts.map((p, i) => '<button type="button" class="mz-term" data-go="' + i + '" title="Change ' + NAMES[p.k].toLowerCase() + '">' +
         '<span class="mz-block' + (p.v < 0 ? " is-off" : "") + '" style="--c:var(--' + PIG[p.k] + '); opacity:' + (p.own ? 1 : .4) + '"></span><span class="mz-term-n">' + NAMES[p.k] + '</span>' +
         '<span class="mz-term-h">' + HOW[p.k]() + (p.own ? "" : ", the marble’s") + '</span><span class="mz-term-v">' + signed(p.v) + '</span></button>').join("") + '</div>' +
-        '<p class="mz-source">An estimate by the <a href="' + RESTING_BURN.url + '" target="_blank" rel="noopener">Mifflin–St Jeor equation (1990)</a>. “Not said” takes the midpoint.</p>';
+        '<p class="mz-source">An estimate by the <a href="' + RESTING_BURN.url + '" target="_blank" rel="noopener">Mifflin–St Jeor equation (1990)</a>, made from adults of 19 to 78. It doesn’t fit pregnancy, and is rougher with thyroid disease or after losing a lot of weight.' + (s.sex === "male" || s.sex === "female" ? "" : " “Not said” takes the midpoint.") + '</p>';
     }
     const link = (label, attrs, on) => '<button type="button" class="mz-link"' + attrs + (on === undefined ? "" : ' aria-pressed="' + on + '"') + '>' + label + '</button>';
     h += '<p class="mz-hint">' + HINT[K || "rest"] + '</p><div class="mz-acts">' +
@@ -504,9 +510,9 @@
     for (const i of ro.querySelectorAll(".mz-in")) if (i !== document.activeElement && i.value !== i.getAttribute("value")) i.value = i.getAttribute("value");
     const grab = step === 0 ? "ns-resize" : step === 1 ? "ew-resize" : "grab";
     pad.style.cursor = cur === "arc" || cur === "stop" ? "pointer" : cur === "held" ? (step < 2 ? grab : "grabbing") : cur ? grab : "default";
-    const B = R.burn(s), own = K ? R.stored(K, s) != null : false;
+    const B = R.burn(s), n = KEYS.filter(k => R.stored(k, s) != null).length, own = K ? R.stored(K, s) != null : false;
     const value = K === "physis" ? SEXN[s.sex] : [...ro.querySelectorAll(".mz-field")].map(f => f.firstChild.value + " " + f.lastChild.textContent).join(" ");
-    const said = K ? NAMES[K] + ": " + (own ? value + ". " + ro.querySelector(".mz-line").textContent : "not given") : "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day";
+    const said = K ? NAMES[K] + ": " + (own ? value + ". " + ro.querySelector(".mz-line").textContent : "not given") : (B.weighed ? "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day. " : "") + restLine(B, n);
     if (spokenEl.textContent !== said) spokenEl.textContent = said;
     // The footer's index: a block a fact, filled in its colour once given; the sum, the four together.
     morph(foot, STEPS.map((k, i) => {
