@@ -1,6 +1,6 @@
 /* ===========================================================================
    The measure: four facts about the body (stature, mass, years and the
-   physiology the resting-burn equation should use), asked on the Measure
+   sex the resting-burn equation should use), asked on the Measure
    stage between Targets and Nutrition (measure-view.js).
 
    They are meant to turn Nutrition's estimates from an average into the
@@ -63,15 +63,22 @@ const bodyMeasure = new BodyMeasure();
 /* ------------------------------ resting burn ------------------------------ */
 /* An estimate of what the body burns at rest, in kcal a day, by the
    Mifflin–St Jeor equation: 10 × kg + 6.25 × cm − 5 × years + a constant
-   for physiology (+5 male, −161 female). The equation and its constants are
-   the paper's; two things here are ATLAS's own design choices, not findings:
+   for sex (+5 male, −161 female). The equation and its constants are the
+   paper's (docs/measure-research.md); these are ATLAS's own design choices,
+   not findings:
      - "Not said" takes the midpoint of the two constants (−78);
      - a fact not given counts as the marble's own (158 cm, 70 kg, thirty
-       years), and the page says so beside every term it fills.
+       years), and the page says so beside every term it fills;
+     - without a weight there is no figure of the user's own (`weighed`):
+       weight moves the estimate most;
+     - the range is 10% either way (`within`, the share studies count as
+       accurate), and only with all four facts: it covers the equation's
+       error, not a fact that is missing.
    Shown on Measure only; Nutrition's daily burn does not read it yet. */
 const RESTING_BURN = Object.freeze({
   source: "Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr. 1990;51(2):241–7.",
   url: "https://doi.org/10.1093/ajcn/51.2.241",
+  within: .10,
   perKg: 10, perCm: 6.25, perYear: -5,
   constant: Object.freeze({ male: 5, female: -161, unspecified: -78 }),
   marble: Object.freeze({ cm: 158, kg: 70, age: 30 })
@@ -80,7 +87,9 @@ const RESTING_BURN = Object.freeze({
 /**
  * The resting-burn estimate for a measure, term by term. Each term says
  * whether its fact was given (`own`) or the marble's stood in for it.
- * @returns {{ parts: { k: string, v: number, own: boolean }[], total: number }}
+ * `total` is unrounded. A stage that builds on it should check `weighed` first.
+ * @returns {{ parts: { k: string, v: number, own: boolean }[], total: number,
+ *             weighed: boolean, range: [number, number] | null }}
  */
 function restingBurn({ cm = null, kg = null, age = null, sex = null } = {}) {
   const R = RESTING_BURN, m = R.marble;
@@ -90,7 +99,9 @@ function restingBurn({ cm = null, kg = null, age = null, sex = null } = {}) {
     { k: "years", v: R.perYear * (age ?? m.age), own: age !== null },
     { k: "physis", v: R.constant[sex ?? "unspecified"] ?? R.constant.unspecified, own: sex !== null }
   ];
-  return { parts, total: parts.reduce((a, p) => a + p.v, 0) };
+  const total = parts.reduce((a, p) => a + p.v, 0);
+  return { parts, total, weighed: kg !== null,
+           range: parts.every(p => p.own) ? [total * (1 - R.within), total * (1 + R.within)] : null };
 }
 
 /** A height in cm as [feet, inches], to the nearest inch. */

@@ -146,7 +146,7 @@ How each is built:
   height given. On a phone the band is left out for now.
   - *One band, four places* (`MEASURE_RING.place`): at the crown for
     stature, at the waist and as wide as the kilos for mass, on the floor
-    as a dial for years, a block a year, and at the hips for physiology.
+    as a dial for years, a block a year, and at the hips for sex.
     A fact given stays on it as a thin stripe in its pigment.
   - *A camera a question* (`MEASURE_RING.shot`): low, close, high, level,
     wide. The tests hold the ring off the words and the neck under the
@@ -156,7 +156,8 @@ How each is built:
   - *At rest* the stripes unroll into one ring, each term an arc as long as
     what it adds to the resting-burn estimate (`restingBurn`,
     Mifflin–St Jeor), what takes away hatched back from where they close.
-    The reading lists the equation term by term, with its source.
+    The reading lists the equation term by term, with its source, and a
+    range once all four are given. Without a weight it asks for it instead.
   - *Stillness within.* The band and the camera travel when the question
     changes and give under the hand; otherwise nothing moves. Reduced
     motion lands them at once.

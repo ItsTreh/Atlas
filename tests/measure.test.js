@@ -88,6 +88,27 @@ describe("the resting-burn estimate", () => {
     expect(app.restingBurn(new app.BodyMeasure()).total).toBeCloseTo(6.25 * 158 + 700 - 150 - 78, 9);
   });
 
+  test("matches the paper's unrounded equation closely, over the ages and sizes it measured", () => {
+    // 9.99 kg + 6.25 cm − 4.92 years + 166 (male) − 161, as reprinted in ten Haaf 2014, Table 1.
+    for (const cm of [150, 175, 200]) for (const kg of [45, 80, 130]) for (const age of [19, 45, 78]) for (const sex of ["male", "female"]) {
+      const paper = 9.99 * kg + 6.25 * cm - 4.92 * age + (sex === "male" ? 166 : 0) - 161;
+      expect(Math.abs(app.restingBurn({ cm, kg, age, sex }).total - paper)).toBeLessThan(7);
+    }
+  });
+
+  test("has a range only with all four facts, 10% either way", () => {
+    const all = { cm: 178, kg: 74, age: 31, sex: "male" }, b = app.restingBurn(all);
+    expect(b.range[0]).toBeCloseTo(b.total * .9, 9);
+    expect(b.range[1]).toBeCloseTo(b.total * 1.1, 9);
+    for (const k of Object.keys(all)) expect(app.restingBurn({ ...all, [k]: null }).range).toBe(null);
+    expect(app.restingBurn({ ...all, sex: "unspecified" }).range).not.toBe(null);
+  });
+
+  test("says whether the weight is the user's own", () => {
+    expect(app.restingBurn({ cm: 178, age: 31, sex: "male" }).weighed).toBe(false);
+    expect(app.restingBurn({ kg: 74 }).weighed).toBe(true);
+  });
+
   test("cites its source by DOI", () => {
     expect(app.RESTING_BURN.url).toBe("https://doi.org/10.1093/ajcn/51.2.241");
   });
