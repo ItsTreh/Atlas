@@ -760,21 +760,27 @@ class WeeklyRoutine {
    * Busy hours don't move it: they keep the user from training, not from
    * eating. A day where a session covers that hour eats it at the nearest
    * hour within two, still after the day's last meal and before the next
-   * meal's time, rather than losing it; what still finds no hour is listed
-   * in `missed`. `free` says which hours a meal may take. Shape your week
+   * meal's time, rather than losing it. A full plate goes after the session
+   * before it goes in the hours just before one. What still finds no hour is
+   * listed in `missed`. `free` says which hours a meal may take. Shape your week
    * draws its meals from this too, against the sessions it previews.
    */
   mealPlan(free = slot => slot.canEat()) {
     const meals = this.nutrition.meals, placed = [], missed = [];
     const last = Object.fromEntries(DayOfWeek.values.map(d => [d, -Infinity]));   // each day's latest meal so far
     const taken = new Set();
+    // Whether training is within two hours after a meal at `h`.
+    const soon = (day, h) => [1, 2].some(d => this.slot(day, h + d)?.session);
     meals.forEach((meal, i) => {
-      const hour = this.bestHourForWeek(meal.hour, 2, free);
+      // An hour a full plate could move to, unless training follows it; its own time is always good.
+      const good = slot => free(slot) && (meal.role !== "main" || slot.hour === meal.hour || !soon(slot.day, slot.hour));
+      const hour = this.bestHourForWeek(meal.hour, 2, good);
       const next = i + 1 < meals.length ? meals[i + 1].hour : Infinity;
       const days = [];
       for (const day of DayOfWeek.values) {
-        const at = hour === null ? undefined : [0, -1, 1, -2, 2].map(d => hour + d).find(h =>
+        const open = hour === null ? [] : [0, -1, 1, -2, 2].map(d => hour + d).filter(h =>
           h > last[day] && h < next && !taken.has(day + h) && this.slot(day, h) && free(this.slot(day, h)));
+        const at = open.find(h => good(this.slot(day, h))) ?? open[0];
         if (at === undefined) { days.push(day); continue; }
         placed.push({ meal, day, hour: at });
         taken.add(day + at);

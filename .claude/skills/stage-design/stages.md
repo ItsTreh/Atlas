@@ -225,8 +225,9 @@ Found on the way:
 - The words came in while a band was still crossing them. They wait until it
   has passed.
 - The band round you ran into the footer's links. A box of the ground behind
-  each link looked cheap **(user)**; now every band stops at one floor line,
-  above them.
+  each link looked cheap **(user)**. Then every band stopped at one floor line,
+  above them, which looked like a white strip **(user)**. Now the band is as
+  wide as the screen, and its legs leave outside the links.
 - Bands side by side in one plane hid each other's edges and names: all the
   sides are drawn first, then all the faces.
 - A very light, a very heavy and a six-meal day each broke a camera that

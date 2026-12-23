@@ -173,24 +173,33 @@ How each is built:
     first prints, so what two answers share stays put. The prints are the
     sculpture's own sole (`npm run build:sole`) pressed into a height field
     and lit from the left, on a third canvas under the other two; only what
-    differs from flat ground is drawn. Without WebGL2 or the sole the step is
+    differs from flat ground is drawn. Under the answers, one line takes the
+    hours of other sport a week. Without WebGL2 or the sole the step is
     its words and the figure. Pointing at an answer shows its burn
     (`estimateFor`). The words are set like a poster.
   - *The steps after it:* the goal, the meals, one a meal, the day. The wheel, the
-    arrow keys, the footer's way on, its index (`#foot-day`) or a press on a
-    band walks them.
+    arrow keys, the footer's way on or a press on a band walks them. Measure
+    and Nutrition have no index in the footer (the user's call, 2026-12-23).
   - *The goal.* Pointing at a goal swells or slims the rainbow to what it
     would come to; pulling it wider or in sets the calories
     (`setAdjust`). "How it's worked out" is the sum line by line, with the
     protein; the activity there leads back to its step. A day held at the calorie floor says so.
   - *The meals.* The bands open like a telescope along the hours on the
     floor, and each is slid to its own (`moveMeal`). One sentence holds how
-    many, from when to when and what diet; its words open their choices.
+    many, from when to when, what diet, what is left out and whether each
+    weekday has its own dishes (`NutritionPlan.days`); its words open their
+    choices. With a day each, arrows beside the hour change the weekday.
   - *A meal.* Its band comes round the viewer with its name on it; what still
     stands round the figure is what is left to eat. Pointing at a food lights
-    its length of the band. The words change sides from meal to meal. Every
-    band stops at one floor line (`FLOOR`), so none reaches the footer.
+    its length of the band. The words change sides from meal to meal. The
+    band round you leaves by the foot of the screen; its doorway is as wide as
+    the screen asks (`doorway`), so its legs pass outside the footer's links
+    and the camera stays. The bands round the figure stand on its floor.
   - *The day.* The bands come home one by one while the total counts up.
+    "Creatine and protein powder" swaps its words for a page on the two; it is
+    not offered under 18.
+  - *Wide screens.* The words at the left start on the masthead's margin at any
+    width (`--l`, `--r`, set by `fitPlate`), not on the centred plate's.
   - *Colours* are the time of day's: gold before eleven, green to four, blue
     after, rose for a snack. The names on the bands take the ground's colour,
     all of them (the user's call).
@@ -400,8 +409,8 @@ rooms* above for the stage as it is (the rainbow, now stage III).
   the figures say so, the You row opens, and the day of eating waits.
 - Each meal's time can be moved within its neighbours (the time label in
   the open meal is a picker), and **Other ideas ↻** cycles the example
-  plate. The plates are the real `mealIdeasFor` ideas, portioned to the
-  meal, not repeated across the day where avoidable.
+  plate. The plates are the plan's own dishes, portioned and balanced over
+  the day (`js/day-menu.js`).
 - Arrow keys move along the meals; every control keeps keyboard focus
   through a redraw. Typing a weight repaints the figures in place, so the
   field under the user's hands is never rebuilt.

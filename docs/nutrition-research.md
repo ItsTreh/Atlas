@@ -1,6 +1,6 @@
 # Nutrition: what the research supports
 
-Researched on 2026-12-22, with a search for evidence against each main claim and a check of older papers against newer ones. It covers the maths only: how much a person burns, how much to eat for a goal, how much protein, and how to divide it over the day. Meals and recipes get their own research; budget comes after that.
+Researched on 2026-12-22, with a search for evidence against each main claim and a check of older papers against newer ones. It covers the maths only: how much a person burns, how much to eat for a goal, how much protein, and how to divide it over the day. Meals and diets are in [meals-research.md](meals-research.md); budget comes after that. Checked again on 2026-12-23, before release: section 10 says what that changed.
 
 **The maths is in the app** (`js/nutrition.js`), as the user approved it on 2026-12-22. Section 9 lists what was decided and what is still open.
 
@@ -64,7 +64,14 @@ And onward, to the Week plan: the meal times, as today. **Eating less should not
 - **We found no test** of these equations against burn at rest × activity in general adults. Choosing them is our judgement: they were built from the total we want.
 - **Training goes on top, once.** The official levels include exercise, so the page must ask about life *outside* training. Whether base plus sessions beats picking a level that includes them: none found.
 - **Lifting costs about 3 kcal per kg an hour** above rest, breaks included. Measured sessions gave 2.6 to 3.5 [6] and 2.7 [7]. Big muscles do cost more, but no session data gives a rate per muscle. The after-burn is small, about 30 to 50 kcal. [8]
-- **Does the body save it back elsewhere?** Researchers disagree. [32] [33] For a lifter's 100 or so kcal a day it hardly matters, so subtract nothing.
+- **Does the body save it back elsewhere?** Researchers disagree, and the newest work leans towards no, so subtract nothing.
+  - **For adding it up:** in 12 adults measured with doubly labelled water, about 250 kcal more activity a day raised the day's burn by 272, and resting burn did not fall. [43] A 2026 review argues for the same adding-up method. [44] Runners and walkers agree. [33]
+  - **Against:** 16 people with overweight on 12 weeks of walking burned less at rest afterwards. [45] A review of aerobic training agrees with them. [32]
+- **Other sport is asked in hours a week**, any kind, and added the same way. The 2024 Compendium [40] gives volleyball 3 to 6 times the energy of rest (8 on sand), and most other sports 5 to 9. That is about 2 to 8 kcal per kg an hour above rest. For 75 kg, four hours a week add about 170 kcal a day.
+  - **The method is a standard one.** The international activity questionnaire [41], and the WHO's, count hours times one fixed number: 4 times rest for moderate activity and 8 for vigorous. Above rest that is 3 and 7.
+  - **The single rate of 4 is our choice**, between those two. Hours of sport hold breaks: 626 German teenagers of 15 to 17 wore sensors during sport, and were at least moderately active for about 20% of volleyball, 45 to 50% of football, basketball and tennis, and 74% of jogging. The authors warn that laboratory rates times reported hours come out too high. [42] With those shares, volleyball comes to about 2, football, basketball and tennis to about 4, and jogging to about 6 (our arithmetic, from teenagers).
+  - **Steady running and hard cycling come out too low**, by up to half. The sum says so on the page. For four hours a week at 75 kg that is about 90 to 170 kcal a day, inside the estimate's usual error.
+  - No study was found that tests this one rate against measured burn.
 - **People judge their own activity badly.** Those who said "light" and "moderate" did not differ when measured. [11] The guideline says no reliable tool exists. [1] A level is worth about 200 kcal for a young man, more than four hours of lifting. So the question is in plain sight, as Nutrition's first step, with minutes in it.
 
 **Our choices:** a missing height or age uses the marble's and says so; "Not said" takes the midpoint; an unanswered activity counts as low active; a higher level never gives a lower number (the raw equations do that for some short, light men).
@@ -74,11 +81,13 @@ And onward, to the Week plan: the meal times, as today. **Eating less should not
 **Fat loss: 20% less, at most 500 kcal a day.** In practice that is 500 for most men and 20% for most women.
 - In a review of lifting trials, cuts held back lean mass, and about 500 kcal a day was where gains stopped. It advises staying under that to keep muscle. [9] Many of those people were older and untrained.
 - Athletes eating 19% less gained lean mass; those eating 30% less did not. [12]
+- **Training is what protects muscle in a cut.** In 34 trials of people with overweight, exercise prevented nearly half of the lean mass lost (0.9 kg). [46]
 - **Against:** some trials found speed made no difference. The best size for people with more body fat is less clear.
 - **"The more you train, the smaller the cut": none found.** Training already raises the burn, so the food rises with it.
 
 **Muscle gain: 10% more.**
 - In 17 lifters, 15% more food added more fat than 0 or 5%, without clearly more muscle, though bench press rose more. [13] In 39 athletes, about 600 kcal extra added far more fat with no clear gain in lean mass. [14]
+- In 20 trained men, eight weeks at about 485 kcal more a day gave no clear extra muscle or strength. The authors ask for larger trials. [47]
 - 5% is as defensible as 10%. We chose 10 because the burn is easily overestimated, and a surplus that small can vanish.
 - **"The more muscles, the bigger the surplus": none found.**
 
@@ -86,7 +95,7 @@ And onward, to the Week plan: the meal times, as today. **Eating less should not
 
 **Muscle and fat can change at once**, most easily for beginners and people with more fat. "Slowly here" is fair but leaves that out.
 
-**The lowest target.** The US guideline gives 1,200 to 1,500 for women and 1,500 to 1,800 for men; we read that second-hand. [15] The app's rule: never below the burn at rest plus training, nor below 1,200 for women and 1,500 for everyone else. We found no study showing harm exactly at that line; it is a careful choice. With the new burn it is rarely reached: under 1% of 215,712 bodies tried.
+**The lowest target.** The US guideline gives 1,200 to 1,500 for women and 1,500 to 1,800 for men; we read that second-hand. [15] The app's rule: never below the burn at rest plus training, nor below 1,200 for women and 1,500 for everyone else. We found no study showing harm exactly at that line, and a UK government summary, about emergencies of a week, found only limited evidence for any minimum [48]; it is a careful choice. With the new burn it is rarely reached: under 1% of 215,712 bodies tried.
 
 **Checking it on the scale.** "Two or three weeks" is too short. Early loss is partly water, and more than four weeks of daily weights were needed to pin intake down well. [16] Say about four weeks, comparing weekly averages.
 
@@ -104,12 +113,12 @@ The single numbers are our choices inside those ranges.
 - **Training hours: none found.** The two nearest trials kept protein fixed and changed the sets, and lean mass did not differ. So the link to hours should go.
 - **2.7 is probably a mix-up of units.** The well-known 2.3 to 3.1 is per kg of *lean* mass, not body weight. [22]
 - **Heavy people.** Fat needs little protein. Count body weight up to a BMI of 25, then a quarter of what is above it. The method is borrowed from hospitals and our choice; it tracks estimated lean mass within 10% up to a BMI of 45, where full weight overshoots by 35% or more (our arithmetic). Very muscular people come out a little low and can raise it.
-- **Age, sex, vegan:** no separate number. Over 65, at least 1.2 is advised with training, which every goal meets. Under 18, at least 1.4, from small studies of young athletes. Vegans who reached the same total gained the same [23]; the risk is not reaching it.
+- **Age, sex, vegan:** no separate number. Over 65, at least 1.2 is advised with training, which every goal meets. Under 18, at least 1.4, from small studies of young athletes. In two small trials, young vegans who reached the same total gained the same [23], but a 2025 review of 30 trials found slightly less muscle on plant protein, though not on soy ([meals-research.md](meals-research.md), section 2). The main risk is not reaching the total.
 - **Safety:** no clear harm in healthy kidneys. With kidney disease, guidance is much lower. [24]
 
 ## 5. How to divide the day
 
-- **Number of meals:** no best number for weight, burn or hunger. [34] Keep 2 to 6.
+- **Number of meals:** no best number for weight, burn or hunger. [34] A 2024 review leans slightly towards fewer, from mostly weak trials ([meals-research.md](meals-research.md), section 6). Keep 2 to 6.
 - **Protein per meal:** a big meal is not wasted. [25] Even or uneven made no difference in dieting women over 16 weeks. [26] The best case for even is a trial of 26 young men, where the gain just missed being clear. [27]
 - **Early or late:** with the same food, eating most of it early or late gave the same weight. [28]
 - **Around training:** no window to hit. A meal one to three hours before may help after a night's fast or in a long session. [35]
@@ -163,8 +172,9 @@ The young man on fat loss was told 1,780, about what he burns lying still (1,743
 - How much you move is Nutrition's first step, asked before the goal. The four levels, reworded to life outside training:
   - Mostly sitting, about half an hour of walking
   - Some walking, about an hour and a half in all
-  - On your feet, standing or moving for several hours
-  - Hard physical work: lifting, digging or carrying, most of the day
+  - On your feet, standing or moving for hours, lifting now and then
+  - Hard physical work: digging or carrying most of the day, like a builder
+- Under them, the hours of other sport a week, from none to 20 (2026-12-23). The planned workouts are left out of it, as they are counted already.
 - Each answer is drawn as footprints, five minutes each. The first two match the walking the guideline gives. The last two are drawn as 5 and 8 hours, which is our own choice; the page gives no number for them.
 - Three goals, each with one change and one protein number, no longer moved by the training.
 - Fat loss says "not offered", and why, when the measurements speak against it.
@@ -185,6 +195,23 @@ Decided by the user on 2026-12-22:
 Still open:
 
 1. **The meal shares** stay as they were; nobody has asked to change them.
+
+## 10. The check before release
+
+Done on 2026-12-23. We looked again for newer studies and for evidence against each number, and checked the cited papers for retractions.
+
+| Checked | Result |
+|---|---|
+| Adding sport on top of the day | Better supported than before: two 2026 papers for it, one small 2026 study against |
+| One rate of 4 for sport | Still our choice, now between two official values and in the middle of measured play |
+| Burn equations | No newer test in general adults found; they stay |
+| Cut, surplus, protein | New studies agree with the numbers in use |
+| Lifting rate | The paper it rests on [6] was corrected in March 2026; that only added a missing reference |
+| Same dishes every day | Changed: tuna, oily fish and red meat now keep to a week's limit ([meals-research.md](meals-research.md), section 8) |
+| Iron without meat | Changed: the page now says when a day has less than US advice |
+| "No study" on repeating meals | Wrong since March 2026, and corrected |
+
+**A larger analysis of 95 protein studies** was reported in the press in 2026. We could not find the paper, so it is not used.
 
 ## Sources
 
@@ -214,7 +241,7 @@ Still open:
 | 20 | US Dietary Guidelines 2025–2030 | Full |
 | 21 | [Women 40 to 77, 2026](https://doi.org/10.1080/15502783.2026.2720742) | Full |
 | 22 | [Helms 2014](https://doi.org/10.1123/ijsnem.2013-0054) | Abstract |
-| 23 | Hevia-Larraín 2021 and Monteyne 2023, young vegans | Abstract |
+| 23 | [Hevia-Larraín 2021](https://doi.org/10.1007/s40279-021-01434-9) and [Monteyne 2023](https://doi.org/10.1016/j.tjnut.2023.02.023), young vegans; the maker of the plant protein paid for the second | Abstract |
 | 24 | KDIGO kidney guideline 2024 | Full |
 | 25 | [Trommelen 2023](https://doi.org/10.1016/j.xcrm.2023.101324) | Full |
 | 26 | [Protein pattern in dieting women 2024](https://doi.org/10.1016/j.tjnut.2024.02.009) | Abstract |
@@ -231,5 +258,14 @@ Still open:
 | 37 | [Cole and Lobstein 2012](https://doi.org/10.1111/j.2047-6310.2012.00064.x), international BMI cut-offs; the table as [UZ Leuven publishes it](https://www.uzleuven.be/nl/media/9b1492cc-b43f-4272-8cfd-167c12242d24/IOTF%20BMI.pdf) | Table only |
 | 38 | [NICE NG246, overweight and obesity](https://www.nice.org.uk/guidance/ng246), 1.14 and 1.16 | Those parts |
 | 39 | [Obesity treatment and eating disorders in teenagers, 2026](https://doi.org/10.1111/ijpo.70074) | Abstract |
+| 40 | [Compendium of Physical Activities 2024](https://pacompendium.com/sports/), the table for sports; adults of 19 to 59 | Table |
+| 41 | [IPAQ scoring guide 2005](https://biobank.ctsu.ox.ac.uk/ukb/ukb/docs/ipaq_analysis.pdf); the WHO's GPAQ uses the same two values | Full; the WHO's second-hand |
+| 42 | [Sport measured with sensors, German teenagers 2015](https://doi.org/10.1371/journal.pone.0135630) | Part |
+| 43 | [Resting and activity burn are independent 2026](https://doi.org/10.1113/JP291108) | Abstract |
+| 44 | [The case for the factorial model 2026](https://doi.org/10.1016/j.ajcnut.2026.101336) | Abstract |
+| 45 | [Adaptation to exercise training 2026](https://doi.org/10.1038/s43856-026-01502-z) | Abstract |
+| 46 | [Cutting with and without training 2026](https://doi.org/10.1111/dom.70873) | Abstract |
+| 47 | [More carbohydrate and energy in trained men 2026](https://doi.org/10.3390/nu18121961) | Abstract |
+| 48 | [UK Health Security Agency, minimum calories](https://assets.publishing.service.gov.uk/media/6932d57b0cf0b7e681ff430b/Minimum-calorie-and-nutritional-requirements-rapid-evidence-summary.pdf) | Part |
 
-No retraction was found among the main papers checked; not every paper was checked.
+On 2026-12-23 every paper with a DOI in this document and in [meals-research.md](meals-research.md) was looked up in PubMed: 80 of 84 are there, and none is marked as retracted except the notice cited for that. Corrections were found for [3], [6] and [18].

@@ -14,7 +14,8 @@
      • what sits right before and after   (time to get to and from the gym)
      • the preferred training window      (and how far outside it we'd drift)
      • sensible hours                     (no 6am or 11pm unless asked for)
-     • the meal times                     (don't eat the dinner hour)
+     • the meal times                     (don't eat the dinner hour, or
+                                            start straight after a full plate)
      • the rest of the week's sessions    (rest days between, same time daily,
                                             no muscle on back-to-back days)
 
@@ -46,12 +47,19 @@ const SCORE = Object.freeze({
   noBufferAfter:  8,  // busy straight after — no time to shower and leave
   oddHour:        8,  // per hour trained before 7am or after 10pm
   mealClash:     12,  // per recommended meal hour the session covers
+  fullStomach:    4,  // per hour a session starts short of AFTER_MAIN_MEAL
   nextDay:       15,  // a session on the day before or after another one
   muscleNextDay: 20,  // per muscle trained again the day after (or before)
   sameStart:      6,  // same start hour as another session — builds a habit
   reuse:         25,  // per time this block has already been placed
   volume:       0.1   // per minute of training — bigger blocks win ties
 });
+
+/* Hours from a full plate to training. The US National Library of Medicine says
+   3 to 4 after a full meal; no trial on lifting was found, so it is a
+   preference that the user's own window and free hours outweigh. Snacks are
+   free of it. docs/meals-research.md, section 6. */
+const AFTER_MAIN_MEAL = 3;
 
 const EARLIEST_SENSIBLE = 7;   // training before this hour counts as odd
 const LATEST_SENSIBLE   = 22;  // training past this hour counts as odd
@@ -82,7 +90,9 @@ class Scheduler {
       ? null : WINDOWS[routine.preferredWindow];
 
     const n = routine.nutrition;
-    this.mealHours = n.showMeals && n.isValid() ? n.mealHours : [];
+    const eats = n.showMeals && n.isValid();
+    this.mealHours = eats ? n.mealHours : [];
+    this.mainHours = eats ? n.mainHours : [];
 
     // How heavy each day is, counted once up front.
     this.load = new Map(DayOfWeek.values.map(day => [day,
@@ -227,6 +237,9 @@ class Scheduler {
       if (h < EARLIEST_SENSIBLE || h >= LATEST_SENSIBLE) score -= SCORE.oddHour;
       if (this.mealHours.includes(h)) score -= SCORE.mealClash;
     }
+
+    const last = Math.max(...this.mainHours.filter(h => h < c.start));
+    score -= SCORE.fullStomach * Math.max(0, AFTER_MAIN_MEAL - (c.start - last));
 
     // --- the rest of the week -------------------------------------------
     let uses = 0, habit = false;

@@ -411,21 +411,19 @@ describe("meals", () => {
 });
 
 describe("example meals", () => {
-  test("ideas respect the diet style", () => {
+  test("dishes respect the diet style", () => {
     n.setMealCount(5);
     for (const diet of Object.keys(app.DIETS))
       for (const meal of n.meals)
-        for (const p of app.mealIdeasFor(meal, diet))
-          expect(p.foods.every(([id]) => app.DIETS[diet].allows.includes(app.FOODS[id].kind))).toBe(true);
+        for (const idea of app.dishesFor(meal, { diet }))
+          expect(idea.foods.every(([id]) => app.DIETS[diet].allows.includes(app.FOODS[id].kind))).toBe(true);
   });
 
-  test("portions scale toward the meal's calories, within half to double", () => {
-    const idea = app.MEAL_IDEAS.find(i => i.name === "Chicken, rice & veg");
-    const base = app.totals(idea.foods).kcal;
-    const small = app.portionIdea(idea, base * 0.8);
-    expect(Math.abs(small.kcal - base * 0.8)).toBeLessThan(base * 0.1);
-    const huge = app.portionIdea(idea, base * 10);
-    expect(huge.kcal).toBeLessThanOrEqual(base * 2.1);
+  test("portions scale toward the meal's calories, within what one plate takes", () => {
+    const idea = app.MEAL_IDEAS.find(i => i.name === "Chicken, rice & broccoli");
+    const base = app.totals(idea.foods).kcal, kcal = k => app.totals(app.portionIdea(idea, k)).kcal;
+    expect(Math.abs(kcal(base * 0.8) - base * 0.8)).toBeLessThan(base * 0.1);
+    expect(kcal(base * 10)).toBeLessThanOrEqual(base * 2.1);
   });
 });
 
