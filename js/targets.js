@@ -319,7 +319,6 @@ function timeRange(lo, hi) {
   if (lo < 60) return lo + " min – " + h(hi) + " h";
   return h(lo) === h(hi) ? h(lo) + " h" : h(lo) + "–" + h(hi) + " h";
 }
-function range(lo, hi) { return lo === hi ? String(lo) : lo + "–" + hi; }
 
 /** What it will take: two figures, and the reasoning behind them on demand. */
 function estimateHTML(muscles, open = false) {

@@ -82,3 +82,24 @@ describe("a training day more", () => {
     expect(r.sessions.map(s => s.day + s.startHour + s.block.label).join()).toBe(before);
   });
 });
+
+describe("the sessions the targets usually take, in the week's note", () => {
+  // The page's own wording (workout-view.js), over whichever week is in hand.
+  let at = null;
+  const page = loadApp({ extra: ["js/workout-view.js"], exports: ["volumeNote"],
+    globals: { routine: { extraDayFits: () => at.extraDayFits(), get sessionMinutes() { return at.sessionMinutes; } } } });
+  const note = r => { at = r; return page.volumeNote(r.sessions, r.weeklyVolume()); };
+
+  test("a range is written as one only when its ends differ", () => {
+    let one = 0, two = 0;
+    for (const days of [1, 2, 3]) for (const minutes of app.SESSION_LENGTH_OPTIONS) for (let n = 3; n <= ALL.length; n++) {
+      const { r } = week({ muscles: ALL.slice(0, n), days, minutes }), { low, high } = r.weeklyVolume().estimate.sessions;
+      const said = /usually take (\S+) sessions/.exec(note(r));
+      if (!said) continue;
+      low === high ? one++ : two++;
+      expect(said[1]).toBe(low === high ? String(low) : low + "–" + high);
+    }
+    expect(one).toBeGreaterThan(0);
+    expect(two).toBeGreaterThan(0);
+  });
+});
