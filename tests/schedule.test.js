@@ -536,6 +536,46 @@ describe("found in the 2026-10-22 sweep", () => {
     expect(routine.missedMeals).toEqual([]);
   });
 
+  test("a session keeps three hours from a full plate where the week allows, and a snack asks for none", () => {
+    const routine = new app.WeeklyRoutine();
+    routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
+    routine.preferredWindow = "any";
+    routine.nutrition.setMealCount(4);
+    expect(routine.nutrition.mainHours).toEqual(routine.nutrition.meals.filter(m => m.role === "main").map(m => m.hour));
+    routine.generate();
+    expect(routine.sessions.length).toBeGreaterThan(0);
+    for (const s of routine.sessions) {
+      const before = routine.nutrition.mainHours.filter(h => h < s.startHour);
+      expect(s.startHour - Math.max(...before)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test("a full plate still loses to the time the user asked for", () => {
+    const routine = new app.WeeklyRoutine();
+    routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
+    routine.sessionMinutes = 60;
+    const lunch = routine.nutrition.meals.find(m => m.name === "Lunch").hour;
+    // Only the hour after lunch is free.
+    busyDays(routine, app.FIRST_HOUR, lunch + 1, app.DayOfWeek.values);
+    busyDays(routine, lunch + 2, app.LAST_HOUR + 1, app.DayOfWeek.values);
+    routine.generate();
+    expect(routine.sessions.length).toBeGreaterThan(0);
+    expect(routine.sessions.every(s => s.startHour === lunch + 1)).toBe(true);
+  });
+
+  test("a full plate moved by a session goes after it, not just before it", () => {
+    const routine = new app.WeeklyRoutine();
+    routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
+    routine.sessionMinutes = 60;
+    const lunch = routine.nutrition.meals.find(m => m.name === "Lunch").hour;
+    busyDays(routine, app.FIRST_HOUR, lunch, app.DayOfWeek.values);
+    busyDays(routine, lunch + 1, app.LAST_HOUR + 1, app.DayOfWeek.values);
+    routine.generate();
+    expect(routine.sessions.length).toBeGreaterThan(0);
+    for (const s of routine.sessions)
+      expect(routine.plannedMeals.find(m => m.day === s.day && m.name === "Lunch").hour).toBe(lunch + 1);
+  });
+
   test("meals on one day keep their order", () => {
     const routine = new app.WeeklyRoutine();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("upper"));

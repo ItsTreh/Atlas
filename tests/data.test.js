@@ -113,11 +113,44 @@ describe("foods", () => {
     for (const idea of app.MEAL_IDEAS)
       for (const [id] of idea.foods) expect(app.FOODS[id]).toBeTruthy();
     const byName = n => app.MEAL_IDEAS.find(i => i.name === n);
-    expect(app.fitsDiet(byName("Tofu stir-fry"), "vegan")).toBe(true);
-    expect(app.fitsDiet(byName("Veg omelette & potatoes"), "vegan")).toBe(false);
-    expect(app.fitsDiet(byName("Veg omelette & potatoes"), "vegetarian")).toBe(true);
-    expect(app.fitsDiet(byName("Tuna pasta"), "vegetarian")).toBe(false);
-    expect(app.fitsDiet(byName("Tuna pasta"), "pescatarian")).toBe(true);
+    expect(app.fitsDiet(byName("Tofu stir-fry & rice"), "vegan")).toBe(true);
+    expect(app.fitsDiet(byName("Potato, courgette & feta frittata"), "vegan")).toBe(false);
+    expect(app.fitsDiet(byName("Potato, courgette & feta frittata"), "vegetarian")).toBe(true);
+    expect(app.fitsDiet(byName("Tuna & sweetcorn pasta"), "vegetarian")).toBe(false);
+    expect(app.fitsDiet(byName("Tuna & sweetcorn pasta"), "pescatarian")).toBe(true);
+  });
+
+  test("every diet has at least 8 breakfasts, 10 main meals and 8 snacks", () => {
+    for (const diet of Object.keys(app.DIETS)) for (const [kind, least] of [["breakfast", 8], ["main", 10], ["snack", 8]])
+      expect(app.MEAL_IDEAS.filter(i => i.kinds.includes(kind) && app.fitsDiet(i, diet)).length, diet + " " + kind).toBeGreaterThanOrEqual(least);
+  });
+
+  test("a food's calories are what its protein, carbs and fat give", () => {
+    // 4, 4 and 9 kcal a gram, 2 for fibre. Fruit, leaves and beans differ more, as the databases measure them by the food.
+    for (const [id, food] of Object.entries(app.FOODS)) {
+      const [kcal, protein, carbs, fat, saturated, fibre] = food.per100, sum = protein * 4 + (carbs - fibre) * 4 + fat * 9 + fibre * 2;
+      expect(Math.abs(sum - kcal), id + " " + Math.round(sum) + " against " + kcal).toBeLessThanOrEqual(Math.max(16, kcal * .13));
+      expect(saturated, id).toBeLessThanOrEqual(fat + .05);
+      expect(food.per100.every(v => Number.isFinite(v) && v >= 0), id).toBe(true);
+    }
+  });
+
+  test("a dish has a vegetable or fruit in it, and says what it contains", () => {
+    for (const idea of app.MEAL_IDEAS) {
+      const t = app.totals(idea.foods);
+      expect(t.produce, idea.name).toBeGreaterThanOrEqual(idea.kinds.includes("main") ? 110 : 80);
+      expect(t.fibre, idea.name).toBeLessThanOrEqual(26);
+      expect(idea.minutes, idea.name).toBeGreaterThan(0);
+      expect(idea.how, idea.name).toMatch(/\.$/);
+    }
+    const contains = n => app.containsOf(app.MEAL_IDEAS.find(i => i.name === n).foods);
+    expect(contains("Overnight oats with raspberries")).toEqual(["milk", "gluten", "nuts"]);
+    expect(contains("Falafel & hummus pitta")).toEqual(["gluten", "sesame"]);
+  });
+
+  test("leaving a food out drops every dish that holds it", () => {
+    for (const out of Object.keys(app.LEAVE_OUT)) for (const idea of app.MEAL_IDEAS)
+      if (app.fitsDiet(idea, "any", [out])) expect(app.containsOf(idea.foods), idea.name).not.toContain(out);
   });
 
   test("every meal pattern's shares add up to the whole day", () => {

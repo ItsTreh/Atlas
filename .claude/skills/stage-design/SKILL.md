@@ -86,7 +86,11 @@ readings of what worked: change them freely when something works better.
      which is dark in the dark theme; the phone has no dark theme yet.
    - On a phone, a colour shape never just stops in mid-screen, which "feels a
      bit odd". It leaves by an edge of the screen or falls away behind the body.
-     On the desktop, Nutrition's bands still end at their floor line. **(user)**
+     On the desktop too, a band round you runs off the foot of the screen: cut
+     off above the footer it read as "a white rectangle" across the bottom.
+     Bands round the figure stand on its floor. **(user)**
+   - No index of steps in the footer of Measure or Nutrition: it takes away
+     "the cinematics". Only the way on and back stand there. **(user)**
    - Never fill the muscles with colour: painted marble is "very cheap and
      basic". A chosen muscle is marked by the traces in its own surface, drawn
      in ink, not in its family's colour. **(user)**
@@ -172,6 +176,7 @@ Every design or redesign uses all of them, each at its own point:
 | Does the shape run under a link or a label? | On the desktop, stop the shape short of it; on a phone, lead it round or behind the body (rule 5). Never put a box behind the words **(user)** |
 | Leave the stage halfway through: does anything of it stay on the next one? | Let it go out with the stage |
 | Does small information have a column or a corner to itself? | Set it beside what it is about **(user)** |
+| On a wide screen, do the words at the left still start under ATLAS? | A centred layout leaves the left unused and pushes everything right: start on the page's margin **(user)** |
 | Do the title and the words at the right stand on the menu's edges? | Line them up; in between looks awkward **(user)** |
 | Does each number sit on the thing it measures? | Hours written over the days' names were read as part of the days **(user)** |
 | Is the current thing the largest, in colour, with the others quiet? | Several rows at the foot, all black, are "overstimulating" **(user)** |

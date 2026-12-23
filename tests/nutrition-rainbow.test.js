@@ -112,18 +112,39 @@ describe("Nutrition's rainbow", () => {
     }
   });
 
-  test("the floor line keeps the bands over the footer, and squares off a standing arch by a corner at most", () => {
-    const FOOTER = 830, CORNER = 16;
-    expect(N.FLOOR).toBeLessThan(FOOTER);
+  test("the bands standing round the figure keep off the footer's links", () => {
+    const FOOTER = 824;
     for (const n of plans) {
       const low = (step, from, z = -16) => span(band(R.view(N.shot(step, n)), N.OPEN, N.width(n, from), z), "y")[1], c = n.meals.length;
-      expect(low(0, 0)).toBeLessThan(N.FLOOR);
-      expect(low(N.last(c), 0)).toBeLessThan(N.FLOOR + CORNER);
+      expect(low(0, 0)).toBeLessThan(FOOTER);
+      expect(low(N.last(c), 0)).toBeLessThan(FOOTER);
       n.meals.forEach((m, i) => {
-        for (const h of n.hourBounds(i)) expect(low(1, i, N.zOf(h))).toBeLessThan(N.FLOOR);
-        if (i < c - 1) expect(low(i + 2, i + 1)).toBeLessThan(N.FLOOR + CORNER);
+        for (const h of n.hourBounds(i)) expect(low(1, i, N.zOf(h))).toBeLessThan(FOOTER);
+        if (i < c - 1) expect(low(i + 2, i + 1)).toBeLessThan(FOOTER);
       });
     }
+  });
+
+  test("the band round you leaves by the foot of the screen, outside the footer's links", () => {
+    // The foot of a 5:4 screen is 1026 down the plate. The links stand 48 screen px in from its sides, which is 30 plate px or more, 822 to 874 down.
+    const FOOT = 1026;
+    // Half the width of a 16:10, a 16:9, a 21:9 and a 32:9 screen.
+    for (const half of [720, 800, 1067, 1600]) for (const n of plans) n.meals.forEach((m, i) => {
+      const LINKS = [750 - half, 690 + half], c = N.shot(i + 2, n, half), { knee } = c, plain = N.shot(i + 2, n), low = Math.min(0, knee) - N.BELOW;
+      // A wider screen has a wider doorway and the same camera, so the figure keeps its size.
+      for (const key of ["az", "e", "ty", "d", "cx", "cy", "f", "yaw", "out"]) expect(c[key]).toBe(plain[key]);
+      expect(c.r).toBeGreaterThan(plain.r - 1e-6);
+      const V = R.view(c), cos = Math.cos(c.yaw), sin = Math.sin(c.yaw);
+      const on = (x, y, z) => R.project(V, x * cos + z * sin, y, c.out - x * sin + z * cos);
+      expect(on(0, knee + c.r, 0).y).toBeCloseTo(c.head, 6);
+      for (const side of [-1, 1]) for (const z of [0, -N.DEPTH]) {
+        expect(on(side * c.r, low, z).y).toBeGreaterThan(FOOT);
+        for (let y = low; y <= knee + c.r; y += 1) {
+          const p = on(side * (y > knee ? Math.sqrt(c.r ** 2 - (y - knee) ** 2) : c.r), y, z);
+          if (p.y > 822 && p.y < 874) { if (side < 0) expect(p.x).toBeLessThan(LINKS[0]); else expect(p.x).toBeGreaterThan(LINKS[1]); }
+        }
+      }
+    });
   });
 
   test("the plans tried reach the calorie floor", () => {

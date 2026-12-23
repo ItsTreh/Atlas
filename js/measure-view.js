@@ -71,7 +71,7 @@
   doc.innerHTML = '<div class="mz-plate" id="mz-plate"><div class="mz-pad" id="mz-pad"></div>' +
     '<p id="mz-spoken" aria-live="polite" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)"></p>' +
     '<div class="mz-ro" id="mz-ro"></div></div>';
-  const plate = $("mz-plate"), pad = $("mz-pad"), ro = $("mz-ro"), spokenEl = $("mz-spoken"), foot = $("foot-measure");
+  const plate = $("mz-plate"), pad = $("mz-pad"), ro = $("mz-ro"), spokenEl = $("mz-spoken");
   const layer = cls => { const c = document.createElement("canvas"); c.className = "mz-canvas " + cls; c.setAttribute("aria-hidden", "true"); return c; };
   const backC = layer("mz-back"), frontC = layer("mz-front");
   mount.before(backC); mount.after(frontC);
@@ -514,16 +514,6 @@
     const value = K === "physis" ? SEXN[s.sex] : [...ro.querySelectorAll(".mz-field")].map(f => f.firstChild.value + " " + f.lastChild.textContent).join(" ");
     const said = K ? NAMES[K] + ": " + (own ? value + ". " + ro.querySelector(".mz-line").textContent : "not given") : (B.weighed ? "Estimated resting burn: about " + fmt(Math.round(B.total / 10) * 10) + " kcal a day. " : "") + restLine(B, n);
     if (spokenEl.textContent !== said) spokenEl.textContent = said;
-    // The footer's index: a block a fact, filled in its colour once given; the sum, the four together.
-    morph(foot, STEPS.map((k, i) => {
-      const isRest = k === "rest", given = q => R.stored(q, s) != null;
-      const title = isRest ? "At rest: what the four burn" : NAMES[k] + (given(k) ? ", given" : ", not given");
-      const block = (q, x, w) => '<rect x="' + x + '" y="-6" width="' + w + '" height="12" rx="1" style="fill:' + (given(q) ? "var(--" + PIG[q] + ")" : "transparent") + '; stroke:' + (given(q) ? "transparent" : "var(--ink-faint)") + '; stroke-width:1; transition:fill .3s ease"></rect>';
-      return '<button type="button" data-go="' + i + '" title="' + title + '" aria-label="' + title + '"' + (step === i ? ' aria-current="step"' : "") + '>' +
-        '<svg width="30" height="24" viewBox="-15 -12 30 24" aria-hidden="true">' + (isRest ? KEYS.map((q, j) => block(q, -13.5 + j * 7, 5)).join("") : block(k, -13, 26)) + '</svg>' +
-        '<span>' + NAMES[k] + '</span></button>';
-    }).join(""));
-    foot.hidden = Stages.narrow;
   }
 
   // A line of the sum pointed at lifts its arc.
@@ -609,7 +599,6 @@
     else if (a === "wipe") { room.setState({ cm: null, kg: null, age: null, sex: null, typing: null }); announce("Your measure is cleared"); }
   };
   ro.addEventListener("click", onClick);
-  foot.addEventListener("click", onClick);
 
   /* -------------------------------- each frame -------------------------------- */
   let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";

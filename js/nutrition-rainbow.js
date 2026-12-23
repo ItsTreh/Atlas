@@ -15,9 +15,9 @@ const NUTRITION_RAINBOW = {
   GAP: 1.6,                         // the ground between two bands
   DEPTH: 13,                        // a band, front to back
   PER_KCAL: .039,                   // a band's thickness for a kcal
-  DOORWAY: 760,                     // half the doorway of a band that is round you, in plate px: as wide for every meal
+  DOORWAY: 760,                     // half the doorway of a band that is round you, in plate px, at the least; see doorway()
   KNEE: 40,                         // and how high that band's curve starts
-  FLOOR: 808,                       // the line every band stops at, in plate px: the footer is below it
+  BELOW: 60,                        // and how far its legs run on under the floor, off the foot of the screen
   NIGHT: 46,                        // how far the last hour stands from the figure
   HOUR: 29,                         // an hour along the floor
 
@@ -41,13 +41,28 @@ const NUTRITION_RAINBOW = {
   side(step, count) { return step < 2 || (this.last(count) - step) % 2 ? -1 : 1; },
 
   /**
+   * Half the doorway of a band round you, `thick` px thick with `k` px to its
+   * cm, on a screen `half` as wide as its middle to its side: wide enough that
+   * its legs are past the footer's links where those start, 822 down the
+   * plate, its far edge too. That edge is drawn in towards the figure.
+   */
+  doorway(half, thick, k) {
+    const links = half - 28, far = 1 + this.DEPTH * k / 1100, x = (links + 292) * far - 292, down = 822 - 64 - thick;
+    return Math.max(this.DOORWAY, (x * x + down * down) / (2 * down));
+  },
+
+  /**
    * The camera for a step: square on, from the side, inside each band, from
    * the floor. As MEASURE_RING.shot: it aims at `ty` up the axis from `d`
    * away, `e` degrees up and `az` round, and that point stands at (cx, cy)
    * through a lens of `f`. Inside a band, `out`, `yaw` and `r` say where that
-   * band stands, how it turns to face you and how wide it is.
+   * band stands, how it turns to face you and how wide it is, and `knee` how
+   * high its curve starts; `head` is the top of its doorway, down the plate.
+   * `half` is half the screen's width in plate px. A wider doorway starts its
+   * curve as much lower, so the narrower one is all inside it and the camera is
+   * the same.
    */
-  shot(step, day) {
+  shot(step, day, half = 720) {
     const { OPEN, SPRING, DEPTH } = this, RAD = Math.PI / 180, count = day.meals.length, s = this.scale(day.burn), i = this.mealAt(step, count), side = this.side(step, count);
     if (step === 0 || !count) {
       // Framed for the thickest rainbow, whoever it is for: the rainbow grows and the figure keeps its size.
@@ -60,7 +75,7 @@ const NUTRITION_RAINBOW = {
       return { az: -side * 21, e: -Math.asin(Math.min(.5, 72 / d)) / RAD, ty: 82, d, cx: 720 - side * 244, cy: 560, f };
     }
     // Inside a band: it goes over the whole plate (k plate px to its cm), and the figure stands past it, on the side the words are not.
-    const f = 1100, K = 5.07, th = day.meals[i].kcal * s, k = Math.min(K, 200 / th), r = this.DOORWAY / k, x = 720 - side * 292;
+    const f = 1100, K = 5.07, th = day.meals[i].kcal * s, k = Math.min(K, 200 / th), more = (this.doorway(half, th * k, k) - this.DOORWAY) / k, r = this.DOORWAY / k, x = 720 - side * 292;
     const rest = i < count - 1 ? OPEN + this.width(day, i + 1) : 0, floor = rest ? 806 : 846, top = 64 + this.DOORWAY + th * k;
     let d = 372;
     if (!rest && k < K) {
@@ -78,6 +93,6 @@ const NUTRITION_RAINBOW = {
       while (d < 2400 && !clear()) d += 20;
     }
     const near = d - f / k, off = (x - 720) / k, yaw = Math.atan2(off, near), ty = (top + this.KNEE * k - floor) / (k - f / d);
-    return { az: yaw / RAD, yaw, e: 0, ty, d, cx: x, cy: floor - ty * f / d, f, r, out: Math.hypot(off, near) };
+    return { az: yaw / RAD, yaw, e: 0, ty, d, cx: x, cy: floor - ty * f / d, f, r: r + more, knee: this.KNEE - more, head: 64 + th * k, out: Math.hypot(off, near) };
   }
 };

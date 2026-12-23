@@ -5,7 +5,8 @@
                 weight protein is counted on (proteinKg), and whether a
                 calorie cut is offered (cutFor)
      Targets  → the hours of training, once, as energy burned (trainingLoad)
-     the user → how active the day is outside training, and the goal
+     the user → how active the day is outside training, the hours of other
+                sport (SPORT), and the goal
 
    The evidence, and which numbers are ATLAS's own choices, is in
    docs/nutrition-research.md. Every number here is an ESTIMATE to eat
@@ -15,7 +16,8 @@
 
    Meal times come from an eating window (first and last meal) with the
    meals spread evenly across it; any single meal can then be moved.
-   Food ideas for each meal live in foods.js.
+   The dishes are foods.js's, and which ones make the day day-menu.js's; the
+   plan keeps what the user chose of them.
    -------------------------------------------------------------------------- */
 
 /**
@@ -37,8 +39,8 @@ const GOALS = {
 const ACTIVITY_LEVELS = {
   seated:  { label: "Mostly sitting",     hint: "About half an hour of walking in all" },
   light:   { label: "Some walking",       hint: "About an hour and a half of walking in all" },
-  active:  { label: "On your feet",       hint: "Standing or moving for several hours" },
-  intense: { label: "Hard physical work", hint: "Lifting, digging or carrying, most of the day" }
+  active:  { label: "On your feet",       hint: "Standing or moving for hours, lifting now and then" },
+  intense: { label: "Hard physical work", hint: "Digging or carrying most of the day, like a builder" }
 };
 
 /**
@@ -134,6 +136,13 @@ function proteinKg({ kg, cm = null }) {
    for each muscle. */
 const TRAINING_ENERGY = Object.freeze({ kcalPerKgHour: 3 });
 
+/* Sport besides the planned workouts, in hours a week. One rate for every
+   sport, in kcal per kg and hour above resting: ATLAS's own choice, between the
+   3 and 7 the WHO's questionnaire counts for moderate and vigorous sport. Hours
+   of sport hold breaks: worn sensors put volleyball near 2, football, basketball
+   and tennis near 4 and steady running near 6 (docs/nutrition-research.md). */
+const SPORT = Object.freeze({ kcalPerKgHour: 4, most: 20 });
+
 /* What the user may set the targets to themselves. A body cutFor holds back
    has a shorter range (NutritionPlan.adjustRange). */
 const ADJUST_RANGE = [-0.25, +0.15];
@@ -211,9 +220,29 @@ const MEAL_PATTERNS = {
 };
 const MEAL_COUNTS = Object.keys(MEAL_PATTERNS).map(Number);
 
+/* The largest plate a suggestion makes, about twice the serving of an NHS
+   recipe, and how far past it still does: the calories are an estimate, so a
+   few must not decide. ATLAS's own choices: no study finds a best number. */
+const PLATE_KCAL = 1100, PLATE_CLOSE = 1.1;
+
+/**
+ * The numbers of meals ATLAS suggests, one or two next to each other: three,
+ * or four for muscle gain, where they make the protein easier to reach; more
+ * only once the largest plate would pass PLATE_KCAL. Where it is close, both
+ * suit. They are only shown, never set, so the hours of the week don't hang
+ * on the calories (see mealHours).
+ */
+function suggestedMeals(goal, kcal) {
+  const upTo = most => MEAL_COUNTS.find(n => n >= (goal === "gain" ? 4 : 3) && kcal * Math.max(...MEAL_PATTERNS[n].map(([, share]) => share)) <= most) || Math.max(...MEAL_COUNTS);
+  return [...new Set([upTo(PLATE_KCAL * PLATE_CLOSE), upTo(PLATE_KCAL)])];
+}
+
+/* How many dishes of the days before "Another day" keeps off the next one. */
+const PAST_DISHES = 15;
+
 /* What each kind of meal should be built around. */
 const MEAL_FOCUS = {
-  breakfast: "Protein + slow carbs",
+  breakfast: "Protein + whole grains",
   main:      "Protein + carbs + veg",
   snack:     "Protein + fruit or nuts"
 };
@@ -252,6 +281,7 @@ class NutritionPlan {
     this.measured = measured;
     this.weight = 70; this.unit = "kg"; this.goal = "maintain";
     this.activity = "light";
+    this.sportHours = 0;            // other sport, hours a week (SPORT)
     this.burnInput = null;          // the user's own daily burn, or null to estimate
     this.adjustInput = null;        // the user's own calorie change, or null to recommend
     this.proteinInput = null;       // the user's own protein in g/kg, or null to recommend
@@ -260,6 +290,15 @@ class NutritionPlan {
     this.moved = {};                // meal index → hour the user moved it to
     this.diet = "any";              // see DIETS in foods.js
     this.showMeals = true;
+    this.leaveOut = [];             // ids of LEAVE_OUT in foods.js
+    this.eachDay = false;           // a day of dishes for each weekday, or one for all of them
+    this.day = 0;                   // the weekday being looked at, from Monday; not kept
+    /* Each weekday's dishes; the first is every day's when they are the same. `dishes` is meal
+       index → the dish the user picked, `shown` the dishes the day last came to, kept where they
+       still fit, `asked` what those answered (menuOf), and `past` the ones before "Another day". */
+    this.days = DayOfWeek.values.map(() => ({ dishes: {}, shown: [], asked: 0, past: [] }));
+    this.menus = [];
+    this.mealKcal = null;           // whether a meal shows its calories; null follows the age
   }
 
   /**
@@ -309,10 +348,12 @@ class NutritionPlan {
    */
   snapshot() {
     return {
-      weight: this.weight, unit: this.unit, goal: this.goal, activity: this.activity,
+      weight: this.weight, unit: this.unit, goal: this.goal, activity: this.activity, sportHours: this.sportHours,
       burnInput: this.burnInput, adjustInput: this.adjustInput, proteinInput: this.proteinInput,
       mealsPerDay: this.mealsPerDay, firstMeal: this.firstMeal, lastMeal: this.lastMeal,
-      moved: { ...this.moved }, diet: this.diet, showMeals: this.showMeals
+      moved: { ...this.moved }, diet: this.diet, showMeals: this.showMeals,
+      leaveOut: [...this.leaveOut], eachDay: this.eachDay, mealKcal: this.mealKcal,
+      days: this.days.map(d => ({ dishes: { ...d.dishes }, shown: [...d.shown], asked: d.asked, past: [...d.past] }))
     };
   }
 
@@ -332,6 +373,7 @@ class NutritionPlan {
     if (snap.weight === null || num(snap.weight)) this.weight = snap.weight;
     if (known(GOALS, snap.goal)) this.goal = snap.goal;
     if (known(ACTIVITY_LEVELS, snap.activity)) this.activity = snap.activity;
+    if (num(snap.sportHours)) this.sportHours = clamp(Math.round(snap.sportHours), [0, SPORT.most]);
     if (known(DIETS, snap.diet)) this.diet = snap.diet;
     if (typeof snap.showMeals === "boolean") this.showMeals = snap.showMeals;
     // Zero means no number of the user's own, as setBurn has it: the estimate.
@@ -351,6 +393,18 @@ class NutritionPlan {
     const h = this.hours;
     if (h.some((hour, i) => hour < FIRST_HOUR || hour > LAST_HOUR || (i && hour <= h[i - 1])))
       this.moved = {};
+    // Dishes by name: one no longer in foods.js is forgotten.
+    const dish = name => typeof name === "string" && DISH_BY_NAME.has(name), list = v => Array.isArray(v) ? v : [];
+    if (Array.isArray(snap.leaveOut)) this.leaveOut = Object.keys(LEAVE_OUT).filter(k => snap.leaveOut.includes(k));
+    if (typeof snap.eachDay === "boolean") this.eachDay = snap.eachDay;
+    if (Array.isArray(snap.days)) this.days = this.days.map((_, d) => {
+      const kept = snap.days[d] || {}, picks = kept.dishes && typeof kept.dishes === "object" ? Object.entries(kept.dishes) : [];
+      return { dishes: Object.fromEntries(picks.filter(([i, name]) => /^\d+$/.test(i) && Number(i) < this.mealsPerDay && dish(name))),
+               shown: list(kept.shown).slice(0, this.mealsPerDay).map(name => dish(name) ? name : null),
+               asked: num(kept.asked) ? kept.asked : 0,
+               past: list(kept.past).filter(dish).slice(-PAST_DISHES) };
+    });
+    if (snap.mealKcal === null || typeof snap.mealKcal === "boolean") this.mealKcal = snap.mealKcal;
   }
 
   /* ---------------------------- recommendation --------------------------- */
@@ -372,14 +426,16 @@ class NutritionPlan {
 
   /** The day outside training. */
   get baseBurn() { return dailyBurn(this.body, this.activity).kcal; }
-  /** Daily burn from the day plus the planned training — the fallback when the user has no number. */
+  /** What the other sport burns above resting, a day. */
+  get sportKcal() { return Math.round(this.weightKg * this.sportHours * SPORT.kcalPerKgHour / 7); }
+  /** Daily burn from the day, the planned training and the sport — the fallback when the user has no number. */
   get estimatedBurn() { return this.estimateFor(this.activity).burn; }
   /**
    * The estimate at an activity level: the `burn`, and the `range` about 2 in
    * 3 people like this one fall in, or null unless all four facts are given.
    */
   estimateFor(activity) {
-    const b = this.body, { kcal, error } = dailyBurn(b, activity), to50 = v => Math.round(v / 50) * 50, burn = to50(kcal + this.load.kcalPerDay);
+    const b = this.body, { kcal, error } = dailyBurn(b, activity), to50 = v => Math.round(v / 50) * 50, burn = to50(kcal + this.load.kcalPerDay + this.sportKcal);
     return { burn, range: b.cm === null || b.age === null || b.sex === null ? null : [to50(burn - error), to50(burn + error)] };
   }
   get burnIsEstimate() { return this.burnInput === null; }
@@ -395,6 +451,8 @@ class NutritionPlan {
   }
   /** Picking an activity level means using the estimate again. */
   setActivity(activity) { this.activity = activity; this.burnInput = null; }
+  /** So does setting the hours of sport. */
+  setSport(hours) { this.sportHours = Math.max(0, Math.min(SPORT.most, Math.round(hours))); this.burnInput = null; }
 
   /** The change from burn: the user's, held to what this body may set, or the recommendation. */
   get adjust() {
@@ -416,12 +474,12 @@ class NutritionPlan {
   }
 
   /**
-   * The least a cut comes to: what the body burns at rest plus its training,
-   * and never under KCAL_FLOOR, but no more than the burn itself.
+   * The least a cut comes to: what the body burns at rest plus its training
+   * and sport, and never under KCAL_FLOOR, but no more than the burn itself.
    */
   get floor() {
     const { sex } = this.body, least = sex === "female" ? KCAL_FLOOR.female : KCAL_FLOOR.other;
-    return Math.min(this.burn, Math.ceil(Math.max(least, restingBurn(this.body).total + this.load.kcalPerDay) / 10) * 10);
+    return Math.min(this.burn, Math.ceil(Math.max(least, restingBurn(this.body).total + this.load.kcalPerDay + this.sportKcal) / 10) * 10);
   }
   get kcal() { return this.kcalAt(this.adjust); }
   /** The day's target at a change from burn, to the nearest 10. */
@@ -459,6 +517,7 @@ class NutritionPlan {
 
   /** Sets the meal count, widening the eating window if it is too tight. */
   setMealCount(n) {
+    if (n !== this.mealsPerDay) for (const d of this.days) Object.assign(d, { dishes: {}, shown: [] });
     this.mealsPerDay = n; this.moved = {};
     this.setWindow(this.firstMeal, this.lastMeal);
   }
@@ -491,6 +550,11 @@ class NutritionPlan {
   get mealHours() {
     const count = (MEAL_PATTERNS[this.mealsPerDay] || MEAL_PATTERNS[3]).length;
     return this.hours.slice(0, count);
+  }
+  /** The hours of the full plates among `mealHours`: training soon after one is uncomfortable. */
+  get mainHours() {
+    const pattern = MEAL_PATTERNS[this.mealsPerDay] || MEAL_PATTERNS[3];
+    return this.mealHours.filter((_, i) => pattern[i][0] === "main");
   }
   /** The earliest and latest hour meal `index` can move to. */
   hourBounds(index) {
@@ -527,4 +591,84 @@ class NutritionPlan {
       };
     });
   }
+  /** The numbers of meals ATLAS suggests for this goal and these calories. */
+  get suggestedMeals() { return suggestedMeals(this.goal, this.kcal); }
+
+  /* ------------------------------- dishes ------------------------------- */
+
+  /** True when a meal shows its calories: the user's choice, else not under 18. */
+  get showsMealKcal() { return this.mealKcal ?? !(this.body.age !== null && this.body.age < 18); }
+
+  /** The kept dishes of the day being looked at. */
+  get today() { return this.days[this.eachDay ? this.day : 0]; }
+  /** The dishes the other weekdays have, which this one should not repeat. */
+  otherDays(today = this.today) { return this.eachDay ? this.days.filter(d => d !== today).flatMap(d => d.shown).filter(name => name && !today.shown.includes(name)) : []; }
+
+  /** What the day's dishes have to come to and may be made of, for day-menu.js. */
+  get menuAsk() { return this.askFor(this.today, this.leftFor(this.eachDay ? this.day : 0)); }
+  /**
+   * What the week leaves a day of the foods with a weekly limit (weekLimits):
+   * a seventh when every day is the same, else what the days before it left.
+   */
+  leftFor(day) {
+    const less = (from, by) => Object.fromEntries(Object.entries(from).map(([k, g]) => [k, by(k, g)]));
+    if (!this.eachDay) return less(weekLimits(this.body), (k, g) => g / 7);
+    if (!day) return weekLimits(this.body);
+    const had = weekGrams(this.menuOf(day - 1).plates.flatMap(p => p.foods));
+    return less(this.menus[day - 1].left, (k, g) => Math.max(0, g - had[k]));
+  }
+  /** The foods with a weekly limit (WEEK_FOODS) that the day being looked at takes past it. */
+  get overWeek() {
+    return overLeft(this.menu.plates.flatMap(p => p.foods), this.menuAsk.left);
+  }
+  askFor({ dishes, past }, left) {
+    const body = this.body, meals = this.meals.map(({ index, name, kind, role, kcal, protein }) => ({ index, name, kind, role, kcal, protein }));
+    // Protein powder only for someone known to be 18.
+    return { meals, kcal: this.kcal, protein: this.protein, needs: dailyNeeds(body), diet: this.diet, leaveOut: this.leaveOut,
+             powder: body.age !== null && body.age >= 18, chosen: meals.map(m => dishes[m.index]), past, left };
+  }
+  /**
+   * The day's dishes (dayMenu), worked out again only when something they rest
+   * on has changed. The dishes shown before stay where they still do well, so
+   * a small change of the plan does not serve a different day.
+   */
+  get menu() { return this.menuOf(this.eachDay ? this.day : 0); }
+  /**
+   * A weekday's dishes. The days before it are worked out first, so a week is
+   * the same whichever day is opened. A day that already answers this ask (by
+   * its hash, `asked`) keeps its dishes exactly, so a reload changes none and
+   * neither does a new dish on another day, unless the week's limits need it to.
+   */
+  menuOf(day) {
+    const it = this.days[this.eachDay ? day : 0], ask = this.askFor(it, this.leftFor(day)), key = JSON.stringify(ask), had = this.menus[day];
+    if (had && had.key === key && had.it === it) return had.menu;
+    const asked = [...JSON.stringify({ ...ask, left: null })].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0) | 0, 7);
+    const make = chosen => dayMenu({ ...ask, chosen, past: [...ask.past, ...this.otherDays(it)], kept: it.shown });
+    let menu = make(asked === it.asked ? it.shown : ask.chosen);
+    if (asked === it.asked && overLeft(menu.plates.flatMap(p => p.foods), ask.left).length) menu = make(ask.chosen);
+    this.menus[day] = { it, key, menu, left: ask.left }; it.asked = asked;
+    it.shown = menu.plates.map(p => p.idea && p.idea.name);
+    return menu;
+  }
+  /** The whole week's dishes, Monday first; the same day seven times when they don't differ. */
+  get weekMenus() { return DayOfWeek.values.map((_, d) => this.menuOf(this.eachDay ? d : 0)); }
+  /** The other dishes a meal could have, the best for the day first. */
+  otherDishes(index) { const ask = this.menuAsk; return otherDishes(this.menu, index, { ...ask, past: [...ask.past, ...this.otherDays()] }); }
+  /** Picks a dish for a meal; the others adjust to it. */
+  setDish(index, name) { if (DISH_BY_NAME.has(name)) { this.menu; this.today.dishes = { ...this.today.dishes, [index]: name }; } }
+  /** A different day: nothing picked, and today's dishes last in line. */
+  anotherDay() {
+    const had = this.menu.plates.filter(p => p.idea).map(p => p.idea.name);
+    Object.assign(this.today, { past: [...this.today.past, ...had].slice(-PAST_DISHES), dishes: {}, shown: [] });
+  }
+  /** Looks at another weekday, round from Sunday to Monday. */
+  showDay(day) { this.day = (day + 7) % 7; }
+  /** The same dishes every day, which are then the ones being looked at, or other ones each weekday. */
+  setEachDay(on) {
+    if (on === this.eachDay) return;
+    if (!on) { const { day, days } = this; [days[0], days[day]] = [days[day], days[0]]; this.day = 0; }
+    this.eachDay = on;
+  }
+  /** Leaves a food out, or takes it back in. */
+  toggleLeaveOut(id) { this.leaveOut = Object.keys(LEAVE_OUT).filter(k => (k === id) !== this.leaveOut.includes(k)); }
 }

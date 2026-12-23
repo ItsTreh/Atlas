@@ -60,7 +60,7 @@ The maths behind the weekly sets isn't evidenced yet: that is the work now.
 
 Measure puts one flat band of colour round the marble and asks one question at a time. The band sits at the crown for your height, widens at the waist with your weight, lies on the floor as a dial for your years, a block a year, and turns at the hips for the sex the resting-burn equation uses. Each question is seen by its own camera: from the floor, close, from above, level and wide.
 
-Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term, with the range most people fall in once all four facts are given. Without a weight there is no estimate. Nothing moves until you move it. [`docs/measure-research.md`](docs/measure-research.md) has the evidence.
+Drag the ring, use the arrow keys, or type the large number at the right. Scroll to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term, with the range most people fall in once all four facts are given. Without a weight there is no estimate. Nothing moves until you move it. [`docs/measure-research.md`](docs/measure-research.md) has the evidence.
 
 Nutrition works out your daily burn from all four facts, and never suggests eating less than you burn at rest and in training.
 
@@ -82,15 +82,15 @@ Nutrition works out your daily burn from all four facts, and never suggests eati
 
 <br>
 
-Your day is a thick flat rainbow round the marble: a band a meal, as thick as the meal's calories, in the colour of its time of day. Scroll, use the arrow keys, the footer's index or press a band to walk the day. Nothing moves until you move it.
+Your day is a thick flat rainbow round the marble: a band a meal, as thick as the meal's calories, in the colour of its time of day. Scroll, use the arrow keys or press a band to walk the day. Nothing moves until you move it.
 
 - **Your day:** how much you move outside training, from mostly sitting to hard physical work. The answer is a walk behind the figure, pressed into soft ground: each footprint is five minutes, and the more you move, the longer and more worn the path. Beside it, what you burn in a day.
 - **The goal:** fat loss, muscle gain or maintenance, each showing the change it makes. Fat loss follows your measurements: it isn't offered when your weight is low for your height, and under 18 only when you are overweight for your age. Point at one to see the rainbow swell or slim, or pull the rainbow wider or in to set your own calories. How it's worked out is one press away, line by line, with your protein to adjust. Your daily burn comes from the four facts on Measure, how much you move and your training.
-- **The meals:** the rainbow opens along the hours. One sentence says how many meals, from which hour to which, eating what; each word opens its choices, and each arch slides to another hour.
-- **Each meal:** its band comes round you, and what still stands round the figure is what is left to eat. It shows the hour, the calories and protein, and an example plate portioned to them. Point at a food to see its share of the band, or ask for another dish.
-- **The day:** the bands come home one by one as the total counts up, with each meal's dish beside them.
+- **The meals:** the rainbow opens along the hours. One sentence says how many meals, from which hour to which, eating what, leaving out what, and whether each weekday gets its own dishes; each word opens its choices, and each arch slides to another hour. ATLAS suggests how many meals fit the calories.
+- **Each meal:** its band comes round you, and what still stands round the figure is what is left to eat. It shows the hour, the calories, and one of 91 dishes portioned to them, with what it gives, what it contains and how to make it. Point at a food to see its share of the band, or ask for another dish: the other meals adjust, so the day still balances.
+- **The day:** the bands come home one by one as the total counts up, with each meal's dish beside them and what the day reaches: fibre, vegetables, salt, minerals and vitamins. *Another day* gives different dishes. For adults, a page off it explains creatine and protein powder.
 
-Every calorie and protein figure is an estimate and says how it was worked out. The maths follows published research, in [docs/nutrition-research.md](docs/nutrition-research.md); the meals and dishes aren't researched yet.
+Every calorie and protein figure is an estimate and says how it was worked out. The maths follows published research, in [docs/nutrition-research.md](docs/nutrition-research.md), and the dishes and how they balance in [docs/meals-research.md](docs/meals-research.md).
 
 </details>
 
@@ -226,7 +226,8 @@ js/                      ── data and logic: no page code, all tested ──
   distribution.js        spreads each muscle's weekly sets over the training days
   routine.js             WeeklyRoutine, the shared plan; places the week and its meals
   scheduler.js           finds the days and hours for the sessions
-  nutrition.js, foods.js calorie and protein targets; foods, diets, example meals
+  nutrition.js, foods.js calorie and protein targets; foods, dishes, diets
+  day-menu.js            picks and portions the day's dishes so they balance each other
   measure.js             the measure's four facts and the resting-burn estimate
   measure-ring.js        Measure's ring as numbers: its size, its cameras and the burn's arcs
   nutrition-rainbow.js   Nutrition's rainbow as numbers: its bands and its cameras
@@ -292,7 +293,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 
 **After that**
 1. Make Measure's data affect the training algorithm.
-2. Research Nutrition's meals and recipes, then the budget.
+2. Later: what the dishes cost.
 3. Evidence the Week plan's maths.
 4. Build Targets' phone design into the app, then design the other three stages for the phone.
 5. Add a backend, then My Atlas for returning users, with saved data.
