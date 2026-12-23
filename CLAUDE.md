@@ -3,8 +3,8 @@
 ATLAS is a weekly training planner that runs in the browser. It has four stages:
 
 1. **Targets**: pick muscles on an anatomy figure.
-2. **Measure**: height, weight, age and sex, for Nutrition's estimates (`measure.js`; Nutrition reads the weight; Measure shows the resting-burn estimate the four make, which Nutrition doesn't read yet).
-3. **Nutrition**: calorie and protein targets worked out from that training.
+2. **Measure**: height, weight, age and sex, for Nutrition's estimates (`measure.js`). Measure shows the resting burn the four make; Nutrition uses it only as the lowest it suggests.
+3. **Nutrition**: calorie and protein targets worked out from all four facts and the training (`docs/nutrition-research.md`).
 4. **Week plan**: sessions, exercises and meals placed into the user's free hours.
 
 One sculpture runs through all four, its camera moving between stages (`docs/redesign.md`).
@@ -26,6 +26,8 @@ npm test                                   # Vitest: logic and anatomy model tes
 npm run build:anatomy                      # procedural figure → js/anatomy-model.js
 npm run build:anatomy-authored assets/anatomy/male-body.manifest.json
                                            # male-body.glb → js/anatomy-model-male-body.js
+npm run build:sole                         # the sculpture's left sole → js/marble-sole.js (Nutrition's
+                                           # footprints); again only if its feet change
 ```
 
 Blender 5.2.2 is **not on PATH**, so use `/Applications/Blender.app/Contents/MacOS/Blender`. Run it headless with `-b --factory-startup --python <script>`, and set `PYTHONDONTWRITEBYTECODE=1` so no `__pycache__` lands in the repo.

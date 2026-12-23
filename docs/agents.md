@@ -49,7 +49,7 @@ under **Seen in passing** and don't investigate it.
 | `js/anatomy-sculpture.js`, `js/anatomy-cartography.js`, `js/anatomy-model*.js` (generated: change the source, rebuild), `tools/anatomy/`, `assets/anatomy/` (never edit the `.blend` or the paint) | `anatomy-implementation` |
 | `js/anatomy-regions.js`, `js/anatomy.js`, `js/anatomy-stage.js`, `js/selection.js`, `js/programs.js`, `js/model.js` (muscles) | `anatomy` |
 | `js/exercises.js`, `js/workouts.js`, `js/estimate.js`, `js/evidence.js`, `js/distribution.js`, `js/workout-view.js` | `training` |
-| `js/nutrition.js`, `js/foods.js`, `js/nutrition-rainbow.js`, `js/nutrition-view.js` | `nutrition` |
+| `js/nutrition.js`, `js/foods.js`, `js/nutrition-rainbow.js`, `js/nutrition-walk.js`, `js/soft-ground.js`, `js/nutrition-view.js` | `nutrition` |
 | `js/routine.js`, `js/scheduler.js`, `js/week-view.js`, `js/week-line.js` | `schedule` |
 | `css/styles.css`, `js/targets.js` (layout and copy only) | `ui-ux` |
 | `index.html`, `js/app.js`, `js/stages.js`, `js/render.js`, `js/storage.js`, `README.md`, `docs/`, `CLAUDE.md` | the lead |
@@ -108,7 +108,8 @@ once it has).
   names the muscle under a canvas point).
 - **Measure:** one fact at a time (`measure-view.js`), typed into `.mz-in`
   or set on the ring drawn around the figure.
-- **Nutrition:** `#nutrition-panel`; goals `[data-act="goal"]`, then the
+- **Nutrition:** `#nutrition-panel`; how much you move
+  `[data-act="activity"]`, goals `[data-act="goal"]`, then the
   day walked one meal at a time.
 - **Week plan:** `#week-panel`; the hours, the week, then a page for each
   training day (the footer's index, `#foot-week button`). Drag along the line

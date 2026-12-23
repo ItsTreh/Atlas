@@ -109,11 +109,11 @@ Leaving the figure out under 18 would be **our choice**, made for care. It is no
 
 ## 7. What it hands to Nutrition
 
-Measure gives the total unrounded, whether the weight is the user's own, and the range. Nutrition does not use it yet: it multiplies body weight by a fixed number.
+Measure gives the total unrounded, whether the weight is the user's own, and the range. When this was written Nutrition multiplied body weight by a fixed number; it has used all four facts since its own research (`docs/nutrition-research.md`).
 
 That shortcut looks too low for young and light people. Below, both are for a day with little activity, before training is added in Nutrition; the official figure (US and Canada, 2023) covers all activity of someone inactive [43], so the two are not measured quite alike.
 
-| Person | At rest | Nutrition today, "mostly seated" | Official, "inactive" |
+| Person | At rest | Nutrition then, "mostly seated" | Official, "inactive" |
 |---|---|---|---|
 | Man, 25, 178 cm, 75 kg | 1,743 | 1,950 | 2,697 |
 | Woman, 25, 165 cm, 60 kg | 1,345 | 1,560 | 2,056 |

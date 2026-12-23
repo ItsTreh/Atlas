@@ -3,11 +3,10 @@
    sex the resting-burn equation should use), asked on the Measure
    stage between Targets and Nutrition (measure-view.js).
 
-   They are meant to turn Nutrition's estimates from an average into the
-   user's own. So far Nutrition reads the weight (NutritionPlan.weightKg);
-   Measure itself shows the resting-burn estimate the four make
-   (restingBurn), which Nutrition does not read yet. Kept in this
-   browser only (storage.js, saveMeasure).
+   They turn Nutrition's estimates from an average into the user's own
+   (NutritionPlan.body). Measure itself shows the resting-burn estimate the
+   four make (restingBurn), which Nutrition uses as the lowest it suggests.
+   Kept in this browser only (storage.js, saveMeasure).
    ========================================================================= */
 
 /* What the page accepts, in cm, kg and years. The weights match Nutrition's
@@ -74,7 +73,8 @@ const bodyMeasure = new BodyMeasure();
      - the range is 10% either way (`within`, the share studies count as
        accurate), and only with all four facts: it covers the equation's
        error, not a fact that is missing.
-   Shown on Measure only; Nutrition's daily burn does not read it yet. */
+   Shown on Measure. Nutrition's daily burn has its own equation; this is
+   part of the least it suggests eating (NutritionPlan.floor). */
 const RESTING_BURN = Object.freeze({
   source: "Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr. 1990;51(2):241–7.",
   url: "https://doi.org/10.1093/ajcn/51.2.241",

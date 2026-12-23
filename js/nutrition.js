@@ -1,24 +1,17 @@
 /* --------------------------------------------------------------------------
-   Nutrition. Still deliberately a light model, but built from the whole plan
-   rather than from body weight alone.
+   Nutrition: how much to eat, worked out from the stages before it.
 
-     daily burn  → the user's own number, or a rough estimate: their day
-                   outside the gym from body weight and activity, plus the
-                   training the routine plans
-     goal        → a percentage above or below that burn
-     body weight → the protein target
+     Measure  → height, weight, age and sex: the day's burn (dailyBurn), the
+                weight protein is counted on (proteinKg), and whether a
+                calorie cut is offered (cutFor)
+     Targets  → the hours of training, once, as energy burned (trainingLoad)
+     the user → how active the day is outside training, and the goal
 
-   The goal does not fix the numbers. Each goal names a span for its calorie
-   change and its protein, and what the user trains decides where in that
-   span the recommendation lands (see recommendTargets). The user can then
-   set either number themselves; clearing it goes back to the recommendation.
-
-   The body weight is the one given on the Measure stage (measure.js);
-   the plan's own, from before Measure asked for it, is the fallback.
-
-   Every number here is an ESTIMATE to eat against, not a prescription.
-   A real figure would need age, height, sex, body composition and a few
-   weeks of tracking; the page says so wherever the numbers appear.
+   The evidence, and which numbers are ATLAS's own choices, is in
+   docs/nutrition-research.md. Every number here is an ESTIMATE to eat
+   against, not a prescription, and the page says so wherever one appears.
+   The user can set the burn, the calorie change and the protein themselves;
+   clearing one goes back to the recommendation.
 
    Meal times come from an eating window (first and last meal) with the
    meals spread evenly across it; any single meal can then be moved.
@@ -26,75 +19,134 @@
    -------------------------------------------------------------------------- */
 
 /**
- * Goals. `adjust` is the span of the change from daily burn: -0.2 means eat
- * about 20% below it. `protein` is the span in grams per kg of body weight,
- * shown to the user as the usual range. `adjustBy` names the part of the
- * training load (see trainingLoad) that moves the calorie change across its
- * span; protein always moves with how hard the week is.
- *
- *   lose  — the more you train, the smaller the deficit, so sessions stay fuelled
- *   gain  — the more of your body you train, the more a surplus can build
+ * Goals. `change` is the change from daily burn: -0.2 means eat 20% below
+ * it (cutFor can make a cut smaller). `protein` is in grams per kg of
+ * proteinKg(), `usual` the range shown beside it. Neither depends on the
+ * training: it is already in the burn, and no study was found for more.
  */
 const GOALS = {
-  lose:     { label: "Fat loss",        adjust: [-0.20, -0.15], adjustBy: "load",
-              protein: [1.8, 2.7],
-              blurb: "Eat below your burn. Higher protein helps keep muscle while you lose." },
-  gain:     { label: "Muscle gain",     adjust: [+0.05, +0.12], adjustBy: "coverage",
-              protein: [1.6, 2.2],
-              blurb: "A small surplus — enough to build, without piling on fat." },
-  maintain: { label: "Maintenance",     adjust: [0, 0],         adjustBy: null,
-              protein: [1.6, 2.2],
-              blurb: "Eat what you burn. Recomposition happens slowly here." },
-  fitness:  { label: "General fitness", adjust: [0, 0],         adjustBy: null,
-              protein: [1.2, 1.8],
-              blurb: "Fuel training and recovery without chasing a body change." }
+  lose:     { label: "Fat loss",    change: -0.20, protein: 1.9, usual: [1.6, 2.4] },
+  gain:     { label: "Muscle gain", change: +0.10, protein: 1.6, usual: [1.6, 2.2] },
+  maintain: { label: "Maintenance", change: 0,     protein: 1.4, usual: [1.2, 2.0] }
 };
 
-/* Rough daily burn per kg of body weight, by how active the day is OUTSIDE
-   training — the planned sessions are added on top (see trainingLoad), so
-   they are never counted twice. Without height, age and sex this is only a
-   start. */
+/* How active the day is OUTSIDE training; the planned sessions are added on
+   top, so they are never counted twice. In the order of the levels in
+   DAILY_BURN. The first two hints follow the guideline's own examples; the
+   last two are ATLAS's wording. */
 const ACTIVITY_LEVELS = {
-  seated:  { label: "Mostly seated",  kcalPerKg: 26, hint: "Desk job, little walking" },
-  light:   { label: "Lightly active", kcalPerKg: 29, hint: "On your feet some of the day" },
-  active:  { label: "Active",         kcalPerKg: 32, hint: "Walk a lot, or a physical job" },
-  intense: { label: "Very active",    kcalPerKg: 36, hint: "Hard physical work most days" }
+  seated:  { label: "Mostly sitting",     hint: "About half an hour of walking in all" },
+  light:   { label: "Some walking",       hint: "About an hour and a half of walking in all" },
+  active:  { label: "On your feet",       hint: "Standing or moving for several hours" },
+  intense: { label: "Hard physical work", hint: "Lifting, digging or carrying, most of the day" }
 };
 
 /**
- * What a planned session costs, for the burn estimate.
- *
- * `kcalPerKgHour` is the energy a lifting session burns above resting, per
- * kg of body weight and hour, rests included: the low end for training
- * small muscles (arms, calves), the high end for the big ones that carry
- * heavy compound lifts (see bigShare in trainingLoad). `heavyWeekHours` is
- * the week that counts as a hard one; protein sits at the top of its range
- * from there.
+ * The day's burn: the US and Canadian equations of 2023 (Dietary Reference
+ * Intakes for Energy, National Academies, table 5-5), in kcal a day.
+ * One row a level, inactive to very active: [constant, per year, per cm, per
+ * kg]. `error` is the guideline's standard error for one person (table 5-8):
+ * about 2 in 3 people are within it when the level is right.
  */
-const TRAINING_ENERGY = Object.freeze({
-  kcalPerKgHour:  [3, 5],
-  heavyWeekHours: 6
+const DAILY_BURN = Object.freeze({
+  adultFrom: 19,
+  growth: 20,                       // what growing takes, 14 to 18
+  adult: {
+    male:   { error: 342, levels: [[753.07, -10.83, 6.50, 14.10], [581.47, -10.83, 8.30, 14.94],
+                                   [1004.82, -10.83, 6.52, 15.91], [-517.88, -10.83, 15.61, 19.11]] },
+    female: { error: 241, levels: [[584.90, -7.01, 5.72, 11.71], [575.77, -7.01, 6.60, 12.14],
+                                   [710.25, -7.01, 6.54, 12.34], [511.83, -7.01, 9.07, 12.56]] }
+  },
+  teen: {
+    male:   { error: 258, levels: [[-447.51, 3.68, 13.01, 13.15], [19.12, 3.68, 8.62, 20.28],
+                                   [-388.19, 3.68, 12.66, 20.46], [-671.75, 3.68, 15.38, 23.25]] },
+    female: { error: 221, levels: [[55.59, -22.25, 8.43, 17.07], [-297.54, -22.25, 12.77, 14.73],
+                                   [-189.55, -22.25, 11.74, 18.34], [-709.59, -22.25, 18.22, 14.25]] }
+  }
 });
 
-/* What the user may set the targets to themselves. */
-const ADJUST_RANGE = [-0.30, +0.20];
+/**
+ * The day's burn outside training for a body, unrounded, and its `error`.
+ * A height or age not given is the marble's (RESTING_BURN.marble, as on
+ * Measure); a sex not said takes the middle of the two equations, and half
+ * the gap between them joins the error. A level never gives less than the
+ * one below it, which the raw equations do for some short, light men.
+ */
+function dailyBurn({ kg, cm = null, age = null, sex = null }, activity) {
+  const years = age ?? RESTING_BURN.marble.age, tall = cm ?? RESTING_BURN.marble.cm;
+  const adult = years >= DAILY_BURN.adultFrom, table = adult ? DAILY_BURN.adult : DAILY_BURN.teen;
+  const upTo = Object.keys(ACTIVITY_LEVELS).indexOf(activity) + 1;
+  const of = sex => Math.max(...table[sex].levels.slice(0, upTo).map(([c, y, h, w]) => c + y * years + h * tall + w * kg)) + (adult ? 0 : DAILY_BURN.growth);
+  if (table[sex]) return { kcal: of(sex), error: table[sex].error };
+  const m = of("male"), f = of("female");
+  return { kcal: (m + f) / 2, error: Math.hypot(table.male.error, (m - f) / 2) };
+}
+
+/** Body mass index, or null without a height. */
+const bmiOf = ({ kg, cm = null }) => cm ? kg / (cm / 100) ** 2 : null;
+
+/* The BMI lines a cut is judged by: under the first a weight is low, from the
+   second it is overweight. Adults have one pair. Under 18 the lines are those
+   that lead to it (Cole and Lobstein 2012, the international table), read at
+   the middle of each year of age. */
+const BMI_LINES = Object.freeze({
+  adult: [18.5, 25],
+  male:   { 14: [16.69, 22.95], 15: [17.26, 23.59], 16: [17.79, 24.18], 17: [18.28, 24.73] },
+  female: { 14: [17.16, 23.60], 15: [17.68, 24.13], 16: [18.08, 24.53], 17: [18.38, 24.85] }
+});
+function bmiLines({ age, sex }) {
+  if (age >= 18) return BMI_LINES.adult;
+  if (BMI_LINES[sex]) return BMI_LINES[sex][age];
+  // Sex not said: the higher of each line, so a cut is only offered where both would.
+  return [0, 1].map(i => Math.max(BMI_LINES.male[age][i], BMI_LINES.female[age][i]));
+}
+
+/* How deep a cut goes. The sizes are ATLAS's choices inside the evidence. */
+const CUT = Object.freeze({ most: 500, small: -0.10, olderFrom: 65 });
+
+/**
+ * Whether a calorie cut is offered to a body, decided by its measurements:
+ *   why      null when it is; else "facts" (height or age is missing),
+ *            "low" (the weight is low for the height) or "healthy" (under 18,
+ *            and not overweight for the age)
+ *   small    "young" or "older" when only a small cut is suggested
+ */
+function cutFor({ kg, cm = null, age = null, sex = null }) {
+  if (cm === null || age === null) return { why: "facts", small: null };
+  const bmi = bmiOf({ kg, cm }), [low, over] = bmiLines({ age, sex });
+  if (bmi < low) return { why: "low", small: null };
+  if (age < 18) return bmi < over ? { why: "healthy", small: null } : { why: null, small: "young" };
+  return { why: null, small: age >= CUT.olderFrom ? "older" : null };
+}
+
+/**
+ * The weight protein is counted on: all of it up to a BMI of 25, then a
+ * quarter of what is above, since fat needs little. Without a height, all.
+ */
+function proteinKg({ kg, cm = null }) {
+  if (cm === null) return kg;
+  const at25 = 25 * (cm / 100) ** 2;
+  return kg <= at25 ? kg : at25 + (kg - at25) * .25;
+}
+
+/* What a lifting session burns above resting, per kg of body weight and hour,
+   rests included. Measured sessions give about 2.6 to 3.5; none gives a rate
+   for each muscle. */
+const TRAINING_ENERGY = Object.freeze({ kcalPerKgHour: 3 });
+
+/* What the user may set the targets to themselves. A body cutFor holds back
+   has a shorter range (NutritionPlan.adjustRange). */
+const ADJUST_RANGE = [-0.25, +0.15];
 const PROTEIN_PER_KG_RANGE = [1.2, 3.0];
 
 /* A plan that is not part of a routine yet, so has no training to fuel. */
 const NO_TRAINING = Object.freeze({ muscles: [], sessionsPerWeek: 0, sessionMinutes: 0 });
 
-/* The weekly volume of training every muscle: what "all of the body" means. */
-const FULL_BODY_SETS = MUSCLES.reduce((t, m) => t + weeklyCeiling(m), 0);
-
 /**
  * What the planned training asks of the diet.
  *
  *   hours       training hours a week
- *   bigShare    share of the week's volume that goes to large muscles
- *               (recoveryDays 2, the ones heavy compound lifts load), 0–1
  *   kcalPerDay  what the sessions burn above resting, averaged over 7 days
- *   coverage    how much of the body the plan trains, by weekly volume, 0–1
- *   load        how hard the week is, 0–1 (hours against a heavy week)
  *
  * `muscles` must be the ones the training system can fill with exercises;
  * no muscles means nothing is trained, whatever the session count says.
@@ -106,49 +158,44 @@ const FULL_BODY_SETS = MUSCLES.reduce((t, m) => t + weeklyCeiling(m), 0);
  */
 function trainingLoad({ muscles, sessionsPerWeek, sessionMinutes, weeklySets = null }, weightKg) {
   if (!muscles.length || !sessionsPerWeek)
-    return { muscles, sessionsPerWeek: 0, sessionMinutes, hours: 0, bigShare: 0,
-             kcalPerDay: 0, coverage: 0, load: 0 };
+    return { muscles, sessionsPerWeek: 0, sessionMinutes, hours: 0, kcalPerDay: 0 };
   // The sets the plan aims for, when it says; otherwise the most each muscle takes.
   const setsOf = m => weeklySets && weeklySets.has(m.id) ? weeklySets.get(m.id) : weeklyCeiling(m);
-  const sets = muscles.reduce((t, m) => t + setsOf(m), 0);
-  const bigSets = muscles.reduce((t, m) => t + (m.recoveryDays >= 2 ? setsOf(m) : 0), 0);
   const minutes = Math.min(sessionsPerWeek * sessionMinutes,
     muscles.reduce((t, m) => t + muscleWeekMinutes(setsOf(m), sessionsPerWeek), 0) +
     sessionsPerWeek * ESTIMATE.warmupMinutes);
   const hours = minutes / 60;
-  const bigShare = bigSets / sets;
-  const [lo, hi] = TRAINING_ENERGY.kcalPerKgHour;
   return {
-    muscles, sessionsPerWeek, sessionMinutes, hours, bigShare,
-    kcalPerDay: Math.round(weightKg * hours * (lo + (hi - lo) * bigShare) / 7),
-    coverage: Math.min(1, sets / FULL_BODY_SETS),
-    load: Math.min(1, hours / TRAINING_ENERGY.heavyWeekHours)
+    muscles, sessionsPerWeek, sessionMinutes, hours,
+    kcalPerDay: Math.round(weightKg * hours * TRAINING_ENERGY.kcalPerKgHour / 7)
   };
 }
 
 /**
- * The recommended calorie change and protein (g/kg) for a goal, given the
- * training load. Each lands in its goal's span, placed by the load:
- * `adjust` to the whole percent, protein to 0.1 g/kg.
+ * The recommended calorie change and protein (g/kg) for a goal: `adjust` to
+ * the whole percent. A cut takes at most CUT.most kcal, is small under 18 and
+ * from 65, and is none for a body it is not offered to.
  */
-function recommendTargets(goal, load) {
+function recommendTargets(goal, body, burn) {
   const g = GOALS[goal];
-  const across = ([lo, hi], t) => lo + (hi - lo) * t;
-  return {
-    adjust:  Math.round(across(g.adjust, g.adjustBy ? load[g.adjustBy] : 0) * 100) / 100,
-    protein: Math.round(across(g.protein, load.load) * 10) / 10
-  };
+  if (g.change >= 0) return { adjust: g.change, protein: g.protein };
+  const cut = cutFor(body);
+  if (cut.why) return { adjust: 0, protein: GOALS.maintain.protein };
+  const deepest = Math.max(cut.small ? CUT.small : g.change, -CUT.most / burn);
+  return { adjust: Math.ceil(deepest * 100 - 1e-9) / 100, protein: g.protein };
 }
 
-/* The lowest target the page will suggest, whatever the maths says. */
-const KCAL_FLOOR = 1200;
+/* The least a cut may come to, whatever a body burns: the low end of the US
+   obesity guideline's 2013 levels. NutritionPlan.floor adds the body's own. */
+const KCAL_FLOOR = Object.freeze({ female: 1200, other: 1500 });
 
-/* The body weights the page will plan for, and the daily burns it accepts. */
+/* The body weights the page will plan for, and the daily burns it takes from
+   the user. An estimate is never held to these: it shows what was worked out. */
 const WEIGHT_KG_RANGE = [30, 250];
 const BURN_RANGE = [1000, 6000];
 const KG_PER_LB = 0.45359237;
 
-/** A daily burn held to the accepted range, to the nearest 10 kcal. */
+/** A daily burn the user gave, held to the accepted range, to the nearest 10 kcal. */
 const clampBurn = v => Math.max(BURN_RANGE[0], Math.min(BURN_RANGE[1], Math.round(v / 10) * 10));
 
 /**
@@ -197,8 +244,10 @@ class NutritionPlan {
    * @param training  returns what the plan fuels: { muscles, sessionsPerWeek,
    *                  sessionMinutes }. The routine passes its own, read live
    *                  so there is nothing to keep in sync.
+   * @param measured  returns the facts given on Measure, { kg, cm, age, sex },
+   *                  each null until given; read live too.
    */
-  constructor(training = () => NO_TRAINING, measured = () => null) {
+  constructor(training = () => NO_TRAINING, measured = () => ({})) {
     this.training = training;
     this.measured = measured;
     this.weight = 70; this.unit = "kg"; this.goal = "maintain";
@@ -214,17 +263,22 @@ class NutritionPlan {
   }
 
   /**
-   * The body weight the plan uses: the one given on the Measure stage
-   * (`measured`, in kg), else the one this plan kept itself, which is all
-   * an older visit's Nutrition page asked for.
+   * The body weight the plan uses: the one given on the Measure stage, else
+   * the one this plan kept itself, which is all an older visit's Nutrition
+   * page asked for.
    */
   get weightKg() {
-    const kg = this.measured();
+    const { kg } = this.measured();
     if (typeof kg === "number" && Number.isFinite(kg)) return kg;
     return this.unit === "lb" ? this.weight * KG_PER_LB : this.weight;
   }
   /** True when the weight comes from the Measure stage. */
-  get weightMeasured() { const kg = this.measured(); return typeof kg === "number" && Number.isFinite(kg); }
+  get weightMeasured() { const { kg } = this.measured(); return typeof kg === "number" && Number.isFinite(kg); }
+  /** The body the numbers are for; a fact not given is null. */
+  get body() {
+    const { cm = null, age = null, sex = null } = this.measured();
+    return { kg: this.weightKg, cm, age, sex };
+  }
   isValid() {
     return this.weightKg >= WEIGHT_KG_RANGE[0] && this.weightKg <= WEIGHT_KG_RANGE[1];
   }
@@ -303,8 +357,10 @@ class NutritionPlan {
 
   /** What the planned training asks of the diet; see trainingLoad(). */
   get load() { return trainingLoad(this.training(), this.weightKg); }
-  /** The goal's recommended calorie change and protein for this training. */
-  get recommended() { return recommendTargets(this.goal, this.load); }
+  /** The goal's recommended calorie change and protein for this body. */
+  get recommended() { return recommendTargets(this.goal, this.body, this.burn); }
+  /** Whether a calorie cut is offered to this body, and why not (cutFor). */
+  get cut() { return cutFor(this.body); }
 
   /** Picking a different goal means taking its recommendation again. */
   setGoal(goal) {
@@ -314,13 +370,21 @@ class NutritionPlan {
 
   /* ------------------------------ calories ------------------------------ */
 
-  /** The day outside training, from weight and activity. */
-  get baseBurn() { return this.weightKg * ACTIVITY_LEVELS[this.activity].kcalPerKg; }
+  /** The day outside training. */
+  get baseBurn() { return dailyBurn(this.body, this.activity).kcal; }
   /** Daily burn from the day plus the planned training — the fallback when the user has no number. */
-  get estimatedBurn() {
-    return clampBurn(Math.round((this.baseBurn + this.load.kcalPerDay) / 50) * 50);
+  get estimatedBurn() { return this.estimateFor(this.activity).burn; }
+  /**
+   * The estimate at an activity level: the `burn`, and the `range` about 2 in
+   * 3 people like this one fall in, or null unless all four facts are given.
+   */
+  estimateFor(activity) {
+    const b = this.body, { kcal, error } = dailyBurn(b, activity), to50 = v => Math.round(v / 50) * 50, burn = to50(kcal + this.load.kcalPerDay);
+    return { burn, range: b.cm === null || b.age === null || b.sex === null ? null : [to50(burn - error), to50(burn + error)] };
   }
   get burnIsEstimate() { return this.burnInput === null; }
+  /** The estimate's range (estimateFor); null for a number of the user's own. */
+  get burnRange() { return this.burnIsEstimate ? this.estimateFor(this.activity).range : null; }
   get burn() { return this.burnIsEstimate ? this.estimatedBurn : this.burnInput; }
 
   /** The user's own burn, held to the accepted range. Empty or zero goes back to the estimate. */
@@ -332,20 +396,48 @@ class NutritionPlan {
   /** Picking an activity level means using the estimate again. */
   setActivity(activity) { this.activity = activity; this.burnInput = null; }
 
-  /** The change from burn: the user's, or the recommendation. */
-  get adjust() { return this.adjustInput ?? this.recommended.adjust; }
+  /** The change from burn: the user's, held to what this body may set, or the recommendation. */
+  get adjust() {
+    if (this.adjustInput === null) return this.recommended.adjust;
+    const [lo, hi] = this.adjustRange;
+    return Math.max(lo, Math.min(hi, this.adjustInput));
+  }
+  /** What the user may set the change to: no cut where none is offered, a small one under 18. */
+  get adjustRange() {
+    const { why, small } = this.cut;
+    return [why ? 0 : small === "young" ? CUT.small : ADJUST_RANGE[0], ADJUST_RANGE[1]];
+  }
   /* A kept setting the recommendation has since moved onto reads as the recommendation. */
   get adjustIsRecommended() { return this.adjust === this.recommended.adjust; }
   /** Sets the calorie change, held to the accepted range. The recommendation clears it. */
   setAdjust(v) {
-    const a = Math.round(Math.max(ADJUST_RANGE[0], Math.min(ADJUST_RANGE[1], v)) * 100) / 100;
+    const [lo, hi] = this.adjustRange, a = Math.round(Math.max(lo, Math.min(hi, v)) * 100) / 100;
     this.adjustInput = a === this.recommended.adjust ? null : a;
   }
 
-  /** The unrounded goal target, before the floor is applied. */
-  get rawKcal() { return this.burn * (1 + this.adjust); }
-  get kcal() { return Math.max(KCAL_FLOOR, Math.round(this.rawKcal / 10) * 10); }
-  get atFloor() { return this.rawKcal < KCAL_FLOOR; }
+  /**
+   * The least a cut comes to: what the body burns at rest plus its training,
+   * and never under KCAL_FLOOR, but no more than the burn itself.
+   */
+  get floor() {
+    const { sex } = this.body, least = sex === "female" ? KCAL_FLOOR.female : KCAL_FLOOR.other;
+    return Math.min(this.burn, Math.ceil(Math.max(least, restingBurn(this.body).total + this.load.kcalPerDay) / 10) * 10);
+  }
+  get kcal() { return this.kcalAt(this.adjust); }
+  /** The day's target at a change from burn, to the nearest 10. */
+  kcalAt(adjust) {
+    const raw = Math.round(this.burn * (1 + adjust) / 10) * 10;
+    return adjust < 0 ? Math.max(this.floor, raw) : raw;
+  }
+  get atFloor() { return this.adjust < 0 && this.burn * (1 + this.adjust) < this.floor; }
+
+  /** What eating for a goal comes to: this plan's own figures, or another goal's recommendation. */
+  figures(goal = this.goal) {
+    const own = goal === this.goal, rec = recommendTargets(goal, this.body, this.burn);
+    const adjust = own ? this.adjust : rec.adjust, perKg = own ? this.proteinPerKg : rec.protein;
+    return { adjust, kcal: this.kcalAt(adjust), protein: Math.round(this.proteinKg * perKg),
+             floor: adjust < 0 && this.burn * (1 + adjust) < this.floor };
+  }
 
   /* ------------------------------ protein ------------------------------- */
 
@@ -358,8 +450,10 @@ class NutritionPlan {
     this.proteinInput = p === this.recommended.protein ? null : p;
   }
 
-  get protein() { return Math.round(this.weightKg * this.proteinPerKg); }
-  get proteinRange() { return GOALS[this.goal].protein.map(g => Math.round(this.weightKg * g)); }
+  /** The weight protein is counted on (see proteinKg). */
+  get proteinKg() { return proteinKg(this.body); }
+  get protein() { return Math.round(this.proteinKg * this.proteinPerKg); }
+  get proteinRange() { return GOALS[this.goal === "lose" && this.cut.why ? "maintain" : this.goal].usual.map(g => Math.round(this.proteinKg * g)); }
 
   /* ------------------------------- meals -------------------------------- */
 

@@ -101,11 +101,18 @@ readings of what worked: change them freely when something works better.
      runs along the shape as lettering, or stands beside it on the ground. **(user)**
    - On a phone, prefer to start a title about a tenth of the way down the screen
      (`10.5vh` under the safe area), not tight under the header. **(user)**
+   - Lay a desktop step out like a poster: one line far larger than the rest,
+     the others in the empty corners around the figure. This is what the user
+     means by "move things around". Everything in one left column at about the
+     same size has "no hierarchy". **(user)**
 7. **Each step earns its own camera.** Choose the angle that shows what the
    shape is doing there, and vary height and distance from step to step. It
    moves between steps, then holds still.
    - The figure has to do something on a step, or it leaves. "It's just
      there" is a reason to take it out. **(user)**
+   - Only Measure resizes the figure. On any other step it is one size for
+     everyone, whatever their body or calories; what grows is the shape round
+     it. Nutrition's goal and day steps used to zoom in on a small day. **(user)**
    - Its light stays plain and steady: coloured light on the figure "looks
      off" when the ground does not change with it. **(user)**
    - On a phone, use a wide lens (about 50°) from close, high or low. A long

@@ -62,7 +62,7 @@ Measure puts one flat band of colour round the marble and asks one question at a
 
 Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term, with the range most people fall in once all four facts are given. Without a weight there is no estimate. Nothing moves until you move it. [`docs/measure-research.md`](docs/measure-research.md) has the evidence.
 
-Nutrition plans from the weight given here. The resting-burn estimate is shown on Measure only; wiring it into Nutrition and training is next on the roadmap.
+Nutrition works out your daily burn from all four facts, and never suggests eating less than you burn at rest and in training.
 
 </details>
 
@@ -84,12 +84,13 @@ Nutrition plans from the weight given here. The resting-burn estimate is shown o
 
 Your day is a thick flat rainbow round the marble: a band a meal, as thick as the meal's calories, in the colour of its time of day. Scroll, use the arrow keys, the footer's index or press a band to walk the day. Nothing moves until you move it.
 
-- **The goal:** fat loss, muscle gain, maintenance or general fitness, each showing the change it makes for this training. Point at one to see the rainbow swell or slim, or pull the rainbow wider or in to set your own calories. How it's worked out is one press away, line by line, with your activity and protein to adjust. Your body weight comes from Measure.
+- **Your day:** how much you move outside training, from mostly sitting to hard physical work. The answer is a walk behind the figure, pressed into soft ground: each footprint is five minutes, and the more you move, the longer and more worn the path. Beside it, what you burn in a day.
+- **The goal:** fat loss, muscle gain or maintenance, each showing the change it makes. Fat loss follows your measurements: it isn't offered when your weight is low for your height, and under 18 only when you are overweight for your age. Point at one to see the rainbow swell or slim, or pull the rainbow wider or in to set your own calories. How it's worked out is one press away, line by line, with your protein to adjust. Your daily burn comes from the four facts on Measure, how much you move and your training.
 - **The meals:** the rainbow opens along the hours. One sentence says how many meals, from which hour to which, eating what; each word opens its choices, and each arch slides to another hour.
 - **Each meal:** its band comes round you, and what still stands round the figure is what is left to eat. It shows the hour, the calories and protein, and an example plate portioned to them. Point at a food to see its share of the band, or ask for another dish.
 - **The day:** the bands come home one by one as the total counts up, with each meal's dish beside them.
 
-Every calorie and protein figure is an estimate and says how it was worked out. The maths isn't evidenced yet.
+Every calorie and protein figure is an estimate and says how it was worked out. The maths follows published research, in [docs/nutrition-research.md](docs/nutrition-research.md); the meals and dishes aren't researched yet.
 
 </details>
 
@@ -229,6 +230,7 @@ js/                      ── data and logic: no page code, all tested ──
   measure.js             the measure's four facts and the resting-burn estimate
   measure-ring.js        Measure's ring as numbers: its size, its cameras and the burn's arcs
   nutrition-rainbow.js   Nutrition's rainbow as numbers: its bands and its cameras
+  nutrition-walk.js      Nutrition's first step as numbers: the footprints a day leaves, and their cameras
   week-line.js           the Week plan's line as numbers: the busy hours pressed into it, and a session's stripes
   storage.js             saves your inputs in the browser, and restores them
 
@@ -239,6 +241,7 @@ js/                      ── data and logic: no page code, all tested ──
   anatomy-sculpture.js   the WebGL2 renderer, its camera shots and the lamp
   anatomy-cartography.js the surface samples the traces flow along
   anatomy.js             the SVG fallback
+  marble-sole.js         the sculpture's left sole, for Nutrition's footprints (generated)
   anatomy-stage.js       the room the body stands in, between the page and a renderer
 
                          ── the page ──
@@ -250,7 +253,8 @@ js/                      ── data and logic: no page code, all tested ──
                          Your muscles and Training focus as scrolled pages, on a wide screen
   flow-front.js          the words behind the body, woven in front of the nearer leg
   measure-view.js        Measure: the ring round the figure, the reading and the resting burn
-  nutrition-view.js      Nutrition: the day as a rainbow, the goal, the meals and the sum
+  soft-ground.js         the ground that takes the footprints, drawn with WebGL2
+  nutrition-view.js      Nutrition: how much you move, then the day as a rainbow, the goal, the meals and the sum
   week-view.js           the Week plan: the hours on one line, the week, and each training day
   workout-view.js        what a generated week is missing, and how a session is named
   render.js, app.js      shared helpers; wiring and boot
@@ -288,7 +292,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 
 **After that**
 1. Make Measure's data affect the training algorithm.
-2. Evidence Nutrition's maths the same way as Targets.
+2. Research Nutrition's meals and recipes, then the budget.
 3. Evidence the Week plan's maths.
 4. Build Targets' phone design into the app, then design the other three stages for the phone.
 5. Add a backend, then My Atlas for returning users, with saved data.
@@ -316,7 +320,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 - [x] The start screen and its five openings
 - [x] Targets in three movements: How it works, Your muscles, Training focus
 - [x] Measure, as one ring round the figure with a camera for each question, and the resting burn
-- [x] Nutrition, as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
+- [x] Nutrition: how much you move, as footprints in soft ground, then the day as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
 - [x] The Week plan, as one line the busy hours are pressed into, then the week, then each training day as stripes
 - [x] An evidence register that labels where every planner value comes from
 - [x] The anatomical cartography: engraved traces for hover and selection

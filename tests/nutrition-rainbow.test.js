@@ -8,9 +8,10 @@ const { NUTRITION_RAINBOW: N, MEASURE_RING: R, NutritionPlan, GOALS, MEAL_COUNTS
 const MENU = 52, GOAL_WORDS = 448, MEALS_WORDS = 478, DAY_WORDS = 950;
 const WEIGHTS = [WEIGHT_KG_RANGE[0], 50, 78.5, 120, 180, WEIGHT_KG_RANGE[1]];
 
-/** A plan of `count` meals for a weight and a calorie change. */
+/** A plan of `count` meals for a weight and a calorie change, for a body tall enough that a cut is open to it. */
 function plan(kg, count, adjust, goal = "maintain") {
-  const n = new NutritionPlan();
+  const cm = Math.max(120, Math.min(230, Math.sqrt(kg / 22) * 100));
+  const n = new NutritionPlan(undefined, () => ({ kg, cm, age: 35, sex: "female" }));
   n.weight = kg; n.unit = "kg"; n.setGoal(goal); n.setMealCount(count); n.setAdjust(adjust);
   return n;
 }
@@ -59,6 +60,13 @@ describe("Nutrition's rainbow", () => {
       expect(span(pts, "y")[0]).toBeGreaterThan(MENU);
     }
     for (const g of Object.keys(GOALS)) expect(N.shot(0, plan(70, 3, .1, g))).toEqual(N.shot(0, plan(70, 3, -.2, g)));
+  });
+
+  test("the goal and the day show the figure at one size, whatever body or calories they are for", () => {
+    for (const step of [n => 0, n => N.last(n.meals.length)]) {
+      const size = n => { const c = N.shot(step(n), n); return c.f / c.d; };
+      for (const n of plans) expect(size(n)).toBeCloseTo(size(plans[0]), 9);
+    }
   });
 
   test("the meals: every arch stands on the plate, off the words, at any hour", () => {
@@ -119,6 +127,6 @@ describe("Nutrition's rainbow", () => {
   });
 
   test("the plans tried reach the calorie floor", () => {
-    expect(Math.min(...plans.map(n => n.kcal))).toBe(KCAL_FLOOR);
+    expect(Math.min(...plans.map(n => n.kcal))).toBe(KCAL_FLOOR.female);
   });
 });
