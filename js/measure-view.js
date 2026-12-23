@@ -1,7 +1,7 @@
 /* ===========================================================================
    Measure stage: four facts for Nutrition's estimates (measure.js), between
    Targets and Nutrition, and the resting burn the four make (restingBurn).
-   Nutrition reads the weight; the resting burn is shown here only.
+   Nutrition reads all four; the resting burn is shown here only.
 
    One flat band of colour goes round the marble. It sits at the crown for
    stature, widens at the waist for mass, lies on the floor as a dial for

@@ -1647,6 +1647,24 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .nr-ro { position: absolute; z-index: 4; left: 48px; top: 112px; width: 400px; opacity: 0; pointer-events: none; }
 .nr-ro > * { pointer-events: auto; }
 .nr-ro .eyebrow { margin: 0; }
+/* How much you move is laid out like a poster: the question across the top, the answers at the foot on the left, what they come to at the foot on the right. */
+.nr-ro[data-kind="move"] { left: 0; top: 0; width: 1440px; height: 900px; }
+.nr-ro[data-kind="move"] > * { position: absolute; margin: 0; }
+.nr-ro[data-kind="move"] .eyebrow { left: 48px; top: 108px; }
+.nr-ro[data-kind="move"] .nr-q { left: 41px; top: 128px; font-size: 132px; line-height: 1; letter-spacing: -.035em; white-space: nowrap; }
+.nr-ro[data-kind="move"] .nr-hint { left: 812px; top: 398px; white-space: nowrap; pointer-events: none; }
+.nr-moves { left: 48px; bottom: 122px; display: flex; flex-direction: column; align-items: flex-start; }
+.nr-moves .nr-pick { justify-content: flex-start; gap: 14px; padding: 7px 0; white-space: nowrap; }
+.nr-moves .nr-pick-l { padding-bottom: 2px; font-size: 29px; line-height: 1.05; }
+.nr-moves .nr-pick-v { font-size: 13.5px; font-weight: 400; line-height: 1.4; }
+.nr-moves .nr-pick[aria-checked="true"] { display: block; padding: 8px 0 14px; }
+.nr-moves .nr-pick[aria-checked="true"] .nr-pick-l { display: block; margin-left: -4px; font-size: 76px; font-weight: 500; line-height: .95; letter-spacing: -.03em; background: none; }
+.nr-moves .nr-pick[aria-checked="true"] .nr-pick-v { display: block; margin-top: 4px; font-size: 18px; color: var(--ink-soft); }
+.nr-burn { right: 48px; bottom: 116px; text-align: right; pointer-events: none; }
+.nr-plate .nr-burn .nr-link { padding: 0; font-size: inherit; text-decoration: underline; text-underline-offset: 4px; pointer-events: auto; }
+.nr-burn .nr-val { justify-content: flex-end; margin: 0; }
+.nr-burn .nr-num { font-size: 118px; line-height: .8; }
+.nr-burn .nr-line { margin-top: 14px; font-size: 14.5px; }
 .nr-ro[data-kind="day"] { top: 190px; width: 440px; }
 .nr-ro[data-kind="day"][data-side="right"] { left: 950px; }
 .nr-ro[data-kind="meals"] { width: 430px; top: 190px; }
@@ -1704,7 +1722,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .nr-row-n { font: italic 400 25px/1 var(--serif); }
 .nr-row-v { font: 400 25px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .nr-row-h { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-faint); }
-.nr-acty { display: flex; gap: 14px; padding: 0 0 8px; }
+.nr-plate .nr-row-h .nr-link { white-space: nowrap; font-size: 12.5px; text-decoration: underline; text-underline-offset: 4px; }
 .nr-source { margin: 14px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-faint); }
 /* The day's index in the footer: a block a step, a meal's as wide as its calories. */
 :is(.foot-day, .foot-week) { grid-column: 2; grid-row: 1; display: flex; align-items: flex-start; justify-content: center; gap: 2px; pointer-events: auto; }

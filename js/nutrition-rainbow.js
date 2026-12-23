@@ -27,6 +27,8 @@ const NUTRITION_RAINBOW = {
   scale(burn) { return this.PER_KCAL * Math.min(1, 3000 / burn); },
   /** How thick the bands from meal `from` inwards are together. */
   width(day, from = 0) { const s = this.scale(day.burn); return day.meals.slice(from).reduce((t, m) => t + m.kcal * s + this.GAP, 0); },
+  /** The thickest the bands get together: a burn of 3,000 or more, with the most over it and six meals. */
+  most() { return 3000 * (1 + ADJUST_RANGE[1]) * this.PER_KCAL + 6 * this.GAP; },
   /** Where an hour stands along the floor, and the hour standing there. */
   zOf(hour) { return this.NIGHT + (LAST_HOUR - hour) * this.HOUR; },
   hourOf(z) { return LAST_HOUR - (z - this.NIGHT) / this.HOUR; },
@@ -48,13 +50,13 @@ const NUTRITION_RAINBOW = {
   shot(step, day) {
     const { OPEN, SPRING, DEPTH } = this, RAD = Math.PI / 180, count = day.meals.length, s = this.scale(day.burn), i = this.mealAt(step, count), side = this.side(step, count);
     if (step === 0 || !count) {
-      // Set by the burn, not the goal: the rainbow is seen to grow and the camera holds still.
-      const most = OPEN + day.burn * (1 + ADJUST_RANGE[1]) * s + 6 * this.GAP, k = Math.min(452 / most, 716 / (SPRING + most));
+      // Framed for the thickest rainbow, whoever it is for: the rainbow grows and the figure keeps its size.
+      const most = OPEN + this.most(), k = Math.min(452 / most, 716 / (SPRING + most));
       return { az: 0, e: 0, ty: 80, d: 1480 / k, cx: 932, cy: 804 - 80 * k, f: 1480 };
     }
     if (step === 1) return { az: 52, e: 11, ty: 100, d: 2300, cx: 1276, cy: 430, f: 2900 };
     if (i < 0) {
-      const f = 860, d = f * (OPEN + this.width(day)) / 374;
+      const f = 860, d = f * (OPEN + this.most()) / 374;
       return { az: -side * 21, e: -Math.asin(Math.min(.5, 72 / d)) / RAD, ty: 82, d, cx: 720 - side * 244, cy: 560, f };
     }
     // Inside a band: it goes over the whole plate (k plate px to its cm), and the figure stands past it, on the side the words are not.

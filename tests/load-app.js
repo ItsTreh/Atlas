@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VIEW_FILES = new Set([
   "anatomy.js", "anatomy-sculpture.js", "anatomy-stage.js", "render.js", "stages.js", "targets.js",
   "targets-muscles.js", "targets-train.js", "flow-front.js",
-  "workout-view.js", "measure-view.js", "nutrition-view.js", "week-view.js", "start.js", "app.js",
+  "workout-view.js", "measure-view.js", "soft-ground.js", "nutrition-view.js", "week-view.js", "start.js", "app.js",
   "boot.js", "anatomy-load.js"
 ]);
 
@@ -36,6 +36,7 @@ const EXPORTS = [
   "GOALS", "ACTIVITY_LEVELS", "MEAL_PATTERNS", "MEAL_COUNTS", "KCAL_FLOOR", "NutritionPlan",
   "WEIGHT_KG_RANGE", "BURN_RANGE", "KG_PER_LB",
   "TRAINING_ENERGY", "ADJUST_RANGE", "PROTEIN_PER_KG_RANGE", "trainingLoad", "recommendTargets",
+  "dailyBurn", "cutFor", "proteinKg", "CUT", "restingBurn",
   "FOODS", "MEAL_IDEAS", "DIETS", "fitsDiet", "portionIdea", "mealIdeasFor", "totals",
   "TIERS", "MOVEMENTS", "EXERCISES", "EXERCISE_BY_ID", "EXERCISE_BY_NAME",
   "exercisesFor", "tierRank", "SET_CREDIT", "CREDIT_STEPS", "setCredit",

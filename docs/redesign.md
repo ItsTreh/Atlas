@@ -131,7 +131,7 @@ moved through. The marble is one mesh, one renderer and one material.
 |---|---|---|---|
 | I Targets | the sculpture hall | the figure and the pages scrolled past it | scroll; point at the body |
 | II Measure | the marble on bare ground, one flat band of colour round it, a stripe in its pigment for each fact given | the figure at the left, a camera for each question; at the right one question, one figure, one line | drag the ring, the arrows, or type; the scroll goes from fact to fact and ends on the resting burn, the stripes unrolled into one ring |
-| III Nutrition | the marble on bare ground in a rainbow, a band a meal as thick as its calories, in the colour of its time of day | a camera a step, the words on the side the figure is not; inside a meal its band goes over the whole plate | pull the rainbow or slide an arch; scroll, the arrow keys, the footer's blocks or a press on a band |
+| III Nutrition | the marble on bare ground in a rainbow, a band a meal as thick as its calories, in the colour of its time of day; before it, the walk a normal day leaves in soft ground | a camera a step, the words on the side the figure is not; inside a meal its band goes over the whole plate | pull the rainbow or slide an arch; scroll, the arrow keys, the footer's blocks or a press on a band |
 | IV Week plan | one thin line across the screen, a day from six to midnight, with the busy hours pressed down into it; built, its ground rises into an arc a day, and a training day is stripes running into the muscles they train | the hours, then the week, then each training day | press the line down along the busy hours; point at a day's name to see that day; scroll, the arrow keys or the footer's index |
 
 How each is built:
@@ -166,13 +166,23 @@ How each is built:
   replaced the room in perspective. A thick flat band a meal stands round the
   marble, as thick as the meal's calories, drawn on two canvases, under and
   over the sculpture, which is filmed through the same camera.
-  - *The steps:* the goal, the meals, one a meal, the day. The wheel, the
+  - *How much you move* (2026-12-22; `js/nutrition-walk.js`,
+    `js/soft-ground.js`) comes first, step −1, once a weight is given. The
+    four answers are one walk behind the figure, five minutes a print:
+    `NUTRITION_WALK.lay()` lays the busiest day, and an answer shows its
+    first prints, so what two answers share stays put. The prints are the
+    sculpture's own sole (`npm run build:sole`) pressed into a height field
+    and lit from the left, on a third canvas under the other two; only what
+    differs from flat ground is drawn. Without WebGL2 or the sole the step is
+    its words and the figure. Pointing at an answer shows its burn
+    (`estimateFor`). The words are set like a poster.
+  - *The steps after it:* the goal, the meals, one a meal, the day. The wheel, the
     arrow keys, the footer's way on, its index (`#foot-day`) or a press on a
     band walks them.
   - *The goal.* Pointing at a goal swells or slims the rainbow to what it
     would come to; pulling it wider or in sets the calories
     (`setAdjust`). "How it's worked out" is the sum line by line, with the
-    activity and the protein. A day held at the calorie floor says so.
+    protein; the activity there leads back to its step. A day held at the calorie floor says so.
   - *The meals.* The bands open like a telescope along the hours on the
     floor, and each is slid to its own (`moveMeal`). One sentence holds how
     many, from when to when and what diet; its words open their choices.
@@ -236,7 +246,7 @@ Open, for the user:
   to delete, once this direction is accepted.
 - The drawings of Measure, Nutrition and the Week plan have no tests; their numbers have:
   the ring, the rainbow and their cameras (`tests/measure-ring.test.js`,
-  `tests/nutrition-rainbow.test.js`), the line and the stripes
+  `tests/nutrition-rainbow.test.js`), the walk (`tests/nutrition-walk.test.js`), the line and the stripes
   (`tests/week-line.test.js`), Measure's maths
   (`tests/measure.test.js`), and the camera it films the figure through
   (`tests/sculpture-film.test.js`).
