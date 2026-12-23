@@ -69,6 +69,46 @@ about a very slow machine than about a real one.
 
 ## Entries
 
+### 2026-12-23 · nightly run (PR "Nightly break-and-fix 2026-12-23")
+
+Idle stages, as on 2026-12-16 (6 s to settle, 4 s of CDP task time,
+`drawElements` stubbed, pointer in a corner, 1440 × 900), with the CPU
+cores the whole machine was using beside it (`os.cpus()` deltas). 2 fresh
+browsers each, `main` (b34fdef, a worktree) and the branch alternating.
+
+Kept:
+
+| Week plan at rest: main thread busy (task % / script %), cores | `main` | Branch |
+|---|---|---|
+| Hours | 11.7 / 2.1, 0.34 | 7.7 / 1.2, 0.11 |
+| Week | 12.5 / 3.5, 0.35 | 7.5 / 1.4, 0.09 |
+| A day | 15.1 / 2.5, 0.95 | 7.6 / 1.3, 0.14 |
+
+The change: the Week plan's canvas was cleared and redrawn 60 times a
+second with nothing moving. It now makes a `frameKey` of what it draws
+from, as Measure and Nutrition do, and draws only when that changes. The
+2026-12-18 entry left it alone because the main thread looked idle enough;
+most of the cost was off it, in painting the canvas, which only the cores
+show. The line's places go into the key a hundred times finer than the
+rest, since each is worth up to hundreds of px.
+
+Checked: a copy of the page that, on every third skipped frame, drew anyway
+and compared the pixels, over some 1,000 such frames of random clicks,
+strokes, theme changes and resizes: at rest nothing was out of date; while
+a spring settles, a label can sit a pixel off for a few frames. Screenshots
+identical to `main` in Chromium and WebKit with reduced motion (hours, a
+stroke pressed, both themes, week, a day pointed at, a day, a resize).
+
+Measured, not changed:
+- **The two region reads for the checkboxes** (`placeHitsSoon`, about 155 ms
+  on SwiftShader) run while the start screen plays, though the checkboxes
+  are inert until Targets opens. Waiting for Targets would only move them
+  into the camera's move there, where a stall shows more.
+- **Nutrition at rest** still works out the week many times a frame (see
+  2026-12-21). PR #195 is rewriting `nutrition-view.js`; for after it merges.
+
+Tried and dropped: none.
+
 ### 2026-12-21 · nightly run (PR "Nightly break-and-fix 2026-12-21")
 
 Measured on `main` at 3e7bf05 (PRs #181 and #190 still open, so neither of
