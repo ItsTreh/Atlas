@@ -5,7 +5,7 @@
 
    Lengths are in cm round the body's axis, with the floor at 0. The plate is
    the 1440 × 900 the stage is laid out on. Steps: 0 stature, 1 mass, 2 years,
-   3 physiology, 4 at rest.
+   3 sex, 4 at rest.
    ========================================================================= */
 const MEASURE_RING = {
   WIDE: 14,        // the stripe in hand
