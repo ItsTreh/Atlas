@@ -225,8 +225,9 @@ Found on the way:
 - The words came in while a band was still crossing them. They wait until it
   has passed.
 - The band round you ran into the footer's links. A box of the ground behind
-  each link looked cheap **(user)**; now every band stops at one floor line,
-  above them.
+  each link looked cheap **(user)**. Then every band stopped at one floor line,
+  above them, which looked like a white strip **(user)**. Now the band is as
+  wide as the screen, and its legs leave outside the links.
 - Bands side by side in one plane hid each other's edges and names: all the
   sides are drawn first, then all the faces.
 - A very light, a very heavy and a six-meal day each broke a camera that
@@ -237,6 +238,29 @@ Found on the way:
 Open: gold, green, blue and rose are the muscle families on Targets, facts on
 Measure and times of day here. White on the gold band is the faintest of the
 four names; the hour and calories are always in the reading too.
+
+### Its first step: footprints
+
+*The user: "It looks awesome, honestly. I really love the look. And the angle
+you chose is really, really nice."* How much you move, asked before the goal.
+
+- **Shape:** one walk behind the figure, pressed into soft ground, a print
+  every five minutes.
+- **Gesture:** pick an answer, or point at one to see what it comes to.
+- **Moment:** the new prints press in one after another while the camera
+  draws back. The path gets longer, then more worn.
+
+| Turned down | What the user said |
+|---|---|
+| Black and grey arches over the figure | "Weird": the arches are the day's, so they can't be this too **(user)** |
+| Flat coloured footprints | "Like a child drawing". Real depth and light made them work, with the sculpture's own foot |
+| A trail, then a symbol, then feet everywhere | Four pictures, not one. Now it is one path, and more of it **(user)** |
+| Colours of the time of day | "You don't need to use all the colors": the first colour is the rainbow's **(user)** |
+| The words in one column on the left | All about one size, so no order to read them in. The poster layout came from this **(user)** |
+
+Found on the way: seen from low down the prints were slits; a camera about 40°
+up shows the toes. In the dark theme shade alone vanished, so the light there
+is lower and stronger.
 
 ## The Week plan: one pressed line
 

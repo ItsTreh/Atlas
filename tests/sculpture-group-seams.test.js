@@ -9,10 +9,10 @@ import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
 const app = loadApp({ extra: ["js/anatomy-model-male-body.js", "js/anatomy-sculpture.js"],
-  exports: ["ANATOMY_MODEL_MALE_BODY", "ANATOMY_REGIONS", "sculptureGroupSeams", "sculptureBytes"], globals: { atob } });
+  exports: ["ANATOMY_MODEL_MALE_BODY", "ANATOMY_REGIONS", "sculptureGroupSeams"] });
 
 const model = app.ANATOMY_MODEL_MALE_BODY;
-const bytes = new Uint8Array(Buffer.from(model.data, "base64"));
+const bytes = app.anatomyModelBytes(model);
 const muscleOf = model.regions.map(name => app.ANATOMY_REGIONS[name] ?? null);
 const groupSeams = app.sculptureGroupSeams(model, bytes, r => muscleOf[r]);
 const S = model.vertexBytes;
@@ -59,9 +59,4 @@ describe("Male_Body group seams", () => {
     const clear = inside.filter(v => groupSeams[v] > EDGE_FADE).length;
     expect(clear / inside.length).toBeGreaterThan(0.85);   // 89 % today
   });
-});
-
-test("the model's buffer decodes to the same bytes the renderer has always read", () => {
-  expect(Buffer.from(app.sculptureBytes(model.data)).equals(Buffer.from(bytes))).toBe(true);
-  expect([...app.sculptureBytes("AAEC/w==")]).toEqual([0, 1, 2, 255]);
 });

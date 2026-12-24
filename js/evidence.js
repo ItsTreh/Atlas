@@ -166,12 +166,74 @@ const EVIDENCE = Object.freeze([
     certainty: "low",
     limits: "A narrative review of 24 studies. Recovery was mostly inferred from " +
             "performance, and the authors say the literature is not yet at a " +
-            "confidently prescriptive stage.",
+            "confidently prescriptive stage. Against its 24 hours: the chest was weaker " +
+            "for 72 hours after 8 hard bench press sets, and the biceps a day after 8 " +
+            "sets of curls (both read in abstract).",
     sources: [
       { label: "Sousa et al. 2024, Journal of Human Kinetics",
-        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11057610" }
+        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11057610" },
+      { label: "Chest and triceps after bench press, 2017, Muscle & Nerve",
+        url: "https://doi.org/10.1002/mus.25541" },
+      { label: "Biceps after rows or curls, 2015, Journal of Strength and Conditioning Research",
+        url: "https://doi.org/10.1519/JSC.0000000000000899" }
     ],
-    lastReviewed: "2026-10-08"
+    lastReviewed: "2026-12-23"
+  },
+  {
+    id: "days-in-a-row",
+    topic: "Training on days in a row",
+    finding: "Three sessions on days in a row gave the same strength and lean mass as " +
+             "three spread out, over 6 to 12 weeks.",
+    certainty: "low",
+    limits: "Three small trials of 30, 21 and 19 men. None measured the size of single " +
+            "muscles with ultrasound.",
+    sources: [
+      { label: "Three days in a row or spread, 2018, Frontiers in Physiology",
+        url: "https://doi.org/10.3389/fphys.2018.00725" },
+      { label: "The same question in trained men, 2018",
+        url: "https://doi.org/10.23736/S0022-4707.16.06660-3" },
+      { label: "24 or 72 hours between sessions, 2023",
+        url: "https://doi.org/10.1590/1980-0037.2023v25e85848" }
+    ],
+    lastReviewed: "2026-12-23"
+  },
+  {
+    id: "rest-day",
+    topic: "A day a week without lifting",
+    finding: "Six days a week grew no more than three with the same weekly sets. " +
+             "Experts advise at least one full rest day a week.",
+    certainty: "low",
+    limits: "No trial compares seven days with six and a rest day. The study the expert " +
+            "statement cites for the rest day was done in racehorses. Both frequency " +
+            "trials lasted six weeks.",
+    sources: [
+      { label: "Overtraining, joint statement, 2013, Medicine & Science in Sports & Exercise",
+        url: "https://doi.org/10.1249/MSS.0b013e318279a10a" },
+      { label: "3 or 6 days a week, strength, 2018",
+        url: "https://doi.org/10.1519/JSC.0000000000002414" },
+      { label: "3 or 6 days a week, size, 2019",
+        url: "https://doi.org/10.1519/JSC.0000000000002909" }
+    ],
+    lastReviewed: "2026-12-23"
+  },
+  {
+    id: "training-near-bed",
+    topic: "Training close to bedtime",
+    finding: "Evening exercise does not harm sleep in trials, except perhaps hard " +
+             "exercise ending an hour or less before bed.",
+    certainty: "low",
+    limits: "A study of 14,689 people wearing a tracker saw later and shorter sleep with " +
+            "later exercise, and none of it at four hours or more before bed. It cannot " +
+            "show cause and measures lifting poorly.",
+    sources: [
+      { label: "Evening exercise and sleep, review, 2019, Sports Medicine",
+        url: "https://doi.org/10.1007/s40279-018-1015-0" },
+      { label: "Evening exercise and sleep, network review, 2022",
+        url: "https://doi.org/10.2147/NSS.S388863" },
+      { label: "Evening exercise in 14,689 people, 2025, Nature Communications",
+        url: "https://doi.org/10.1038/s41467-025-58271-x" }
+    ],
+    lastReviewed: "2026-12-23"
   },
   {
     id: "indirect-set-counting",
@@ -215,8 +277,7 @@ const EVIDENCE = Object.freeze([
              "Neither grew the hamstrings more than negligibly; hip thrusts grew the quads " +
              "and adductors less.",
     certainty: "low",
-    limits: "One trial, untrained adults. The catalogue has no barbell hip thrust, so only " +
-            "the squat side is used.",
+    limits: "One trial, untrained adults.",
     sources: [
       { label: "Plotkin et al. 2023, Frontiers in Physiology",
         url: "https://doi.org/10.3389/fphys.2023.1279170" }
@@ -285,15 +346,44 @@ const EVIDENCE = Object.freeze([
   {
     id: "hip-extension-hamstrings",
     topic: "Hip extension work for the hamstrings",
-    finding: "A 45-degree hip extension grew the long head of the biceps femoris more " +
-             "than Nordic curls did.",
+    finding: "A 45-degree hip extension grew all four hamstring muscles, and the long head " +
+             "of the biceps femoris more than Nordic curls did.",
     certainty: "low",
-    limits: "One trial, read in abstract only.",
+    limits: "One trial, 30 active men, read in part. It has a 2019 correction we could not open.",
     sources: [
       { label: "Bourne et al. 2017, British Journal of Sports Medicine",
         url: "https://doi.org/10.1136/bjsports-2016-096130" }
     ],
-    lastReviewed: "2026-10-29"
+    lastReviewed: "2026-12-24"
+  },
+  {
+    id: "progressive-overload-growth",
+    topic: "Adding weight over time",
+    finding: "Beginners who kept adding weight grew the triceps more in 8 weeks than those " +
+             "who did not (+21% against +11%). In a 12-week trial on the thigh the gap only " +
+             "opened in the last weeks.",
+    certainty: "low",
+    limits: "Two small trials, read in abstract. Training without adding weight still worked.",
+    sources: [
+      { label: "Kassiano et al. 2026, Medicine & Science in Sports & Exercise",
+        url: "https://doi.org/10.1249/MSS.0000000000003968" },
+      { label: "Ferrari et al. 2026, International Journal of Sports Medicine",
+        url: "https://doi.org/10.1055/a-2980-6473" }
+    ],
+    lastReviewed: "2026-12-24"
+  },
+  {
+    id: "novice-exercises",
+    topic: "Exercises for beginners",
+    finding: "Seventeen trainers and therapists rated 77 exercises: most machine exercises " +
+             "were easy to learn, most dumbbell and barbell-like ones harder.",
+    certainty: "low",
+    limits: "Expert opinion, not a trial. Leg curls and barbell lifts were not on their list.",
+    sources: [
+      { label: "Kompf et al. 2025, American Journal of Lifestyle Medicine",
+        url: "https://doi.org/10.1177/15598276221115662" }
+    ],
+    lastReviewed: "2026-12-24"
   },
   {
     id: "leg-curl-hamstrings",
@@ -339,17 +429,27 @@ const PLANNER_CONFIG = Object.freeze({
   },
   secondaryCredit: {
     group: "workout", value: 0.5, origin: "heuristic", basedOn: ["indirect-set-counting"],
-    note: "A set where the muscle only assists counts as half. The sources disagree " +
+    note: "A set where the muscle clearly helps counts as half. The sources disagree " +
           "(see the finding), so this value must stay easy to change."
+  },
+  minorCredit: {
+    group: "workout", value: 0.25, origin: "heuristic", basedOn: ["indirect-set-counting"],
+    note: "A set where the muscle helps a little counts as a quarter. An estimate: no " +
+          "trial gives the number (docs/exercise-research.md, section 3)."
   },
   repeatDemotion: {
     group: "workout", value: 1, origin: "optimization", basedOn: [],
-    note: "Tier steps an exercise drops once used this week, so equal-tier " +
-          "alternatives rotate in."
+    note: "Steps (CHOICE_STEPS) an exercise drops once used this week, so the next " +
+          "good one joins it."
+  },
+  partDemotion: {
+    group: "workout", value: 2, origin: "heuristic", basedOn: ["leg-press-regional-growth"],
+    note: "Steps an exercise drops while the week still misses another part of the muscle " +
+          "(MUSCLE_PARTS), so that part is trained first."
   },
   offDayDemotion: {
     group: "workout", value: 1, origin: "optimization", basedOn: ["recovery-between-sessions"],
-    note: "Tier steps for an exercise that also works a muscle trained on another " +
+    note: "Steps for an exercise that also works a muscle trained on another " +
           "day, so that muscle is not quietly trained the day before its own session."
   },
   workSetMinutes: {
@@ -454,7 +554,23 @@ const PLANNER_TABLES = Object.freeze({
   },
   recoveryDays: {
     at: "model.js, MUSCLE_SEED (rec)", origin: "heuristic", basedOn: ["recovery-between-sessions"],
-    note: "Whole days before a muscle is trained again: 2 for big muscles, 1 for small."
+    note: "Whole days before a muscle is trained again: 2 for every muscle, so a day " +
+          "between. No study found shows the small ones need less."
+  },
+  twoInARow: {
+    at: "routine.js, WeeklyRoutine.twoInARow", origin: "heuristic", basedOn: ["days-in-a-row"],
+    note: "With only two days to train on, one after the other, both are used and the " +
+          "day between gives way."
+  },
+  trainingDaysRange: {
+    at: "routine.js, TRAINING_DAYS_RANGE", origin: "safety", basedOn: ["rest-day", "frequency"],
+    note: "At most six training days, so one is always free of lifting. A careful rule, " +
+          "not a finding: seven days are not shown to be harmful."
+  },
+  bedtime: {
+    at: "scheduler.js, BED_WISH and BED_LEAST", origin: "heuristic", basedOn: ["training-near-bed"],
+    note: "Training aims to end two hours before bed and is never planned to end within " +
+          "one. The two is our choice, between the trials and the tracker study."
   },
   liftKinds: {
     at: "workouts.js, LIFT_KINDS", origin: "heuristic", basedOn: ["rest-interval"],
@@ -470,8 +586,10 @@ const PLANNER_TABLES = Object.freeze({
           "volume, it is not a finding."
   },
   schedulerScore: {
-    at: "scheduler.js, SCORE", origin: "optimization", basedOn: ["recovery-between-sessions"],
-    note: "Weights tuned against each other to place sessions; not taken from research."
+    at: "scheduler.js, SCORE", origin: "optimization", basedOn: ["recovery-between-sessions", "training-near-bed"],
+    note: "Weights tuned against each other to place sessions; not taken from research. " +
+          "Busy hours only make a day lose to a lighter one: no study gives a number of " +
+          "them past which one should not train."
   },
   setCredit: {
     at: "set-credit.js, SET_CREDIT", origin: "heuristic",
@@ -479,14 +597,17 @@ const PLANNER_TABLES = Object.freeze({
               "press-triceps-growth", "pull-biceps-growth", "calf-raise-knee-angle",
               "hip-extension-hamstrings", "leg-curl-hamstrings"],
     note: "How much a set of an exercise counts for each muscle, for the exercises whose " +
-          "growth was measured; unmeasured variants keep the flat default. The measured " +
+          "growth was measured; the others keep their step in the catalogue. The measured " +
           "ratios are rounded to 1, 0.5, 0.25 or 0, a scale ATLAS chose; each row carries " +
-          "its own tier. Not yet read by the planner."
+          "its own tier."
   },
-  exerciseTiers: {
-    at: "exercises.js, EXERCISE_RATINGS", origin: "heuristic", basedOn: [],
-    note: "Tier lists copied as supplied to the project. Their source is not " +
-          "documented, and six muscles have none."
+  exerciseGrades: {
+    at: "exercises.js, EXERCISE_GRADES and EXERCISE_STARTERS", origin: "heuristic",
+    basedOn: ["progressive-overload-growth", "novice-exercises", "leg-press-regional-growth",
+              "leg-curl-hamstrings", "calf-raise-knee-angle"],
+    note: "Hidden grades from 0 to 3 on growth, range, focus, loading and ease, and the " +
+          "exercises a new user starts with. ATLAS's judgement, built on trials where there " +
+          "are any (docs/exercise-research.md, section 5). Never shown on the page."
   }
 });
 

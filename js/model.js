@@ -31,9 +31,9 @@ const LAST_HOUR  = 23;
 
 /* --------------------------------------------------------------------------
    Muscles. `minutes` is how much of a session the muscle eats; `recoveryDays`
-   is how many days must pass before it can be trained again. Big compound
-   muscles get 2, small ones get 1 — that difference is the whole reason for
-   modelling muscles individually instead of lumping them into splits.
+   is how many days must pass before it can be trained again: 2, so a day
+   between, for small muscles as for big ones. Curls left the biceps weaker a
+   day later too (docs/schedule-research.md, section 2).
 
    `kind` says which scale of weekly hard sets the muscle uses
    (weeklyTargets in evidence.js): "main" for every muscle but the lower
@@ -65,19 +65,19 @@ const MUSCLE_SEED = [
   //  id            name          family  min rec  kind
   ["chest",      "Chest",      "push", 20, 2, "main"],
   ["shoulders",  "Shoulders",  "push", 15, 2, "main"],
-  ["triceps",    "Triceps",    "push", 15, 1, "main"],
-  ["traps",      "Traps",      "pull", 10, 1, "main"],
+  ["triceps",    "Triceps",    "push", 15, 2, "main"],
+  ["traps",      "Traps",      "pull", 10, 2, "main"],
   ["upper-back", "Upper Back", "pull", 20, 2, "main"],
   ["lats",       "Lats",       "pull", 20, 2, "main"],
-  ["biceps",     "Biceps",     "pull", 15, 1, "main"],
-  ["forearms",   "Forearms",   "pull", 10, 1, "main"],
+  ["biceps",     "Biceps",     "pull", 15, 2, "main"],
+  ["forearms",   "Forearms",   "pull", 10, 2, "main"],
   ["quads",      "Quads",      "legs", 25, 2, "main"],
   ["hamstrings", "Hamstrings", "legs", 20, 2, "main"],
   ["glutes",     "Glutes",     "legs", 20, 2, "main"],
-  ["adductors",  "Adductors",  "legs", 10, 1, "main"],
-  ["calves",     "Calves",     "legs", 10, 1, "main"],
-  ["abs",        "Abs",        "core", 15, 1, "main"],
-  ["obliques",   "Obliques",   "core", 10, 1, "main"],
+  ["adductors",  "Adductors",  "legs", 10, 2, "main"],
+  ["calves",     "Calves",     "legs", 10, 2, "main"],
+  ["abs",        "Abs",        "core", 15, 2, "main"],
+  ["obliques",   "Obliques",   "core", 10, 2, "main"],
   ["lower-back", "Lower Back", "core", 10, 2, "accessory"]
 ];
 
@@ -140,12 +140,15 @@ class TimeSlot {
 }
 
 class WorkoutSession {
-  constructor(id, day, startHour, block) {
+  /* `hours` is shorter than its block asks for on a day with no longer gap (scheduler.js). */
+  constructor(id, day, startHour, block, hours = block.durationHours) {
     this.id = id; this.day = day; this.startHour = startHour; this.block = block;
-    this.durationHours = block.durationHours;
+    this.durationHours = hours;
     this.workout = null;       // the exercises, filled in by WorkoutBuilder
   }
   endHour() { return this.startHour + this.durationHours; }
+  /** The minutes it may take of a planned length: no more than its hours on the calendar. */
+  limitOf(sessionMinutes) { return Math.min(sessionMinutes, this.durationHours * 60); }
   trains(muscle) { return this.block.has(muscle); }
 }
 
@@ -163,3 +166,7 @@ const WINDOWS = {
   midday:  { label: "Midday",   from: 11, to: 16 },
   evening: { label: "Evening",  from: 16, to: 23 }
 };
+
+/* When the user goes to bed, as an hour of the day they got up on: 25 is one
+   in the morning. The last means two or later, past the end of the grid. */
+const BED_HOURS = Object.freeze([21, 22, 23, 24, 25, 26]);

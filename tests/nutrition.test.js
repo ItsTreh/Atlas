@@ -6,27 +6,43 @@ const app = loadApp();
 let n;
 beforeEach(() => { n = new app.NutritionPlan(); });
 
+const MAN = { kg: 75, cm: 178, age: 25, sex: "male" }, WOMAN = { kg: 58, cm: 165, age: 24, sex: "female" };
+/** A plan for a body, with no training. */
+const planOf = (body, goal = "maintain") => { const p = new app.NutritionPlan(undefined, () => body); p.setGoal(goal); return p; };
+
 describe("calories", () => {
-  test("daily burn is estimated from weight and activity until the user gives one", () => {
-    n.weight = 80; n.activity = "active";
+  test("daily burn is the official equation for the four facts, until the user gives one", () => {
+    const n = planOf(MAN);
+    n.activity = "seated";
     expect(n.burnIsEstimate).toBe(true);
-    expect(n.burn).toBe(Math.round(80 * app.ACTIVITY_LEVELS.active.kcalPerKg / 50) * 50);
+    expect(n.baseBurn).toBeCloseTo(753.07 - 10.83 * 25 + 6.5 * 178 + 14.1 * 75, 6);
+    expect(n.burn).toBe(2700);
     n.burnInput = 2600;
     expect(n.burnIsEstimate).toBe(false);
     expect(n.burn).toBe(2600);
   });
 
   test("the goal moves the target from the burn", () => {
-    n.burnInput = 2500;             // no training: each goal's untrained end
+    const n = planOf(MAN);
+    n.burnInput = 2500;
     n.setGoal("maintain"); expect(n.kcal).toBe(2500);
     n.setGoal("lose");     expect(n.kcal).toBe(2000);
-    n.setGoal("gain");     expect(n.kcal).toBe(2630);
+    n.setGoal("gain");     expect(n.kcal).toBe(2750);
   });
 
-  test("the target never goes below the floor, and says so", () => {
-    n.burnInput = 1300; n.goal = "lose";
-    expect(n.kcal).toBe(app.KCAL_FLOOR);
-    expect(n.atFloor).toBe(true);
+  test("a cut never goes below rest plus training, nor the least for the sex, and says so", () => {
+    const she = planOf({ ...WOMAN, kg: 48, cm: 155 }, "lose");
+    she.setBurn(1300);
+    expect(she.kcal).toBe(app.KCAL_FLOOR.female);
+    expect(she.atFloor).toBe(true);
+    const he = planOf(MAN, "lose");
+    he.setBurn(2000); he.setAdjust(-0.25);
+    expect(he.kcal).toBe(Math.ceil(app.restingBurn(MAN).total / 10) * 10);
+    expect(he.atFloor).toBe(true);
+    he.setBurn(1400);                  // a burn under the floor: no cut, never more than the burn
+    expect(he.kcal).toBe(1400);
+    he.setGoal("maintain");
+    expect(he.atFloor).toBe(false);
   });
 
   test("pounds are converted, not read as kilograms", () => {
@@ -73,10 +89,25 @@ describe("calories", () => {
     n.setBurn(0);      expect(n.burnIsEstimate).toBe(true);
   });
 
-  test("the estimated burn stays in the same range as a typed one", () => {
-    const [lo, hi] = app.BURN_RANGE;
-    n.weight = 250; n.activity = "intense"; expect(n.burn).toBe(hi);
-    n.weight = 30;  n.activity = "seated";  expect(n.burn).toBe(lo);
+  test("an estimated burn is shown as worked out, past the range a typed one is held to", () => {
+    const [lo, hi] = app.BURN_RANGE, asWorkedOut = n => Math.round((n.baseBurn + n.load.kcalPerDay) / 50) * 50;
+    const big = planOf({ kg: 250, cm: 230, age: 19, sex: "male" }), small = planOf({ kg: 30, cm: 120, age: 99, sex: "female" });
+    big.activity = "intense";  expect(big.burn).toBe(asWorkedOut(big));     expect(big.burn).toBeGreaterThan(hi);
+    small.activity = "seated"; expect(small.burn).toBe(asWorkedOut(small)); expect(small.burn).toBeLessThan(lo);
+    for (const n of [big, small]) expect(n.burnRange[1] - n.burnRange[0]).toBeGreaterThan(400);
+  });
+
+  test("the estimate shown for each activity level is the burn that picking it gives", () => {
+    for (const facts of [{ kg: 75, cm: 178, age: 25, sex: "male" }, { kg: 60, cm: null, age: null, sex: null }]) {
+      const m = planOf(facts);
+      for (const k of Object.keys(app.ACTIVITY_LEVELS)) {
+        const shown = m.estimateFor(k);
+        m.setActivity(k);
+        expect(shown.burn).toBe(m.burn);
+        expect(shown.range).toEqual(m.burnRange);
+        expect(shown.range === null).toBe(facts.cm === null);
+      }
+    }
   });
 
   test("picking an activity level goes back to the estimate", () => {
@@ -87,13 +118,131 @@ describe("calories", () => {
   });
 });
 
+describe("the day's burn from Measure's facts", () => {
+  test("it matches the guideline's own worked examples", () => {
+    // Dietary Reference Intakes for Energy (2023), chapter 7.
+    const at = (sex, age, cm, kg, level) => Math.round(app.dailyBurn({ sex, age, cm, kg }, level).kcal);
+    expect(at("male", 45, 175, 100, "light")).toBe(3041);
+    expect(at("female", 22, 165, 63, "light")).toBe(2275);
+    expect(at("male", 15, 170, 66, "active")).toBe(3190);
+  });
+
+  test("every fact moves it", () => {
+    const at = change => app.dailyBurn({ ...MAN, ...change }, "light").kcal, base = at({});
+    expect(at({ kg: 85 })).toBeGreaterThan(base);
+    expect(at({ cm: 188 })).toBeGreaterThan(base);
+    expect(at({ age: 45 })).toBeLessThan(base);
+    expect(at({ sex: "female" })).toBeLessThan(base);
+  });
+
+  test("a busier day never burns less, whatever the body", () => {
+    const levels = Object.keys(app.ACTIVITY_LEVELS);
+    for (const sex of ["male", "female", "unspecified"]) for (const age of [14, 18, 19, 60, 99])
+      for (const cm of [120, 145, 175, 230]) for (const kg of [30, 60, 120, 250]) {
+        const all = levels.map(l => app.dailyBurn({ kg, cm, age, sex }, l).kcal);
+        for (let i = 1; i < all.length; i++) expect(all[i]).toBeGreaterThanOrEqual(all[i - 1]);
+      }
+  });
+
+  test("a fact not given is the marble's, and a sex not said is midway", () => {
+    expect(app.dailyBurn({ kg: 70, sex: "male" }, "light").kcal).toBe(app.dailyBurn({ kg: 70, cm: 158, age: 30, sex: "male" }, "light").kcal);
+    const of = sex => app.dailyBurn({ ...MAN, sex }, "light").kcal;
+    expect(of("unspecified")).toBeCloseTo((of("male") + of("female")) / 2, 6);
+    expect(of(null)).toBe(of("unspecified"));
+  });
+
+  test("the range is shown only for an estimate from all four facts", () => {
+    const n = planOf(MAN);
+    n.activity = "seated";
+    expect(n.burnRange).toEqual([2350, 3050]);
+    n.setBurn(2600);
+    expect(n.burnRange).toBe(null);
+    for (const f of ["cm", "age", "sex"]) expect(planOf({ ...MAN, [f]: null }).burnRange).toBe(null);
+  });
+});
+
+describe("whether a cut is offered is decided by the body", () => {
+  const cut = (kg, cm, age, sex = "male") => app.cutFor({ kg, cm, age, sex });
+
+  test("an adult: yes, unless the weight is low for the height", () => {
+    expect(cut(75, 178, 25)).toEqual({ why: null, small: null });
+    expect(cut(58, 178, 25).why).toBe("low");           // BMI 18.3
+    expect(cut(60, 178, 18).why).toBe(null);            // BMI 18.9
+  });
+
+  test("under 18: yes when overweight for the age, a small one; otherwise no", () => {
+    expect(cut(85, 175, 16)).toEqual({ why: null, small: "young" });      // BMI 27.8, the line is 24.18
+    expect(cut(65, 175, 16).why).toBe("healthy");                         // BMI 21.2
+    expect(cut(50, 175, 16).why).toBe("low");                             // BMI 16.3
+    // The line rises with age: BMI 23.5 is overweight for a boy of 14, not of 16.
+    expect(cut(72, 175, 14).why).toBe(null);
+    expect(cut(72, 175, 16).why).toBe("healthy");
+    // Sex not said: only where both lines agree (24.18 and 24.53).
+    expect(cut(74.5, 175, 16).why).toBe(null);
+    expect(cut(74.5, 175, 16, "unspecified").why).toBe("healthy");
+  });
+
+  test("from 65 it is a small one, and without height or age there is none", () => {
+    expect(cut(80, 170, 65)).toEqual({ why: null, small: "older" });
+    expect(cut(80, 170, 64).small).toBe(null);
+    expect(cut(80, null, 40).why).toBe("facts");
+    expect(cut(80, 170, null).why).toBe("facts");
+  });
+
+  test("a body it is not offered to eats what it burns, and cannot be pulled under it", () => {
+    const thin = planOf({ ...MAN, kg: 56 }, "lose");
+    expect(thin.kcal).toBe(thin.burn);
+    expect(thin.proteinPerKg).toBe(app.GOALS.maintain.protein);
+    thin.setAdjust(-0.2);
+    expect(thin.adjust).toBe(0);
+    expect(thin.goal).toBe("lose");                     // the choice is kept, for when the facts change
+  });
+
+  test("the sizes: 20% and never over 500 kcal, 10% under 18 and from 65", () => {
+    for (const kg of [60, 75, 95, 130]) for (const activity of Object.keys(app.ACTIVITY_LEVELS)) {
+      const n = planOf({ ...MAN, kg }, "lose");
+      n.activity = activity;
+      expect(n.burn - n.kcal).toBeLessThanOrEqual(app.CUT.most + 5);
+      expect(n.adjust).toBeGreaterThanOrEqual(-0.2);
+      expect(n.adjust).toBeLessThan(-0.08);
+    }
+    expect(planOf(WOMAN, "lose").adjust).toBe(-0.2);
+    expect(planOf({ kg: 85, cm: 175, age: 16, sex: "male" }, "lose").adjust).toBe(-0.1);
+    expect(planOf({ kg: 80, cm: 170, age: 70, sex: "female" }, "lose").adjust).toBe(-0.1);
+    const teen = planOf({ kg: 85, cm: 175, age: 16, sex: "male" }, "lose");
+    teen.setAdjust(-0.25);
+    expect(teen.adjust).toBe(-0.1);
+  });
+
+  test("a change set by hand is held again when the facts change", () => {
+    const body = { ...MAN }, n = planOf(body, "lose");
+    n.setAdjust(-0.25);
+    expect(n.adjust).toBe(-0.25);
+    body.kg = 56;
+    expect(n.adjust).toBe(0);
+  });
+});
+
+describe("the weight protein is counted on", () => {
+  test("all of it to a BMI of 25, then a quarter of the rest; all of it without a height", () => {
+    expect(app.proteinKg({ kg: 60, cm: 170 })).toBe(60);
+    expect(app.proteinKg({ kg: 72.25, cm: 170 })).toBeCloseTo(72.25, 6);
+    expect(app.proteinKg({ kg: 130, cm: 170 })).toBeCloseTo(86.69, 2);
+    expect(app.proteinKg({ kg: 130 })).toBe(130);
+  });
+
+  test("one number a goal", () => {
+    expect(["lose", "gain", "maintain"].map(g => planOf(MAN, g).protein)).toEqual([143, 120, 105]);
+  });
+});
+
 /* A routine's plan, fed by what it trains. */
 function planFor({ program, sessions = 4, minutes = 60, goal = "maintain", weight = 80 } = {}) {
   const routine = new app.WeeklyRoutine();
+  routine.nutrition.measured = () => ({ kg: weight, cm: 178, age: 25, sex: "male" });
   if (program) routine.selection.applyProgram(app.PROGRAM_BY_ID.get(program));
   routine.sessionsPerWeek = sessions;
   routine.sessionMinutes = minutes;
-  routine.nutrition.weight = weight;
   routine.nutrition.setGoal(goal);
   return { routine, n: routine.nutrition };
 }
@@ -119,38 +268,26 @@ describe("recommendation from the plan", () => {
   });
 
   test("the plan reads the routine live: a new selection changes the targets", () => {
-    const { routine, n } = planFor({ program: "shoulders-arms", goal: "gain" });
+    const { routine, n } = planFor({ program: "shoulders-arms", goal: "gain", sessions: 6 });
     const before = n.kcal;
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     expect(n.kcal).toBeGreaterThan(before);
   });
 
-  test("the more you train, the smaller the fat-loss deficit and the higher the protein", () => {
-    const light = planFor({ program: "full-body", goal: "lose", sessions: 2 }).n;
-    const hard  = planFor({ program: "full-body", goal: "lose", sessions: 6 }).n;
-    expect(hard.adjust).toBeGreaterThan(light.adjust);
-    expect(hard.adjust).toBeLessThan(0);
-    expect(hard.proteinPerKg).toBeGreaterThan(light.proteinPerKg);
+  test("training counts once, in the burn: it moves neither the goal's change nor the protein", () => {
+    for (const goal of Object.keys(app.GOALS)) {
+      const light = planFor({ program: "shoulders-arms", goal, sessions: 2, weight: 60 }).n;
+      const hard  = planFor({ program: "full-body", goal, sessions: 6, weight: 60 }).n;
+      expect(hard.burn).toBeGreaterThan(light.burn);
+      expect(hard.proteinPerKg).toBe(light.proteinPerKg);
+      if (goal !== "lose") expect(hard.adjust).toBe(light.adjust);
+      else expect(hard.burn - hard.kcal).toBeLessThanOrEqual(app.CUT.most + 5);   // the cap alone may move it
+    }
   });
 
-  test("the muscle-gain surplus grows with how much of the body is trained", () => {
-    const arms = planFor({ program: "shoulders-arms", goal: "gain" }).n;
-    const full = planFor({ program: "full-body", goal: "gain" }).n;
-    expect(full.adjust).toBeGreaterThan(arms.adjust);
-    expect(arms.adjust).toBeGreaterThan(0);
-  });
-
-  test("every recommendation stays inside its goal's spans, however the week looks", () => {
-    const extremes = [{ coverage: 0, load: 0 }, { coverage: 1, load: 1 },
-                      { coverage: 0, load: 1 }, { coverage: 1, load: 0 }];
-    for (const [key, g] of Object.entries(app.GOALS))
-      for (const load of extremes) {
-        const r = app.recommendTargets(key, load);
-        expect(r.adjust).toBeGreaterThanOrEqual(Math.min(...g.adjust));
-        expect(r.adjust).toBeLessThanOrEqual(Math.max(...g.adjust));
-        expect(r.protein).toBeGreaterThanOrEqual(g.protein[0]);
-        expect(r.protein).toBeLessThanOrEqual(g.protein[1]);
-      }
+  test("a session is 3 kcal a kilo an hour above rest", () => {
+    const { n } = planFor({ program: "full-body", weight: 70 });
+    expect(n.load.kcalPerDay).toBe(Math.round(70 * n.load.hours * 3 / 7));
   });
 
   test("the user's own targets survive training changes; a new goal takes its recommendation", () => {
@@ -217,7 +354,7 @@ describe("recommendation from the plan", () => {
     const { routine, n } = planFor({ program: "full-body", goal: "lose", weight: 95 });
     n.setAdjust(n.recommended.adjust + 0.01);
     expect(n.adjustIsRecommended).toBe(false);
-    for (let s = 1; s <= 14 && !n.adjustIsRecommended; s++) routine.sessionsPerWeek = s;
+    n.setBurn(500 / -n.adjust - 20);    // a smaller burn, where 500 kcal is that share again
     expect(n.adjustIsRecommended).toBe(true);
   });
 
@@ -229,6 +366,7 @@ describe("recommendation from the plan", () => {
   });
 
   test("the user's targets are held to a sane range", () => {
+    const n = planOf(MAN);
     n.setAdjust(-0.9);  expect(n.adjust).toBe(app.ADJUST_RANGE[0]);
     n.setAdjust(0.9);   expect(n.adjust).toBe(app.ADJUST_RANGE[1]);
     n.setProtein(10);   expect(n.proteinPerKg).toBe(app.PROTEIN_PER_KG_RANGE[1]);
@@ -273,21 +411,19 @@ describe("meals", () => {
 });
 
 describe("example meals", () => {
-  test("ideas respect the diet style", () => {
+  test("dishes respect the diet style", () => {
     n.setMealCount(5);
     for (const diet of Object.keys(app.DIETS))
       for (const meal of n.meals)
-        for (const p of app.mealIdeasFor(meal, diet))
-          expect(p.foods.every(([id]) => app.DIETS[diet].allows.includes(app.FOODS[id].kind))).toBe(true);
+        for (const idea of app.dishesFor(meal, { diet }))
+          expect(idea.foods.every(([id]) => app.DIETS[diet].allows.includes(app.FOODS[id].kind))).toBe(true);
   });
 
-  test("portions scale toward the meal's calories, within half to double", () => {
-    const idea = app.MEAL_IDEAS.find(i => i.name === "Chicken, rice & veg");
-    const base = app.totals(idea.foods).kcal;
-    const small = app.portionIdea(idea, base * 0.8);
-    expect(Math.abs(small.kcal - base * 0.8)).toBeLessThan(base * 0.1);
-    const huge = app.portionIdea(idea, base * 10);
-    expect(huge.kcal).toBeLessThanOrEqual(base * 2.1);
+  test("portions scale toward the meal's calories, within what one plate takes", () => {
+    const idea = app.MEAL_IDEAS.find(i => i.name === "Chicken, rice & broccoli");
+    const base = app.totals(idea.foods).kcal, kcal = k => app.totals(app.portionIdea(idea, k)).kcal;
+    expect(Math.abs(kcal(base * 0.8) - base * 0.8)).toBeLessThan(base * 0.1);
+    expect(kcal(base * 10)).toBeLessThanOrEqual(base * 2.1);
   });
 });
 
@@ -331,7 +467,7 @@ describe("found in the 2026-10-22 sweep", () => {
 describe("the weight from Measure", () => {
   test("the measured weight wins over the plan's own, and the plan's own is the fallback", () => {
     let kg = null;
-    const n = new app.NutritionPlan(undefined, () => kg);
+    const n = new app.NutritionPlan(undefined, () => ({ kg }));
     n.weight = 70;
     expect(n.weightMeasured).toBe(false);
     expect(n.weightKg).toBe(70);
@@ -344,9 +480,15 @@ describe("the weight from Measure", () => {
   });
 
   test("with no weight anywhere the plan is not valid", () => {
-    const n = new app.NutritionPlan(undefined, () => null);
+    const n = new app.NutritionPlan(undefined, () => ({ kg: null }));
     n.weight = null;
     expect(n.isValid()).toBe(false);
+  });
+
+  test("a routine's plan reads all four facts given on Measure", () => {
+    const app2 = loadApp({ exports: ["bodyMeasure"] }), routine = new app2.WeeklyRoutine();
+    for (const [k, v] of Object.entries(MAN)) app2.bodyMeasure.set(k, v);
+    expect(routine.nutrition.body).toEqual(MAN);
   });
 
   test("a routine's plan reads the weight given on Measure", () => {

@@ -21,8 +21,9 @@
   "regionSource": "painted",
   "representation": "One region per painted colour (Male_Body.paint.json), read from the paint image at export by tools/anatomy/authored/male_body.py; the id below is the region's. Faces no paint names are exported as \"body\".",
   "minTriangles": 100,
-  "targetTriangles": 0,
+  "targetTriangles": 150000,
   "simplifyError": 0.0004,
+  "normalWeight": 0.5,
   "landmarkTolerance": 0.1,
   "regions": [
     {

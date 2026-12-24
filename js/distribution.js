@@ -102,7 +102,8 @@ function splitSets(target, times) {
 const sessionCapCache = new Map();
 function sessionSetCap(muscleId) {
   if (!sessionCapCache.has(muscleId)) {
-    const movements = new Set(exercisesFor(muscleId).map(e => e.movement)).size;
+    const movements = new Set(exercisesFor(muscleId)
+      .filter(e => choiceStep(e, muscleId) < CHOICE_STEPS.swapOnly).map(e => e.movement)).size;
     sessionCapCache.set(muscleId, Math.max(WORKOUT.minDirectSets,
       Math.min(WORKOUT.maxSetsPerSession, movements * WORKOUT.maxSetsPerExercise)));
   }

@@ -8,9 +8,10 @@ const { NUTRITION_RAINBOW: N, MEASURE_RING: R, NutritionPlan, GOALS, MEAL_COUNTS
 const MENU = 52, GOAL_WORDS = 448, MEALS_WORDS = 478, DAY_WORDS = 950;
 const WEIGHTS = [WEIGHT_KG_RANGE[0], 50, 78.5, 120, 180, WEIGHT_KG_RANGE[1]];
 
-/** A plan of `count` meals for a weight and a calorie change. */
+/** A plan of `count` meals for a weight and a calorie change, for a body tall enough that a cut is open to it. */
 function plan(kg, count, adjust, goal = "maintain") {
-  const n = new NutritionPlan();
+  const cm = Math.max(120, Math.min(230, Math.sqrt(kg / 22) * 100));
+  const n = new NutritionPlan(undefined, () => ({ kg, cm, age: 35, sex: "female" }));
   n.weight = kg; n.unit = "kg"; n.setGoal(goal); n.setMealCount(count); n.setAdjust(adjust);
   return n;
 }
@@ -61,6 +62,13 @@ describe("Nutrition's rainbow", () => {
     for (const g of Object.keys(GOALS)) expect(N.shot(0, plan(70, 3, .1, g))).toEqual(N.shot(0, plan(70, 3, -.2, g)));
   });
 
+  test("the goal and the day show the figure at one size, whatever body or calories they are for", () => {
+    for (const step of [n => 0, n => N.last(n.meals.length)]) {
+      const size = n => { const c = N.shot(step(n), n); return c.f / c.d; };
+      for (const n of plans) expect(size(n)).toBeCloseTo(size(plans[0]), 9);
+    }
+  });
+
   test("the meals: every arch stands on the plate, off the words, at any hour", () => {
     for (const n of plans) {
       const V = R.view(N.shot(1, n)), s = N.scale(n.burn);
@@ -104,21 +112,42 @@ describe("Nutrition's rainbow", () => {
     }
   });
 
-  test("the floor line keeps the bands over the footer, and squares off a standing arch by a corner at most", () => {
-    const FOOTER = 830, CORNER = 16;
-    expect(N.FLOOR).toBeLessThan(FOOTER);
+  test("the bands standing round the figure keep off the footer's links", () => {
+    const FOOTER = 824;
     for (const n of plans) {
       const low = (step, from, z = -16) => span(band(R.view(N.shot(step, n)), N.OPEN, N.width(n, from), z), "y")[1], c = n.meals.length;
-      expect(low(0, 0)).toBeLessThan(N.FLOOR);
-      expect(low(N.last(c), 0)).toBeLessThan(N.FLOOR + CORNER);
+      expect(low(0, 0)).toBeLessThan(FOOTER);
+      expect(low(N.last(c), 0)).toBeLessThan(FOOTER);
       n.meals.forEach((m, i) => {
-        for (const h of n.hourBounds(i)) expect(low(1, i, N.zOf(h))).toBeLessThan(N.FLOOR);
-        if (i < c - 1) expect(low(i + 2, i + 1)).toBeLessThan(N.FLOOR + CORNER);
+        for (const h of n.hourBounds(i)) expect(low(1, i, N.zOf(h))).toBeLessThan(FOOTER);
+        if (i < c - 1) expect(low(i + 2, i + 1)).toBeLessThan(FOOTER);
       });
     }
   });
 
+  test("the band round you leaves by the foot of the screen, outside the footer's links", () => {
+    // The foot of a 5:4 screen is 1026 down the plate. The links stand 48 screen px in from its sides, which is 30 plate px or more, 822 to 874 down.
+    const FOOT = 1026;
+    // Half the width of a 16:10, a 16:9, a 21:9 and a 32:9 screen.
+    for (const half of [720, 800, 1067, 1600]) for (const n of plans) n.meals.forEach((m, i) => {
+      const LINKS = [750 - half, 690 + half], c = N.shot(i + 2, n, half), { knee } = c, plain = N.shot(i + 2, n), low = Math.min(0, knee) - N.BELOW;
+      // A wider screen has a wider doorway and the same camera, so the figure keeps its size.
+      for (const key of ["az", "e", "ty", "d", "cx", "cy", "f", "yaw", "out"]) expect(c[key]).toBe(plain[key]);
+      expect(c.r).toBeGreaterThan(plain.r - 1e-6);
+      const V = R.view(c), cos = Math.cos(c.yaw), sin = Math.sin(c.yaw);
+      const on = (x, y, z) => R.project(V, x * cos + z * sin, y, c.out - x * sin + z * cos);
+      expect(on(0, knee + c.r, 0).y).toBeCloseTo(c.head, 6);
+      for (const side of [-1, 1]) for (const z of [0, -N.DEPTH]) {
+        expect(on(side * c.r, low, z).y).toBeGreaterThan(FOOT);
+        for (let y = low; y <= knee + c.r; y += 1) {
+          const p = on(side * (y > knee ? Math.sqrt(c.r ** 2 - (y - knee) ** 2) : c.r), y, z);
+          if (p.y > 822 && p.y < 874) { if (side < 0) expect(p.x).toBeLessThan(LINKS[0]); else expect(p.x).toBeGreaterThan(LINKS[1]); }
+        }
+      }
+    });
+  });
+
   test("the plans tried reach the calorie floor", () => {
-    expect(Math.min(...plans.map(n => n.kcal))).toBe(KCAL_FLOOR);
+    expect(Math.min(...plans.map(n => n.kcal))).toBe(KCAL_FLOOR.female);
   });
 });

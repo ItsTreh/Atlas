@@ -43,11 +43,12 @@ let renderWeek;
   const BEHIND = new Set(["traps", "upper-back", "lats", "triceps", "hamstrings", "glutes", "calves", "lower-back"]);
   /* The week's terms: the routine's value each word sets, its chooser's name, and its options as [value, option, the sentence's words]. */
   const TERMS = {
-    days: { prop: "sessionsPerWeek", name: "Days a week", options: [1, 2, 3, 4, 5, 6, 7].map(n => [n, n, NUMBER_WORDS[n].toLowerCase() + (n === 1 ? " day" : " days")]) },
+    days: { prop: "sessionsPerWeek", name: "Days a week", options: Array.from({ length: TRAINING_DAYS_RANGE[1] }, (_, i) => i + 1).map(n => [n, n, NUMBER_WORDS[n].toLowerCase() + (n === 1 ? " day" : " days")]) },
     len: { prop: "sessionMinutes", name: "Minutes each", options: SESSION_LENGTH_OPTIONS.map(n => [n, n, { 45: "forty-five minutes", 60: "an hour", 75: "seventy-five minutes", 90: "an hour and a half" }[n] || n + " minutes"]) },
     win: { prop: "preferredWindow", name: "Time of day", options: [["morning", "Morning", "in the morning"], ["midday", "Midday", "around midday"], ["evening", "Evening", "in the evening"], ["any", "Any time", "whenever you’re free"]] },
     split: { prop: "split", name: "Split", options: Object.keys(SPLITS).map(k => [k, SPLITS[k].label, { "auto": "split automatically", "upper-lower": "split upper and lower", "push-pull-legs": "split push, pull, legs", "full-body": "each one full body" }[k]]) },
-    exp: { prop: "experience", name: "Training for", options: [["beginner", "Under 6 months", "under six months"], ["intermediate", "6 mo – 2 yrs", "six months to two years"], ["advanced", "2+ years", "more than two years"]] }
+    exp: { prop: "experience", name: "Training for", options: [["beginner", "Under 6 months", "under six months"], ["intermediate", "6 mo – 2 yrs", "six months to two years"], ["advanced", "2+ years", "more than two years"]] },
+    bed: { prop: "bedHour", name: "Bedtime", options: BED_HOURS.map(h => [h, h === BED_HOURS[BED_HOURS.length - 1] ? "Later" : HH(h % 24), { 24: "midnight", 25: "one", 26: "two or later" }[h] || HOUR_WORDS[h]]) }
   };
   const termWords = (k, v) => TERMS[k].options.find(o => o[0] === v)[2];
 
@@ -98,22 +99,30 @@ let renderWeek;
   function fitNote(fit) {
     if (!fit || !routine.selection.size) return null;
     if (!routine.availableDays().length)
-      return { warn: true, text: "There is no day left to train: every day is off or fully busy. Give some hours back." };
+      return { warn: true, text: "There is no day left to train: every day is off, or busy until an hour before bed. Give one hour back and a session can go there." };
     const h = min => (Math.round(min / 6) / 10) + " h";
     const names = ids => nameList(ids.map(id => MUSCLE_BY_ID.get(id).name));
-    const before = [];
-    if (fit.days < fit.askedDays)
-      before.push("Recovery and your free hours look like room for " + fit.days + " of your " + fit.askedDays + " training days (estimate).");
+    const before = [], short = !!fit.heldBy, n = fit.room, dayNames = l => nameList(l.map(d => DayOfWeek.name[d]));
+    if (short) {
+      // Why fewer days, and the one change tried on a copy that makes room for another.
+      const help = ui.notes ? routine.dayThatHelps() : null;
+      before.push(fit.heldBy === "recovery"
+        ? "On your free days, " + n + (n === 1 ? " session leaves" : " sessions leave") + " every muscle a day between its own; " + fit.wanted + " would not."
+        : "Only " + n + (n === 1 ? " day has" : " days have") + " a free hour that ends an hour before bed; you asked for " + fit.wanted + ".");
+      if (help) before.push(help.off ? "Bringing " + DayOfWeek.name[help.day] + " back would make room for one more." : "A free hour on " + DayOfWeek.name[help.day] + " would make room for one more.");
+    }
+    if (fit.cutDays.length)
+      before.push(dayNames(fit.cutDays) + (fit.cutDays.length === 1 ? " has" : " have") + " no longer gap than an hour, so " + (fit.cutDays.length === 1 ? "its session is" : "their sessions are") + " cut to fit it.");
     if (fit.unplaced.length)
       before.push(SPLITS[routine.split].label + " would leave " + names(fit.unplaced) + " without a day this week.");
     const lead = before.length ? before.join(" ") + " " : "";
     if (!fit.fits || !fit.meetsMinimums)
-      return { warn: true, text: lead + "Even the usual minimum for every muscle looks like more than your sessions can hold " +
-        "(about " + h(fit.capacityMinutes) + " a week, estimate). Add a training day, make sessions longer, or drop a muscle." };
+      return { warn: true, short, text: lead + "Even the usual minimum for every muscle looks like more than your sessions can hold " +
+        "(about " + h(fit.capacityMinutes) + " a week, estimate). " + (short ? "Free another day" : "Add a training day") + ", make sessions longer, or drop a muscle." };
     if (fit.trimmed.length)
-      return { warn: true, text: lead + "Your sessions (about " + h(fit.capacityMinutes) + " a week, estimate) look too short " +
+      return { warn: true, short, text: lead + "Your sessions (about " + h(fit.capacityMinutes) + " a week, estimate) look too short " +
         "for every target, so the plan lowers " + names(fit.trimmed) + ", never below their minimum." };
-    return { warn: !!lead, text: lead + "Looks feasible (estimate): about " + h(fit.neededMinutes) +
+    return { warn: short || fit.unplaced.length > 0, short, text: lead + "Looks feasible (estimate): about " + h(fit.neededMinutes) +
       " of working sets in " + h(fit.capacityMinutes) + " of session time." };
   }
 
@@ -214,7 +223,7 @@ let renderWeek;
       const d = cur(), b = this.big, x = W.byDay[d];
       spr(b, "off", isOff(d) ? 1 : 0, 9);
       if (x) { if (b.sa < .04) Object.assign(b, { s0: x.start, s1: x.end }); spr(b, "s0", x.start, 11); spr(b, "s1", x.end, 11); b.fams = x.fams; b.name = x.name; }
-      spr(b, "sa", x ? 1 : 0, 12);
+      spr(b, "sa", x ? 1 : 0, 12); spr(b, "told", ui.notes && !ui.open ? 1 : 0, 12);
       this.hand(dt, still || first); this.press(d, dt, still || first); this.tag(d, dt, still || first);
 
       const o = { v: { r: this.vrise, t: this.vturn, f: this.vfig }, r: this.rise, t: this.turn, f: this.fig }, want = ui.step < 2 || Stages.narrow ? 0 : 1;
@@ -344,6 +353,8 @@ let renderWeek;
         const g = 2.5, T = Math.max(25, b.fams.length * 13), w = (T - (b.fams.length - 1) * g) / b.fams.length, mid = (b.s0 + b.s1) / 2, r = clamp((mid - 15) / 2.4, -1, 1), q = this.hill(mid, T / 2 + 14);
         c.lineCap = "round"; c.globalAlpha = A * (1 - clamp(b.off, 0, 1)) * b.sa;
         b.fams.forEach((f, j) => { c.beginPath(); for (let i = 0; i <= 60; i++) { const s = this.hill(lerp(b.s0 + .12, b.s1 - .12, i / 60), T / 2 - w / 2 - j * (w + g)); c.lineTo(s[0], s[1]); } c.lineWidth = w; c.strokeStyle = rgb(C[f]); c.stroke(); });
+        // Its words step back while the note beside them is read.
+        c.globalAlpha *= 1 - clamp(b.told, 0, 1);
         const when = HH(Math.round(b.s0)) + " to " + HH(Math.round(b.s1)), big = "italic 500 30px " + SERIF, small = "500 13px " + SANS; c.textBaseline = "alphabetic"; c.textAlign = "left";
         c.font = big; const w1 = c.measureText(b.name).width; c.font = small; const wide = Math.max(w1, c.measureText(when).width), x = q[0] - wide / 2 + r * (wide / 2 + 4);
         c.fillStyle = rgb(C.faint); c.fillText(when, x, q[1]); c.font = big; c.fillStyle = rgb(C.ink); c.fillText(b.name, x, q[1] - 19);
@@ -390,7 +401,7 @@ let renderWeek;
       const b = this.big, line = this.rise * 1.4 - .1 >= .01, arcs = this.p.some(p => p.al >= .01), day = ui.step === 2;
       return frameKey(this.theme, fit, stage.clientWidth, stage.clientHeight, devicePixelRatio, document.fonts && document.fonts.status, ui.step, typeof figure === "object" && figure.moves, this.fig, this.grow, this.roA,
         this.grow > 0 && [ui.hoverEx, day && entriesOf(W.byDay[ui.day]).map(e => [e.exercise.id, e.muscleId, e.sets])],
-        line && [b.sa, b.fams, b.name, this.ha, this.tags, [this.rise, b.off, b.s0, b.s1, this.sw, this.e0, this.e1, this.hx, ...b.wire.w].map(v => v * 100)],
+        line && [b.sa, b.told, b.fams, b.name, this.ha, this.tags, [this.rise, b.off, b.s0, b.s1, this.sw, this.e0, this.e1, this.hx, ...b.wire.w].map(v => v * 100)],
         arcs && [this.lead, D.map(d => [isOff(d), H.runs(routine, d), (W.meals[d] || []).map(m => [m.hour, m.name])]), this.p.map(p => ({ ...p, v: 0, x: 0 }))], day && ui.day);
     },
     draw() { const c = this.canvas(); this.stripes(c); this.shadow(c); this.large(c); for (const p of this.p) this.lane(c, p); this.hours(c); },
@@ -465,7 +476,7 @@ let renderWeek;
     return '<div class="ln-ask">' + eyebrow("Your hours") + '<h1 class="nr-q" id="plan-title" tabindex="-1">When are<br>you <em>busy?</em></h1><p class="ln-acts">' + (ui.past.length ? link("Undo", "undo") : "") + (fresh ? "" : link("Start over", "clear")) + '</p></div>' +
       '<div class="ln-busy"><p' + (x ? ' style="color:var(--' + x.fams[0] + ')"' : "") + '>' + n + '</p><p>' + H.say(routine, d) + '</p>' + acts + '</div>' +
       '<div class="ln-names" role="group" aria-label="The day the line shows">' + names + '</div>' +
-      '<div class="ln-terms"><p class="ln-say">Training ' + word("days") + " a week, " + word("len") + " each, " + word("win", ",") + " " + word("split", ".") + '<span>I’ve trained ' + word("exp", ".") + '</span></p>' + underTerms() + '</div>';
+      '<div class="ln-terms"><p class="ln-say">Training ' + word("days") + " a week, " + word("len") + " each, " + word("win", ",") + " " + word("split", ".") + '<span>I’ve trained ' + word("exp", ",") + ' in bed by ' + word("bed", ".") + '</span></p>' + underTerms() + '</div>';
   }
   /* Under the sentence, one thing at a time: the open word's options, why no week could be built, or whether it all fits. */
   function underTerms() {
@@ -475,7 +486,7 @@ let renderWeek;
       return '<div class="ln-opts" data-k="' + k + '" role="radiogroup" aria-label="' + TERMS[k].name + '">' + TERMS[k].options.map(([v, label]) => '<button type="button" role="radio" class="nr-pick" data-act="pick" data-k="' + k + '" data-v="' + v + '" aria-checked="' + on(v) + '" tabindex="' + (on(v) ? 0 : -1) + '"><span class="nr-pick-l">' + label + '</span></button>').join("") + '</div>';
     }
     if (bad) return '<p class="ln-note" data-warn>' + esc(bad) + '</p>';
-    return fit ? '<p class="ln-note"' + (fit.warn ? " data-warn" : "") + '>' + (ui.notes ? esc(fit.text) : fit.warn ? "Not everything fits yet (estimate)." : "It all fits (estimate).") + " " + link(ui.notes ? "Less" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "";
+    return fit ? '<p class="ln-note"' + (fit.warn ? " data-warn" : "") + '>' + (ui.notes ? esc(fit.text) : fit.short ? "Room for " + W.fit.room + " of your " + W.fit.wanted + " days (estimate)." : fit.warn ? "Not everything fits yet (estimate)." : "It all fits (estimate).") + " " + link(ui.notes ? "Less" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "";
   }
 
   function weekHtml() {
@@ -512,6 +523,8 @@ let renderWeek;
     Object.assign(el.style, { left: clamp(WX + COL * (i + .5), 48 + half, 1392 - half) + "px", top: (806 - size * .92) + "px", fontSize: size.toFixed(1) + "px", color: "var(--" + x.fams[0] + ")", opacity: under > 760 ? 0 : 1 }); el.textContent = name;
   }
 
+  /* The line under the days: what can be done here, or the note of the exercise pointed at. */
+  const dayTell = () => { const e = ui.hoverEx >= 0 && W.byDay[ui.day] && W.byDay[ui.day].session.workout, en = e && e.entries[ui.hoverEx]; return en && en.exercise.note || "Slide the hour, or press another day. Press a stripe for another exercise."; };
   function dayHtml() {
     const d = ui.day, x = W.byDay[d], s = x.session, to = ui.moveHover !== d && ui.moveHover, why = to ? whyNot(s, to) : null, n = routine.nutrition;
     const sign = (v, glyph, label) => '<button type="button" class="sign-btn" data-act="hour" data-v="' + v + '" aria-label="' + label + '">' + signGlyph(glyph) + '</button>';
@@ -523,7 +536,7 @@ let renderWeek;
     return bands + '<div class="ln-what">' + eyebrow(DayOfWeek.name[d]) + '<h1 class="ln-title" id="plan-title" tabindex="-1" style="font-size:' + Math.min(80, 1200 / x.name.length).toFixed(0) + 'px">' + esc(x.name) + '</h1><p class="ln-sub">' + (s.workout ? s.workout.sets : 0) + " hard sets, about " + sessionMinutes(s) + ' minutes by estimate.</p></div>' +
       '<div class="ln-when"><p class="ln-clock">at ' + HOUR_WORDS[x.start] + '.</p><p class="ln-turn">' + sign(-1, "earlier", "An hour earlier") + '<span>' + HH(x.start) + " to " + HH(x.end) + '</span>' + sign(1, "later", "An hour later") + '</p></div>' +
       '<div class="ln-move"><p class="ln-days">' + D.map(t => { const w = whyNot(s, t); return '<button type="button" data-act="to" data-d="' + t + '"' + (t === d ? ' aria-current="true"' : w ? ' aria-disabled="true"' : "") + ' aria-label="' + DayOfWeek.name[t] + (w ? ": " + w.toLowerCase() : "") + '">' + DayOfWeek.label[t] + '</button>'; }).join("") + '</p>' +
-        '<p class="ln-tell"' + (why ? " data-warn" : "") + '>' + (why ? DayOfWeek.name[to] + ": " + why.toLowerCase() + "." : to ? "Move it to " + DayOfWeek.name[to] + ", " + HH(startOn(s, to)) + "." : "Slide the hour, or press another day. Press a stripe for another exercise.") + '</p>' +
+        '<p class="ln-tell"' + (why ? " data-warn" : "") + '>' + (why ? DayOfWeek.name[to] + ": " + why.toLowerCase() + "." : to ? "Move it to " + DayOfWeek.name[to] + ", " + HH(startOn(s, to)) + "." : esc(dayTell())) + '</p>' +
         '<p class="ln-acts">' + link("Back to the week", "go", ' data-k="1"') + link("Remove this session", "remove") + (n.isValid() ? link(n.showMeals ? "Hide the meals" : "Show the meals", "meals") : "") + '</p></div>';
   }
 
@@ -619,8 +632,8 @@ let renderWeek;
     else if (act === "to" && s && d !== ui.day && !whyNot(s, d)) { routine.moveSession(s, d); saveRoutine(routine); turnTo(2, d); announce("Moved to " + DayOfWeek.name[d]); }
     else if (act === "remove" && s) { routine.removeSession(s); ui.dirty = true; saveRoutine(routine); turnTo(1); }
     else if (act === "swap" && s) {
-      const w = s.workout, en = w.entries[Number(b.dataset.j)], pool = exercisesFor(en.muscleId).filter(q => q === en.exercise || !w.has(q)), next = pool[(pool.indexOf(en.exercise) + 1) % pool.length];
-      if (next && next !== en.exercise) { const was = en.exercise.name; w.replace(en, next); render(); announce(was + " swapped for " + next.name); }
+      const w = s.workout, en = w.entries[Number(b.dataset.j)], pool = swapsFor(en.muscleId).filter(q => q === en.exercise || !w.has(q)), next = pool[(pool.indexOf(en.exercise) + 1) % pool.length];
+      if (next && next !== en.exercise) { const was = en.exercise.name; w.replace(en, next); render(); announce(was + " swapped for " + next.name + (next.note ? ". " + next.note : "")); }
     }
   }
   ro.addEventListener("click", click); foot.addEventListener("click", click);
@@ -679,7 +692,7 @@ let renderWeek;
     const opt = at('[data-act="pick"]'), col = at(".ln-col"), band = at(".ln-band"), move = at('[data-act="to"]'), v = opt && opt.dataset.v, key = opt && opt.dataset.k;
     if ((ui.preview ? ui.preview.key + ui.preview.value : "") !== (opt ? key + v : "")) { ui.preview = opt ? { key, value: TERMS[key].options.find(o => String(o[0]) === v)[0] } : null; paint(); }
     if (ui.step === 1 && !S.carry) { ui.front = col ? col.dataset.d : null; const d = col && W.byDay[col.dataset.d] ? col.dataset.d : null; if (d !== ui.hoverDay) { ui.hoverDay = d; light(); dayWord(); } }
-    if (ui.step === 2) { const j = band ? +band.dataset.j : -1, m = move ? move.dataset.d : null; if (j !== ui.hoverEx) { ui.hoverEx = j; light(); } if (m !== ui.moveHover) { ui.moveHover = m; paint(); } }
+    if (ui.step === 2) { const j = band ? +band.dataset.j : -1, m = move ? move.dataset.d : null; if (j !== ui.hoverEx) { ui.hoverEx = j; light(); const p = ro.querySelector(".ln-tell"); if (p && !ui.moveHover) p.textContent = dayTell(); } if (m !== ui.moveHover) { ui.moveHover = m; paint(); } }
   };
   for (const t of ["pointerover", "pointerout", "focusin", "focusout"]) ro.addEventListener(t, point);
 

@@ -28,7 +28,7 @@ describe("region ids in the pick buffer", () => {
 
 describe("region ids in a model's vertices", () => {
   test("Male_Body's two bytes name a region it has (the high one is 0 below 256)", () => {
-    const m = app.ANATOMY_MODEL_MALE_BODY, bytes = Buffer.from(m.data, "base64");
+    const m = app.ANATOMY_MODEL_MALE_BODY, bytes = app.anatomyModelBytes(m);
     for (let v = 0; v < m.vertexCount; v += 97) {
       const o = v * m.vertexBytes;
       expect(bytes[o + 10] + bytes[o + 13] * 256).toBeLessThan(m.regions.length);

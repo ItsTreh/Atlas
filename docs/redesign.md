@@ -131,7 +131,7 @@ moved through. The marble is one mesh, one renderer and one material.
 |---|---|---|---|
 | I Targets | the sculpture hall | the figure and the pages scrolled past it | scroll; point at the body |
 | II Measure | the marble on bare ground, one flat band of colour round it, a stripe in its pigment for each fact given | the figure at the left, a camera for each question; at the right one question, one figure, one line | drag the ring, the arrows, or type; the scroll goes from fact to fact and ends on the resting burn, the stripes unrolled into one ring |
-| III Nutrition | the marble on bare ground in a rainbow, a band a meal as thick as its calories, in the colour of its time of day | a camera a step, the words on the side the figure is not; inside a meal its band goes over the whole plate | pull the rainbow or slide an arch; scroll, the arrow keys, the footer's blocks or a press on a band |
+| III Nutrition | the marble on bare ground in a rainbow, a band a meal as thick as its calories, in the colour of its time of day; before it, the walk a normal day leaves in soft ground | a camera a step, the words on the side the figure is not; inside a meal its band goes over the whole plate | pull the rainbow or slide an arch; scroll, the arrow keys, the footer's blocks or a press on a band |
 | IV Week plan | one thin line across the screen, a day from six to midnight, with the busy hours pressed down into it; built, its ground rises into an arc a day, and a training day is stripes running into the muscles they train | the hours, then the week, then each training day | press the line down along the busy hours; point at a day's name to see that day; scroll, the arrow keys or the footer's index |
 
 How each is built:
@@ -166,21 +166,40 @@ How each is built:
   replaced the room in perspective. A thick flat band a meal stands round the
   marble, as thick as the meal's calories, drawn on two canvases, under and
   over the sculpture, which is filmed through the same camera.
-  - *The steps:* the goal, the meals, one a meal, the day. The wheel, the
-    arrow keys, the footer's way on, its index (`#foot-day`) or a press on a
-    band walks them.
+  - *How much you move* (2026-12-22; `js/nutrition-walk.js`,
+    `js/soft-ground.js`) comes first, step −1, once a weight is given. The
+    four answers are one walk behind the figure, five minutes a print:
+    `NUTRITION_WALK.lay()` lays the busiest day, and an answer shows its
+    first prints, so what two answers share stays put. The prints are the
+    sculpture's own sole (`npm run build:sole`) pressed into a height field
+    and lit from the left, on a third canvas under the other two; only what
+    differs from flat ground is drawn. Under the answers, one line takes the
+    hours of other sport a week. Without WebGL2 or the sole the step is
+    its words and the figure. Pointing at an answer shows its burn
+    (`estimateFor`). The words are set like a poster.
+  - *The steps after it:* the goal, the meals, one a meal, the day. The wheel, the
+    arrow keys, the footer's way on or a press on a band walks them. Measure
+    and Nutrition have no index in the footer (the user's call, 2026-12-23).
   - *The goal.* Pointing at a goal swells or slims the rainbow to what it
     would come to; pulling it wider or in sets the calories
     (`setAdjust`). "How it's worked out" is the sum line by line, with the
-    activity and the protein. A day held at the calorie floor says so.
+    protein; the activity there leads back to its step. A day held at the calorie floor says so.
   - *The meals.* The bands open like a telescope along the hours on the
     floor, and each is slid to its own (`moveMeal`). One sentence holds how
-    many, from when to when and what diet; its words open their choices.
+    many, from when to when, what diet, what is left out and whether each
+    weekday has its own dishes (`NutritionPlan.days`); its words open their
+    choices. With a day each, arrows beside the hour change the weekday.
   - *A meal.* Its band comes round the viewer with its name on it; what still
     stands round the figure is what is left to eat. Pointing at a food lights
-    its length of the band. The words change sides from meal to meal. Every
-    band stops at one floor line (`FLOOR`), so none reaches the footer.
+    its length of the band. The words change sides from meal to meal. The
+    band round you leaves by the foot of the screen; its doorway is as wide as
+    the screen asks (`doorway`), so its legs pass outside the footer's links
+    and the camera stays. The bands round the figure stand on its floor.
   - *The day.* The bands come home one by one while the total counts up.
+    "Creatine and protein powder" swaps its words for a page on the two; it is
+    not offered under 18.
+  - *Wide screens.* The words at the left start on the masthead's margin at any
+    width (`--l`, `--r`, set by `fitPlate`), not on the centred plate's.
   - *Colours* are the time of day's: gold before eleven, green to four, blue
     after, rose for a snack. The names on the bands take the ground's colour,
     all of them (the user's call).
@@ -236,7 +255,7 @@ Open, for the user:
   to delete, once this direction is accepted.
 - The drawings of Measure, Nutrition and the Week plan have no tests; their numbers have:
   the ring, the rainbow and their cameras (`tests/measure-ring.test.js`,
-  `tests/nutrition-rainbow.test.js`), the line and the stripes
+  `tests/nutrition-rainbow.test.js`), the walk (`tests/nutrition-walk.test.js`), the line and the stripes
   (`tests/week-line.test.js`), Measure's maths
   (`tests/measure.test.js`), and the camera it films the figure through
   (`tests/sculpture-film.test.js`).
@@ -390,8 +409,8 @@ rooms* above for the stage as it is (the rainbow, now stage III).
   the figures say so, the You row opens, and the day of eating waits.
 - Each meal's time can be moved within its neighbours (the time label in
   the open meal is a picker), and **Other ideas ↻** cycles the example
-  plate. The plates are the real `mealIdeasFor` ideas, portioned to the
-  meal, not repeated across the day where avoidable.
+  plate. The plates are the plan's own dishes, portioned and balanced over
+  the day (`js/day-menu.js`).
 - Arrow keys move along the meals; every control keeps keyboard focus
   through a redraw. Typing a weight repaints the figures in place, so the
   field under the user's hands is never rebuilt.
@@ -468,7 +487,7 @@ side. There are three screens, one at a time:
   - move the session to another day (days it can't go to are listed with
     the reason: day off, has a session, no free time, a muscle still
     recovering) or another time;
-  - swap an exercise (grouped by tier, flagged when it repeats a
+  - swap an exercise (flagged when it repeats a
     movement), add one, remove one, *Restore suggestions*, *Remove
     session*;
   - the muscles with direct and assisting sets;

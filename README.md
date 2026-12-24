@@ -60,9 +60,9 @@ The maths behind the weekly sets isn't evidenced yet: that is the work now.
 
 Measure puts one flat band of colour round the marble and asks one question at a time. The band sits at the crown for your height, widens at the waist with your weight, lies on the floor as a dial for your years, a block a year, and turns at the hips for the sex the resting-burn equation uses. Each question is seen by its own camera: from the floor, close, from above, level and wide.
 
-Drag the ring, use the arrow keys, or type the large number at the right. Scroll or use the footer's index to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term, with the range most people fall in once all four facts are given. Without a weight there is no estimate. Nothing moves until you move it. [`docs/measure-research.md`](docs/measure-research.md) has the evidence.
+Drag the ring, use the arrow keys, or type the large number at the right. Scroll to go from fact to fact. Every fact given stays on the ring as a stripe. Last, the stripes unroll into **your estimated resting burn**, by the Mifflin–St Jeor equation, worked out term by term, with the range most people fall in once all four facts are given. Without a weight there is no estimate. Nothing moves until you move it. [`docs/measure-research.md`](docs/measure-research.md) has the evidence.
 
-Nutrition plans from the weight given here. The resting-burn estimate is shown on Measure only; wiring it into Nutrition and training is next on the roadmap.
+Nutrition works out your daily burn from all four facts, and never suggests eating less than you burn at rest and in training.
 
 </details>
 
@@ -82,14 +82,15 @@ Nutrition plans from the weight given here. The resting-burn estimate is shown o
 
 <br>
 
-Your day is a thick flat rainbow round the marble: a band a meal, as thick as the meal's calories, in the colour of its time of day. Scroll, use the arrow keys, the footer's index or press a band to walk the day. Nothing moves until you move it.
+Your day is a thick flat rainbow round the marble: a band a meal, as thick as the meal's calories, in the colour of its time of day. Scroll, use the arrow keys or press a band to walk the day. Nothing moves until you move it.
 
-- **The goal:** fat loss, muscle gain, maintenance or general fitness, each showing the change it makes for this training. Point at one to see the rainbow swell or slim, or pull the rainbow wider or in to set your own calories. How it's worked out is one press away, line by line, with your activity and protein to adjust. Your body weight comes from Measure.
-- **The meals:** the rainbow opens along the hours. One sentence says how many meals, from which hour to which, eating what; each word opens its choices, and each arch slides to another hour.
-- **Each meal:** its band comes round you, and what still stands round the figure is what is left to eat. It shows the hour, the calories and protein, and an example plate portioned to them. Point at a food to see its share of the band, or ask for another dish.
-- **The day:** the bands come home one by one as the total counts up, with each meal's dish beside them.
+- **Your day:** how much you move outside training, from mostly sitting to hard physical work. The answer is a walk behind the figure, pressed into soft ground: each footprint is five minutes, and the more you move, the longer and more worn the path. Beside it, what you burn in a day.
+- **The goal:** fat loss, muscle gain or maintenance, each showing the change it makes. Fat loss follows your measurements: it isn't offered when your weight is low for your height, and under 18 only when you are overweight for your age. Point at one to see the rainbow swell or slim, or pull the rainbow wider or in to set your own calories. How it's worked out is one press away, line by line, with your protein to adjust. Your daily burn comes from the four facts on Measure, how much you move and your training.
+- **The meals:** the rainbow opens along the hours. One sentence says how many meals, from which hour to which, eating what, leaving out what, and whether each weekday gets its own dishes; each word opens its choices, and each arch slides to another hour. ATLAS suggests how many meals fit the calories.
+- **Each meal:** its band comes round you, and what still stands round the figure is what is left to eat. It shows the hour, the calories, and one of 91 dishes portioned to them, with what it gives, what it contains and how to make it. Point at a food to see its share of the band, or ask for another dish: the other meals adjust, so the day still balances.
+- **The day:** the bands come home one by one as the total counts up, with each meal's dish beside them and what the day reaches: fibre, vegetables, salt, minerals and vitamins. *Another day* gives different dishes. For adults, a page off it explains creatine and protein powder.
 
-Every calorie and protein figure is an estimate and says how it was worked out. The maths isn't evidenced yet.
+Every calorie and protein figure is an estimate and says how it was worked out. The maths follows published research, in [docs/nutrition-research.md](docs/nutrition-research.md), and the dishes and how they balance in [docs/meals-research.md](docs/meals-research.md).
 
 </details>
 
@@ -119,7 +120,8 @@ Every calorie and protein figure is an estimate and says how it was worked out. 
 A day is one thin line across the screen, from six in the morning at the left to midnight at the right. The hours that aren't yours are pressed down into it. Scroll, use the arrow keys or the footer's index to go from the hours to the week and through its training days.
 
 - **Your hours.** Press the line down along the hours you're busy, and press again from a busy hour to free them. Point at another day's name to see that day, hold and run along the names to give them the same hours, or use *Same every weekday*. Any day can be taken off. The session the planner would place rides the line and moves to the hours left.
-- **The terms.** One sentence holds the days a week, session length, time of day, split and experience, and each word opens its choices. Pointing at one shows what the week would become. A note says whether the targets look like they'll fit (an estimate).
+- **The terms.** One sentence holds the days a week (six at most: one day is always kept free of lifting), session length, time of day, split, experience and bedtime, and each word opens its choices. Pointing at one shows what the week would become. A note says whether the targets look like they'll fit (an estimate), or why there is room for fewer days.
+- **Where sessions go.** A busy day is never ruled out: a gap shorter than the session gets a session cut to it. Every muscle gets a day between its own sessions, except on a week with only the weekend free. Training aims to end two hours before bed, and never within the last. The research is in [`docs/schedule-research.md`](docs/schedule-research.md).
 - **Your week.** Built, the line's ground rises into seven arcs, each with its session, every exercise with its sets and reps, and the week's hours, hard sets, kcal and protein, all estimates. Carry a session to another day that has room and lets every muscle recover.
 - **Each training day.** Every exercise is a stripe as thick as its sets, running into the muscle it trains on the sculpture. Press a stripe for another exercise, or slide the session to another hour. Busy hours block training but not meals, so a working day keeps its lunch.
 
@@ -162,7 +164,6 @@ It's designed for desktop first. The phone design of Targets is finished ([`docs
 |---|---|
 | `index.html?start=off` | Skips the opening |
 | `index.html?start=carved` | A chosen opening: `cinematic`, `torso`, `carved`, `detail` or `monument` |
-| `index.html?anatomy=procedural` | The procedural figure that came before the sculpture |
 
 <details>
 <summary>Tests</summary>
@@ -195,11 +196,11 @@ assets/anatomy/Male_Body.blend         sculpted, and painted by hand in Blender:
   ▼  tools/anatomy/authored/male_body.py   cuts the mesh along the painted borders
 assets/anatomy/male-body.glb           one primitive per region
   ▼  tools/anatomy/build-authored.mjs
-js/anatomy-model-male-body.js          what the page loads
+js/anatomy-model-male-body.js          what the page loads: 150,000 triangles, packed
   ▼  js/anatomy-regions.js             region → one of the 16 muscle groups, or nothing
 ```
 
-Every training muscle is painted, so the sculpture selects all 16 groups. Some painted muscles that no program trains, such as those of the shin, are drawn but not selectable. The renderer is WebGL2 with a matte marble material. Without WebGL2, an SVG figure takes over. If the sculpture's file is missing, the procedural figure (`npm run build:anatomy`) stands in. A rigged copy, `Male_Body_rigged.blend` (59 bones), is being prepared for posing, and the app doesn't use it yet ([`docs/male-body-rig.md`](docs/male-body-rig.md)).
+Every training muscle is painted, so the sculpture selects all 16 groups. Some painted muscles that no program trains, such as those of the shin, are drawn but not selectable. The renderer is WebGL2 with a matte marble material. Without WebGL2, or if the sculpture's file is missing, an SVG figure takes over. A rigged copy, `Male_Body_rigged.blend` (59 bones), is being prepared for posing, and the app doesn't use it yet ([`docs/male-body-rig.md`](docs/male-body-rig.md)).
 
 </details>
 
@@ -219,26 +220,29 @@ js/                      ── data and logic: no page code, all tested ──
   programs.js            the preset programs
   evidence.js            findings with sources, and every planner value with its origin
   estimate.js            weekly sets and time, and fitting targets to the time
-  exercises.js           the exercise catalogue and its tier ratings
-  set-credit.js          how much a set counts for each muscle, where growth was measured
+  exercises.js           the exercises, what each trains, and which come first
+  set-credit.js          how much a set counts for each muscle
   workouts.js            each session's exercises
   distribution.js        spreads each muscle's weekly sets over the training days
   routine.js             WeeklyRoutine, the shared plan; places the week and its meals
   scheduler.js           finds the days and hours for the sessions
-  nutrition.js, foods.js calorie and protein targets; foods, diets, example meals
+  nutrition.js, foods.js calorie and protein targets; foods, dishes, diets
+  day-menu.js            picks and portions the day's dishes so they balance each other
   measure.js             the measure's four facts and the resting-burn estimate
   measure-ring.js        Measure's ring as numbers: its size, its cameras and the burn's arcs
   nutrition-rainbow.js   Nutrition's rainbow as numbers: its bands and its cameras
+  nutrition-walk.js      Nutrition's first step as numbers: the footprints a day leaves, and their cameras
   week-line.js           the Week plan's line as numbers: the busy hours pressed into it, and a session's stripes
   storage.js             saves your inputs in the browser, and restores them
 
                          ── the figure ──
-  anatomy-load.js        loads the sculpture, unless ?anatomy=procedural
-  anatomy-model*.js      the procedural figure and the sculpture (generated)
+  anatomy-model-male-body.js  the sculpture, packed (generated)
+  anatomy-decode.js      unpacks it (meshoptimizer's codecs, MIT)
   anatomy-regions.js     region → app muscle
   anatomy-sculpture.js   the WebGL2 renderer, its camera shots and the lamp
   anatomy-cartography.js the surface samples the traces flow along
   anatomy.js             the SVG fallback
+  marble-sole.js         the sculpture's left sole, for Nutrition's footprints (generated)
   anatomy-stage.js       the room the body stands in, between the page and a renderer
 
                          ── the page ──
@@ -250,7 +254,8 @@ js/                      ── data and logic: no page code, all tested ──
                          Your muscles and Training focus as scrolled pages, on a wide screen
   flow-front.js          the words behind the body, woven in front of the nearer leg
   measure-view.js        Measure: the ring round the figure, the reading and the resting burn
-  nutrition-view.js      Nutrition: the day as a rainbow, the goal, the meals and the sum
+  soft-ground.js         the ground that takes the footprints, drawn with WebGL2
+  nutrition-view.js      Nutrition: how much you move, then the day as a rainbow, the goal, the meals and the sum
   week-view.js           the Week plan: the hours on one line, the week, and each training day
   workout-view.js        what a generated week is missing, and how a session is named
   render.js, app.js      shared helpers; wiring and boot
@@ -288,7 +293,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 
 **After that**
 1. Make Measure's data affect the training algorithm.
-2. Evidence Nutrition's maths the same way as Targets.
+2. Later: what the dishes cost.
 3. Evidence the Week plan's maths.
 4. Build Targets' phone design into the app, then design the other three stages for the phone.
 5. Add a backend, then My Atlas for returning users, with saved data.
@@ -316,7 +321,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 - [x] The start screen and its five openings
 - [x] Targets in three movements: How it works, Your muscles, Training focus
 - [x] Measure, as one ring round the figure with a camera for each question, and the resting burn
-- [x] Nutrition, as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
+- [x] Nutrition: how much you move, as footprints in soft ground, then the day as a rainbow round the figure, a band a meal: the goal, the meals, one at a time, the whole day
 - [x] The Week plan, as one line the busy hours are pressed into, then the week, then each training day as stripes
 - [x] An evidence register that labels where every planner value comes from
 - [x] The anatomical cartography: engraved traces for hover and selection
@@ -333,6 +338,6 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 
 The code is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version for others, including as a website, you must offer them its source.
 
-The Male_Body sculpture is **not** under the AGPL: it is all rights reserved. That covers its `.blend` files (including the rigged one), the paint image and its colour key, the `.glb`, the manifest and `js/anatomy-model-male-body.js`; [ASSETS-LICENSE.md](ASSETS-LICENSE.md) lists them. Without the sculpture, ATLAS falls back to the procedural figure, which is AGPL like the rest of the code. The clips in `.github/readme/` show the sculpture and are all rights reserved with it.
+The Male_Body sculpture is **not** under the AGPL: it is all rights reserved. That covers its `.blend` files (including the rigged one), the paint image and its colour key, the `.glb`, the manifest and `js/anatomy-model-male-body.js`; [ASSETS-LICENSE.md](ASSETS-LICENSE.md) lists them. Without the sculpture, ATLAS falls back to the SVG figure, which is AGPL like the rest of the code. The clips in `.github/readme/` show the sculpture and are all rights reserved with it.
 
 Cormorant Garamond is © the Cormorant Project Authors, under the [SIL Open Font License 1.1](fonts/cormorant-garamond/OFL.txt).

@@ -4,30 +4,34 @@
    The day is a thick flat rainbow round the marble: a band a meal, as thick
    as the meal's calories, in the colour of its time of day. Steps:
 
+     −1         how much you move: before there is a rainbow, the walk a normal
+                day leaves, pressed into the ground (nutrition-walk.js)
      0          the goal: the rainbow swells or slims with it, and is pulled
                 wider or in by hand; "How it's worked out" is the sum
      1          the meals: it opens like a telescope along the hours, each
                 arch slid to its own; how many, from when to when, what diet
      2 … n + 1  each meal: its band comes round you with its name on it, and
                 what still stands round the figure is what is left to eat
-     n + 2      the day: the bands come home one by one as the total counts
+     n + 2      the day: the bands come home one by one as the total counts;
+                off it, for adults, a page on creatine and protein powder
 
    Nothing moves by itself. The bands and the camera travel when the step
    changes and give under the hand. How thick, where and seen from where are
    nutrition-rainbow.js's numbers.
 
    The bands are drawn on two canvases, one under the sculpture and one over
-   it; the figure is filmed through the same camera (AnatomySculpture.filmAt).
+   it, and the ground on a third below those (soft-ground.js); the figure is
+   filmed through the same camera (AnatomySculpture.filmAt).
    The words are set in a 1440 × 900 plate scaled to the screen. On a phone
-   the rainbow is left out for now.
+   the rainbow and the ground are left out for now.
 
    Every number is the routine's NutritionPlan (nutrition.js), and the dishes
-   are foods.js's. The weight is the one given on Measure. Nothing is worked
-   out here.
+   are its menu's (day-menu.js). The weight is the one given on Measure.
+   Nothing is worked out here.
    ========================================================================= */
 (() => {
-  const nutrition = () => routine.nutrition, fmtK = thousands, N = NUTRITION_RAINBOW;
-  const sec = $("stage-nutrition"), stage = $("anatomy-stage"), mount = stage.querySelector(".anatomy-viewport"), foot = $("foot-day");
+  const nutrition = () => routine.nutrition, fmtK = thousands, N = NUTRITION_RAINBOW, WALK = NUTRITION_WALK;
+  const sec = $("stage-nutrition"), stage = $("anatomy-stage"), mount = stage.querySelector(".anatomy-viewport");
   const live = () => Stages.current === "nutrition";
   const TAU = Math.PI * 2, RAD = Math.PI / 180, SERIF = '"Cormorant Garamond", Georgia, serif';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -41,57 +45,64 @@
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   const rgb = c => "rgb(" + c.join(",") + ")";
 
-  /* Where the walk is, and what is open or pointed at. Steps: 0 the goal, 1 the meals, 2… a meal each, then the day. */
-  const ui = { step: 0, open: "meals", sum: false, hoverGoal: null, food: -1 };
-  let shift = {};   // which of a meal's dishes shows
+  /* Where the walk is, and what is open or pointed at. Steps: −1 how much you move, 0 the goal, 1 the meals, 2… a meal each, then the day. */
+  const ui = { step: 0, open: "meals", sum: false, make: false, powder: false, hoverGoal: null, hoverMove: null, food: -1, note: "" };
+  let seen = {};   // the dishes each meal has shown, so "Another" doesn't come back to one
   const count = () => nutrition().isValid() ? nutrition().meals.length : 0;
+  const MOVE = -1, firstStep = () => nutrition().isValid() ? MOVE : 0;   // without a weight there is nothing to work out yet
   const lastStep = () => N.last(count());
   const mealAt = s => N.mealAt(s, count());
   /* The plan as the rainbow reads it; without a weight it has no meals yet. */
-  const day = () => { const n = nutrition(); return { burn: n.isValid() ? n.burn : 2400, meals: n.isValid() ? n.meals : [] }; };
+  const day = () => { const n = nutrition(); return { burn: n.isValid() ? n.burn : 2400, meals: n.isValid() ? mealsNow(n) : [] }; };
 
-  /** What eating for a goal comes to: the plan's own figures, or another goal's recommendation for the same training. */
-  function figures(n, gk) {
-    if (gk === n.goal) return { adjust: n.adjust, kcal: n.kcal, protein: n.protein, floor: n.atFloor };
-    const rec = recommendTargets(gk, n.load), kcal = Math.round(n.burn * (1 + rec.adjust) / 10) * 10;
-    return { adjust: rec.adjust, kcal: Math.max(KCAL_FLOOR, kcal), floor: kcal < KCAL_FLOOR, protein: Math.round(n.weightKg * rec.protein) };
-  }
-  /** The day's meals, each with the dish it shows: the closest to its numbers, no dish twice if avoidable. */
+  /** The day's meals, each with its dish and what that comes to; a meal no dish fits keeps the plan's numbers. */
   function dishes(n) {
-    const avoid = new Set();
+    const { plates } = n.menu;
     return n.meals.map((m, i) => {
-      const list = mealIdeasFor(m, n.diet, avoid), L = list.length, pick = L ? list[(shift[i] || 0) % L] : null;
-      if (pick) avoid.add(pick.idea);
-      const foods = pick ? pick.foods.map(([id, g]) => ({ amount: amountLabel(id, g), name: FOODS[id].name, kcal: Math.round(FOODS[id].kcal * g / 100), protein: Math.round(FOODS[id].protein * g / 100) })) : [];
-      return { ...m, pick, ideas: L, foods };
+      const p = plates[i], t = p.totals;
+      return p.idea ? { ...m, ...p, kcal: Math.round(t.kcal / 10) * 10, protein: Math.round(t.protein) } : { ...m, ...p };
     });
   }
+  /* From the first meal on, a band is as thick as its dish; before that, as its share of the day. */
+  const mealsNow = n => ui.step >= 2 ? dishes(n) : n.meals;
 
   /* ------------------------------ the plate ------------------------------ */
   $("nutrition-panel").innerHTML = '<div class="nr-plate" id="nr-plate"><div class="nr-pad" id="nr-pad"></div><div class="nr-ro" id="nr-ro"></div></div>';
   const plate = $("nr-plate"), pad = $("nr-pad"), ro = $("nr-ro");
   const layer = () => { const c = document.createElement("canvas"); c.className = "nr-canvas"; c.setAttribute("aria-hidden", "true"); return c; };
-  const backC = layer(), frontC = layer();
-  mount.before(backC); mount.after(frontC);
+  const groundC = layer(), backC = layer(), frontC = layer();
+  mount.before(groundC); mount.before(backC); mount.after(frontC);
+  /* The ground, made the first time it is walked on; null where the browser can't, or the sole is missing (ASSETS-LICENSE.md). Then the step is its words and the figure. */
+  let made;
+  function softGround() {
+    if (made !== undefined) return made;
+    // Twice as fine where the screen shows more than about one and a half cells of the coarser one.
+    try { made = typeof MARBLE_SOLE === "object" ? new SoftGround(groundC, MARBLE_SOLE, R.sf > 1.2 ? 4096 : 2048, () => { R.pressed = null; drawn = ""; }) : null; }
+    catch (err) { made = null; console.info("Nutrition: no footprints here (" + err.message + ")"); }
+    if (!made) render();
+    return made;
+  }
   const fit = { k: 1, sx: 0, sy: 0, fx: 0, fy: 0 };
   function fitPlate() {
     const vw = sec.clientWidth, vh = sec.clientHeight, k = Math.min(vw / 1440, vh / 900), ox = (vw - 1440 * k) / 2, oy = (vh - 900 * k) / 2;
     const s = sec.getBoundingClientRect(), r = stage.getBoundingClientRect(), m = mount.getBoundingClientRect();
     Object.assign(fit, { k, sx: s.left - r.left + ox, sy: s.top - r.top + oy, fx: s.left - m.left + ox, fy: s.top - m.top + oy });
     plate.style.transform = "translate(" + ox + "px," + oy + "px) scale(" + k + ")";
-    // Every band stops at one floor line, the one round you too, so none reaches the footer.
-    backC.style.clipPath = frontC.style.clipPath = "inset(0 0 " + Math.max(0, vh - oy - N.FLOOR * k).toFixed(1) + "px 0)";
+    // The page's own margins, where the masthead and the footer start and end, in the plate's px: a wide screen's words stand on them too.
+    const edge = $("stage-foot").getBoundingClientRect();
+    plate.style.setProperty("--l", ((edge.left - s.left - ox) / k).toFixed(1) + "px");
+    plate.style.setProperty("--r", ((s.left + vw - ox - edge.right) / k).toFixed(1) + "px");
   }
   const toPlate = e => { const r = plate.getBoundingClientRect(), k = r.width / 1440 || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
 
   /* ------------------------------ the rainbow ------------------------------ */
   const R = {
-    clock: 0, bands: [], cam: null, V: null, drag: null, hover: null, roA: 0, swapT: -1e4, stepT: -1e4, hi: 0, hiFood: 0, parts: null,
+    clock: 0, bands: [], cam: null, V: null, drag: null, hover: null, roA: 0, swapT: -1e4, stepT: -1e4, hi: 0, hiFood: 0, parts: null, prints: null, move: null, moveT: 0, before: 0, walked: 0, pressed: null,
     get still() { return Stages.still; },
 
     /* The bands follow the meals. One is known by its colour and its place among those of that colour, so adding a snack slips it in and leaves the others standing. */
     sync(fresh) {
-      const n = nutrition(), ms = n.isValid() ? n.meals : [], seen = {};
+      const n = nutrition(), ms = n.isValid() && ui.step !== MOVE ? mealsNow(n) : [], seen = {};
       if (fresh) this.bands = [];
       for (const b of this.bands) b.on = false;
       ms.forEach((m, i) => {
@@ -108,7 +119,7 @@
       this.sync(true); this.drag = null; this.hover = null; this.roA = 0;
       const s = N.scale(day().burn);
       for (const b of this.bands) b.th = this.still ? b.kcal * s : 0;
-      this.cam = null;
+      this.cam = null; this.prints = null; this.move = null;
     },
     P(x, y, z) { return MEASURE_RING.project(this.V, x, y, z); },
 
@@ -118,13 +129,14 @@
       const tw = (v, to, ms) => still ? to : v + (to - v) * (1 - Math.exp(-dt / ms));
       const spr = (o, k, v, to, w) => { if (still) { o[k] = to; o[v] = 0; return; } for (let q = dt; q > 0; q -= 8) { const h = Math.min(8, q) / 1000; o[v] += (w * w * (to - o[k]) - 2 * w * o[v]) * h; o[k] += o[v] * h; } };
       // The thickness asks for the goal pointed at, or the hand's own.
-      const shown = step === 0 && ui.hoverGoal ? figures(n, ui.hoverGoal).kcal : n.kcal, ask = D && D.kcal ? D.kcal : shown, s = N.scale(day().burn) * ask / (n.kcal || 1);
+      const shown = step === 0 && ui.hoverGoal ? n.figures(ui.hoverGoal).kcal : n.kcal, ask = D && D.kcal ? D.kcal : shown, s = N.scale(day().burn) * ask / (n.kcal || 1);
       for (const b of this.bands) {
         b.bulge = tw(b.bulge, this.hover === b ? 1 : 0, 120);
         spr(b, "th", "vth", b.on ? b.kcal * s + b.bulge * 1.6 : 0, 9);
       }
       this.bands = this.bands.filter(b => b.on || b.th > .15);
-      const c = N.shot(step, day()), first = !this.cam;
+      this.walk(tw);
+      const c = step === MOVE ? WALK.shots[n.activity] : N.shot(step, day(), sec.clientWidth / fit.k / 2), first = !this.cam;
       if (first) this.cam = { ...c, v: {} };
       for (const k of ["az", "e", "ty", "d", "cx", "cy", "f"]) { const o = this.cam, box = { x: o[k], v: o.v[k] || 0 }; spr(box, "x", "v", c[k], 4.3); o[k] = box.x; o.v[k] = box.v; }
       this.V = MEASURE_RING.view(this.cam);
@@ -134,12 +146,12 @@
         // The telescope opens from the outside in; at the end the bands come home, the last one first.
         const wait = step === 1 ? b.i * 90 : step === end ? (count() - 1 - b.i) * 230 : 0, ready = still || first || since > wait;
         const z = D && D.b === b && D.z != null ? D.z : step === 1 ? N.zOf(b.hour) : mine ? c.out : passed ? c.d + 190 : -16;
-        const rr = mine || passed ? c.r : r, sp = mine || passed ? N.KNEE : N.SPRING;
+        const rr = mine || passed ? c.r : r, sp = mine || passed ? c.knee : N.SPRING;
         // Round you, a band squares up to you.
         const yaw = mine ? c.yaw : passed ? this.cam.az * RAD : 0;
         if (b.z == null || first) { b.z = z; b.r = rr; b.sp = sp; b.yaw = yaw; }
         if (ready) { spr(b, "z", "vz", z, D && D.b === b ? 18 : 4.6); spr(b, "r", "vr", rr, mine || passed || Math.abs(b.r - rr) > 6 ? 4.6 : 14); spr(b, "sp", "vsp", sp, 4.6); spr(b, "yaw", "vyaw", yaw, 4.6); }
-        if (b.on && !passed && step !== 1 && !D) far = Math.max(far, Math.abs(b.z - z) * (step === end ? .28 : 1));
+        if (b.on && !passed && step !== 1 && !D) far = Math.max(far, Math.abs(b.z - z) * (step === end ? .28 : 1), mine ? this.short(b, c) : 0);
         b.land = step === end ? Math.max(b.land, clamp(1.1 - Math.abs(b.z + 16) / 60, 0, 1)) : 0;
         r += b.th + (b.th > .5 ? N.GAP : 0);
       }
@@ -150,7 +162,28 @@
       ro.style.opacity = this.roA.toFixed(3); ro.style.transform = "translateY(" + ((1 - this.roA) * 14).toFixed(1) + "px)";
       // The day's total counts as its bands come home.
       const t = step === end && ro.querySelector(".nr-total");
-      if (t) { const v = fmtK(Math.round(this.bands.reduce((a, b) => a + (b.on ? b.kcal * b.land : 0), 0) / 10) * 10); if (t.textContent !== v) t.textContent = v; }
+      if (t) { const v = fmtK(Math.round(this.bands.reduce((a, b) => a + (b.on ? b.kcal * b.land : 0), 0) / 50) * 50); if (t.textContent !== v) t.textContent = v; }
+    },
+    /* How far the top of a band's doorway still is from where it will stand round you, in plate px. */
+    short(b, c) { const p = this.on(b, 0, b.sp + b.r, 0); return p.z > 1 ? Math.hypot(p.x - 720, p.y - c.head) : 999; },
+    /* The prints on the ground: those of the answer, laid one after another outward from the figure. Those two answers share stay as they are. */
+    walk(tw) {
+      const move = ui.step === MOVE ? nutrition().activity : null, to = move ? WALK.prints[move] : 0;
+      if (!this.prints) {
+        if (!move) { this.walked = 0; return; }
+        this.prints = WALK.lay().map((p, i) => ({ ...p, i, a: 0 }));
+        // The foot the figure stands on; none without the sculpture.
+        if (typeof ANATOMY_MODEL_MALE_BODY === "object" && typeof MARBLE_SOLE === "object") { const S = MARBLE_SOLE; this.prints.push({ i: -1, left: true, x: S.at[0], z: S.at[1], hx: S.along[0], hz: S.along[1], deep: 1.1, wear: 0, a: 0 }); }
+      }
+      if (move !== this.move) { this.before = this.move ? WALK.prints[this.move] : 0; this.move = move; this.moveT = this.clock; }
+      const pace = Math.min(90, 1700 / Math.max(1, to - this.before)), since = this.clock - this.moveT;
+      this.walked = 0;
+      for (const p of this.prints) {
+        const on = move && p.i < to, wait = p.i < this.before ? 0 : 300 + (p.i - this.before) * pace;
+        p.a = !on ? tw(p.a, 0, 130) : this.still || since > wait ? tw(p.a, 1, 70) : p.a;
+        if (p.a > .996) p.a = 1; else if (p.a < .004) p.a = 0;
+        this.walked += p.a * (p.i + 7);
+      }
     },
     film() {
       if (typeof figure !== "object" || !figure.moves) return;
@@ -173,11 +206,11 @@
       x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(this.sf, 0, 0, this.sf, ...this.o); x.globalAlpha = 1; x.lineJoin = "round";
       return x;
     },
-    /* An edge of a band: up one leg, over, and down the other. Each point with the way out of the curve there. */
+    /* An edge of a band: up one leg, over, and down the other. Each point with the way out of the curve there. One coming round you stands lower and lower, until its legs leave by the foot of the screen. */
     edge(r, sp) {
-      const a = [[-r, 0, Math.PI]];
+      const low = Math.min(0, sp) - N.BELOW * clamp((N.SPRING - sp) / (N.SPRING - N.KNEE), 0, 1), a = [[-r, low, Math.PI]];
       for (let i = 0; i <= 72; i++) { const t = Math.PI * (1 - i / 72); a.push([r * Math.cos(t), sp + r * Math.sin(t), t]); }
-      a.push([r, 0, 0]); return a;
+      a.push([r, low, 0]); return a;
     },
     /* A point of a band: across, up, and along the way through it (0 its face). */
     on(b, x, y, z) { const s = Math.sin(b.yaw), k = Math.cos(b.yaw); return this.P(x * k + z * s, y, b.z - x * s + z * k); },
@@ -223,7 +256,7 @@
       const mine = b.on && b.i === mealAt(ui.step), size = Math.min(b.th * .86, mine ? 34 : 40), u = size / 40, r = b.r + b.th / 2, px = size * this.V.f / this.P(0, b.sp + r, b.z).z;
       const a = clamp((px - 12) / 4, 0, 1) * clamp(b.th / 4, 0, 1);
       if (a < .02 || !b.name) return;
-      const str = b.name + (ui.step === lastStep() && count() ? "  " + fmtK(b.kcal) : ""), chs = [...str];
+      const str = b.name + (ui.step === lastStep() && count() && nutrition().showsMealKcal ? "  " + fmtK(b.kcal) : ""), chs = [...str];
       c.font = "italic 500 40px " + SERIF; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = rgb(col.text);
       const ad = chs.map(ch => c.measureText(ch).width * u), W = ad.reduce((t, v) => t + v, 0), e = .5, sf = this.sf, [o0, o1] = this.o;
       if (W / r > Math.PI * .95) return;
@@ -262,11 +295,15 @@
     key() {
       const c = this.cam, hours = ui.step === 1 ? clamp((this.clock - this.stepT - 500) / 600, 0, 1) : 0;
       return frameKey(this.theme, this.still, fit, stage.clientWidth, stage.clientHeight, devicePixelRatio, document.fonts && document.fonts.status,
-        ui.step, lastStep(), count(), this.hi, this.hiFood, this.parts, hours, c.az, c.e, c.ty, c.d, c.cx, c.cy, c.f,
+        ui.step, lastStep(), count(), this.walked, this.hi, this.hiFood, this.parts, hours, c.az, c.e, c.ty, c.d, c.cx, c.cy, c.f,
         this.bands.map(b => [b.key, b.hue, b.on, b.i, b.name, b.hour, b.kcal, b.th, b.z, b.r, b.sp, b.yaw]));
     },
     draw() {
-      const cb = this.canvas(backC), cf = this.canvas(frontC);
+      const cb = this.canvas(backC), cf = this.canvas(frontC), ground = this.walked || made ? softGround() : null;
+      if (ground && (this.walked || this.pressed)) {
+        if (this.walked !== this.pressed) { ground.press(this.prints || [], WALK.box()); this.pressed = this.walked; }
+        if (this.walked) ground.see(this.V, [...this.o, this.sf], backC.width, backC.height, this.c.dark); else ground.clear();
+      }
       this.shadow(cb);
       const far = this.bands.slice().sort((p, q) => p.z - q.z);
       for (let i = 0; i < far.length;) {
@@ -299,7 +336,7 @@
       if (!D.moved && Math.abs(px - D.x0) > 5) D.moved = true;
       if (!D.moved) return;
       if (ui.step === 0) {
-        const lo = Math.max(KCAL_FLOOR, n.burn * (1 + ADJUST_RANGE[0])), hi = n.burn * (1 + ADJUST_RANGE[1]);
+        const [least, most] = n.adjustRange, lo = Math.max(least < 0 ? n.floor : 0, n.burn * (1 + least)), hi = n.burn * (1 + most);
         D.kcal = clamp(D.k0 + D.sg * (px - D.x0) / D.ppc / N.scale(n.burn), lo, hi);
         const a = Math.round((D.kcal / n.burn - 1) * 100) / 100; if (a !== n.adjust) change(n => n.setAdjust(a));
       } else if (ui.step === 1) {
@@ -318,93 +355,164 @@
 
   /* ---------------------------------- words ---------------------------------- */
   const signs = (act, less, more, i) => '<span class="sign-pair">' + [["-less", less, "less"], ["-more", more, "more"]].map(([s, l, g], j) =>
-    (j ? '<i aria-hidden="true"></i>' : "") + '<button type="button" class="sign-btn" data-act="' + act + s + '"' + (i != null ? ' data-i="' + i + '"' : "") + ' title="' + l + '" aria-label="' + l + '">' + signGlyph(i != null || act === "time" ? (j ? "later" : "earlier") : g) + '</button>').join("") + '</span>';
+    (j ? '<i aria-hidden="true"></i>' : "") + '<button type="button" class="sign-btn" data-act="' + act + s + '"' + (i != null ? ' data-i="' + i + '"' : "") + ' title="' + l + '" aria-label="' + l + '">' + signGlyph(i != null || act === "time" || act === "day" ? (j ? "later" : "earlier") : g) + '</button>').join("") + '</span>';
   const link = (label, act, extra = "") => '<button type="button" class="nr-link" data-act="' + act + '"' + extra + '>' + label + '</button>';
   const head = (name, q) => '<p class="eyebrow"><span class="n">' + STAGE_NUMERALS.nutrition + '</span> / Nutrition · ' + name + '</p><h1 class="nr-q" id="nutrition-title" tabindex="-1">' + q + '</h1>';
   const choice = (act, k, label, on, extra = "") => '<button type="button" role="radio" class="nr-pick" data-act="' + act + '" data-k="' + k + '" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '"><span class="nr-pick-l">' + label + '</span>' + extra + '</button>';
 
-  const HELD = "Held at " + fmtK(KCAL_FLOOR) + " kcal, the lowest ATLAS suggests.";
+  const held = n => "Held at " + fmtK(n.floor) + " kcal, the lowest ATLAS suggests for you.";
+  /* Why a cut is not offered to this body, or is a small one (cutFor). */
+  const NO_CUT = {
+    facts: "Fat loss needs your height and age first, so this is what you burn.",
+    low: "Your weight is low for your height, so this is what you burn, not less.",
+    healthy: "Your weight is healthy for your age, so this is what you burn, not less."
+  };
+  const SMALL_CUT = {
+    young: "A small cut, as you are still growing. Talk it over with a parent or a doctor.",
+    older: "A small cut: losing weight costs muscle and bone too."
+  };
+  /* Which of Measure's facts the marble stands in for. */
+  const standIns = ({ cm, age }) => [cm === null && "height", age === null && "age"].filter(Boolean).join(" and ");
+  /* What the day comes to at the answer pointed at, or the one given. */
+  function moveHtml(n) {
+    const k = ui.hoverMove || n.activity, own = !n.burnIsEstimate && !ui.hoverMove, { burn, range } = n.estimateFor(k), lent = standIns(n.body);
+    const how = own ? "Your own number.<br>Pick an answer to use the estimate instead." : "What you burn" + (n.load.kcalPerDay || n.sportHours ? " with your " + [n.load.kcalPerDay && "workouts", n.sportHours && "sport"].filter(Boolean).join(" and ") : "") + ", by estimate.<br>" +
+      (range ? "About 2 in 3 people like you: " + range.map(fmtK).join(" to ") + "." : lent ? "The marble’s " + lent + (lent.includes(" ") ? " stand in. " : " stands in. ") + link("Give yours", "measure", ' aria-label="Give your ' + lent + '"') : "Midway between male and female.");
+    return head("Your day", "How much do you <em>move?</em>") +
+      '<div class="nr-moves" role="radiogroup" aria-label="Your day outside training">' + Object.entries(ACTIVITY_LEVELS).map(([k, a]) => choice("activity", k, esc(a.label), k === n.activity, '<span class="nr-pick-v">' + esc(a.hint) + '.</span>')).join("") + '</div>' +
+      '<div class="nr-sport" role="group" aria-label="Sport"><p>and <em>' + (n.sportHours ? n.sportHours + (n.sportHours === 1 ? " hour" : " hours") : "no") + '</em> ' + (n.sportHours ? "of sport a week" : "sport") + signs("sport", "Less sport", "More sport") + '</p><p>Time spent playing, practising or exercising, on top of the workouts you plan here.</p></div>' +
+      (made === null || Stages.narrow || stage.classList.contains("flat") ? "" : '<p class="nr-hint">Each footprint is ' + NUMBER_WORDS[WALK.MINUTES].toLowerCase() + ' minutes.</p>') +
+      '<div class="nr-burn"><div class="nr-val"><span class="nr-num' + (k !== n.activity ? " is-if" : "") + '">' + fmtK(own ? n.burn : burn) + '</span><span class="nr-unit">kcal a day</span></div>' +
+      '<p class="nr-line">' + how + '</p></div>';
+  }
   function sumHtml(n) {
-    const est = n.burnIsEstimate, w = Math.round(n.weightKg * 10) / 10, row = (l, h, v) => '<div class="nr-row"><span class="nr-row-n">' + l + '</span><span class="nr-row-h">' + h + '</span><span class="nr-row-v">' + v + '</span></div>';
+    const est = n.burnIsEstimate, range = n.burnRange, lent = standIns(n.body), row = (l, h, v) => '<div class="nr-row"><span class="nr-row-n">' + l + '</span><span class="nr-row-h">' + h + '</span><span class="nr-row-v">' + v + '</span></div>';
     return head("The sum", "How it’s worked <em>out.</em>") + '<div class="nr-sum">' +
-      (est ? row("Your day", w + " kg × " + ACTIVITY_LEVELS[n.activity].kcalPerKg + " kcal", fmtK(n.baseBurn)) +
-        '<div class="nr-acty" role="radiogroup" aria-label="Your day outside training">' + Object.entries(ACTIVITY_LEVELS).map(([k, a]) => '<button type="button" role="radio" class="nr-link" data-act="activity" data-k="' + k + '" aria-checked="' + (k === n.activity) + '" tabindex="' + (k === n.activity ? 0 : -1) + '" title="' + esc(a.hint) + '">' + esc(a.label) + '</button>').join("") + '</div>' +
+      (est ? row("Your day", link(esc(ACTIVITY_LEVELS[n.activity].label), "go", ' data-k="' + MOVE + '" title="Change how much you move"') + " " + (lent ? "with the marble’s " + lent : n.body.sex === null || n.body.sex === "unspecified" ? "midway between male and female" : "from your four facts"), fmtK(n.baseBurn)) +
         row("Training", n.load.sessionsPerWeek ? n.load.sessionsPerWeek + " sessions, over 7 days" : "none planned yet", "+" + fmtK(n.load.kcalPerDay)) +
-        row("Daily burn", "to the nearest 50", fmtK(n.burn)) : row("Daily burn", "your own number", fmtK(n.burn))) +
+        (n.sportHours ? row("Sport", n.sportHours + (n.sportHours === 1 ? " hour" : " hours") + " a week, over 7 days", "+" + fmtK(n.sportKcal)) : "") +
+        row("Daily burn", range ? "2 in 3 people: " + range.map(fmtK).join(" to ") : "to the nearest 50", fmtK(n.burn)) : row("Daily burn", "your own number", fmtK(n.burn))) +
       row("Goal", PCT(n.adjust) + (n.adjustIsRecommended ? ", recommended" : ", your setting") + signs("kcal", "Eat less", "Eat more"), (n.kcal < n.burn ? "−" : "+") + fmtK(Math.abs(n.kcal - n.burn))) +
       row("To eat", "to the nearest 10", fmtK(n.kcal)) +
       row("Protein", n.proteinPerKg.toFixed(1) + " g a kilo" + signs("protein", "Less protein", "More protein"), n.protein + " g") + '</div>' +
-      '<p class="nr-source">An estimate to eat against, not a prescription. Weigh in over two or three weeks, then adjust.' + (n.atFloor ? " " + HELD : "") +
-        " Protein is usually " + n.proteinRange.join("–") + " g for this goal." + (n.protein * 4 > n.kcal * .35 ? " At " + Math.round(n.protein * 400 / n.kcal) + "% of these calories, this is above the usual 35% top: consider less a kilo." : "") + '</p>' +
+      '<p class="nr-source">An estimate to eat against, not a prescription. Weigh in for about four weeks, compare the weekly averages, then adjust.' + (n.sportHours ? " Steady running or hard cycling can burn up to twice what sport counts here." : "") + (n.atFloor ? " " + held(n) : "") +
+        " Protein is usually " + n.proteinRange.join("–") + " g for this goal." + (n.protein * 4 > n.kcal * .35 ? " At " + Math.round(n.protein * 400 / n.kcal) + "% of these calories, this is above the usual 35% top: consider less a kilo." : "") + " It doesn’t fit pregnancy, breastfeeding, kidney disease, an eating disorder, or medicine for diabetes or weight loss.</p>" +
       '<p class="nr-acts">' + link("Back to the goal", "sum") + (n.adjustIsRecommended && n.proteinIsRecommended ? "" : link("Use what’s recommended", "reset")) + '</p>';
   }
   function goalHtml(n) {
     if (!n.isValid()) return head("Optional", "What are you eating <em>for?</em>") + '<p class="nr-line">The calories come from your weight, which Measure asks for.</p><p class="nr-acts">' + link("Give your weight", "measure") + '</p>';
     if (ui.sum) return sumHtml(n);
-    const gk = ui.hoverGoal || n.goal, f = figures(n, gk), off = f.kcal - n.burn, how = f.floor ? HELD : (!off ? "What you burn" : fmtK(Math.abs(off)) + " kcal " + (off < 0 ? "under" : "over") + " your burn") + ", by estimate.";
+    const gk = ui.hoverGoal || n.goal, f = n.figures(gk), off = f.kcal - n.burn, cut = gk === "lose" ? n.cut : {}, how = cut.why ? NO_CUT[cut.why] : f.floor ? held(n) : (!off ? "What you burn" : fmtK(Math.abs(off)) + " kcal " + (off < 0 ? "under" : "over") + " your burn") + ", by estimate." + (cut.small ? " " + SMALL_CUT[cut.small] : "");
     return head("Optional", "What are you eating <em>for?</em>") +
-      '<div class="nr-goals" role="radiogroup" aria-label="Eating for">' + Object.entries(GOALS).map(([k, g]) => choice("goal", k, esc(g.label), k === n.goal, '<span class="nr-pick-v">' + PCT(figures(n, k).adjust) + '</span>')).join("") + '</div>' +
+      '<div class="nr-goals" role="radiogroup" aria-label="Eating for">' + Object.entries(GOALS).map(([k, g]) => choice("goal", k, esc(g.label), k === n.goal, '<span class="nr-pick-v">' + (k === "lose" && n.cut.why ? "not offered" : PCT(n.figures(k).adjust)) + '</span>')).join("") + '</div>' +
       '<div class="nr-val"><span class="nr-num' + (ui.hoverGoal && ui.hoverGoal !== n.goal ? " is-if" : "") + '">' + fmtK(f.kcal) + '</span><span class="nr-unit">kcal a day</span></div>' +
       '<p class="nr-line">' + how + " " + f.protein + ' g of protein.</p>' +
-      '<p class="nr-hint">Pull the arch wider, or in.</p><p class="nr-acts">' + link("How it’s worked out", "sum") + '</p>';
+      '<p class="nr-hint">Pull the arch wider, or in.</p><p class="nr-acts">' + link("How it’s worked out", "sum") + (cut.why === "facts" ? link("Give your height and age", "measure") : "") + '</p>';
   }
+  const weekday = n => DayOfWeek.name[DayOfWeek.values[n.day]], daySigns = n => signs("day", "The day before", "The day after");
   function mealsHtml(n) {
-    const h = n.hours, word = (k, t) => '<button type="button" class="nr-word" data-act="open" data-k="' + k + '" aria-expanded="' + (ui.open === k) + '">' + t + '</button>';
-    const box = ui.open === "meals" ? '<div class="nr-nums" role="radiogroup" aria-label="Meals a day">' + MEAL_COUNTS.map(c => choice("count", c, c, c === n.mealsPerDay)).join("") + '</div>'
+    const h = n.hours, outs = leaveOutFor(n.diet), out = n.leaveOut.filter(k => outs.includes(k)), without = DIETS[n.diet].without, suits = n.suggestedMeals, word = (k, t) => '<button type="button" class="nr-word" data-act="open" data-k="' + k + '" aria-expanded="' + (ui.open === k) + '">' + t + '</button>';
+    const box = ui.open === "days" ? '<div class="nr-diets" role="radiogroup" aria-label="Dishes through the week">' + choice("eachday", "0", "The same", !n.eachDay) + choice("eachday", "1", "Different", n.eachDay) + '</div>'
+      : ui.open === "meals" ? '<div class="nr-nums" role="radiogroup" aria-label="Meals a day">' + MEAL_COUNTS.map(c => choice("count", c, c, c === n.mealsPerDay)).join("") + '</div>'
+      : ui.open === "out" ? '<div class="nr-diets nr-outs" role="group" aria-label="Leave out">' + outs.map(k => '<button type="button" class="nr-pick" data-act="out" data-k="' + k + '" aria-pressed="' + out.includes(k) + '"><span class="nr-pick-l">' + LEAVE_OUT[k] + '</span></button>').join("") + '</div>'
       : ui.open === "diet" ? '<div class="nr-diets" role="radiogroup" aria-label="Eating">' + Object.entries(DIETS).map(([k, d]) => choice("diet", k, esc(d.label), k === n.diet)).join("") + '</div>'
       : '<div class="nr-time"><span>' + (ui.open === "first" ? "First" : "Last") + ' meal</span>' + signs("time", "Earlier", "Later") + '</div>';
     return head("Meals", "When do you <em>eat?</em>") +
-      '<p class="nr-say">' + word("meals", WORDS[n.mealsPerDay]) + " meals, from " + word("first", HH(h[0])) + " to " + word("last", HH(h[h.length - 1])) + ", eating " + word("diet", esc(DIETS[n.diet].label.toLowerCase())) + '.</p>' + box +
-      '<p class="nr-hint">Slide an arch to move its meal.</p>';
+      '<p class="nr-say">' + word("meals", WORDS[n.mealsPerDay]) + " meals, from " + word("first", HH(h[0])) + " to " + word("last", HH(h[h.length - 1])) + ", eating " + word("diet", esc(DIETS[n.diet].label.toLowerCase())) + ", leaving out " + word("out", !out.length ? (without ? "nothing else" : "nothing") : out.length > 2 ? NUMBER_WORDS[out.length].toLowerCase() + " foods" : andList(out.map(k => LEAVE_OUT[k].toLowerCase()))) + ", " + word("days", n.eachDay ? "different" : "the same") + " every day.</p>" + box +
+      '<p class="nr-line">' + (ui.open === "out" ? (without ? DIETS[n.diet].label + " is already without " + without + ". " : "") + "Read the packet too: ATLAS knows the usual food, not your brand." : ui.open === "meals" ? suits.length > 1 ? WORDS[suits[0]] + " or " + WORDS[suits[1]].toLowerCase() + " meals both suit " + fmtK(n.kcal) + " kcal: take the one that fits your day. Research finds no best number." : "ATLAS suggests " + WORDS[suits[0]].toLowerCase() + (suits[0] > (n.goal === "gain" ? 4 : 3) ? ", so no plate gets too large. " : n.goal === "gain" ? ", so the protein is easier to reach. " : ". ") + "Research finds no best number: the whole day counts most."
+        : ui.open === "days" ? (n.eachDay ? "A day of dishes for each weekday, each one yours to change." : "One day of dishes, to shop for once and repeat.") + " In a 2026 study of 112 people losing weight, those who repeated foods more lost more. That is a link, not proof." : "") + '</p>' +
+      '<p class="nr-hint">Slide an arch to move its meal.</p>' +
+      '<p class="nr-care">The dishes are examples for healthy people. If you have a medical condition, a food allergy or an eating disorder, are pregnant, or take insulin or other medicine that food affects, plan meals with your doctor or a dietitian.</p>';
   }
+  const WEEK_NAMES = { red: "red meat", oily: "oily fish", tuna: "tuna" };
   function mealHtml(n, i) {
-    const ms = dishes(n), m = ms[i], left = ms.slice(i + 1).reduce((t, x) => t + x.kcal, 0);
-    R.parts = m.foods.map(f => f.kcal);
-    return '<p class="eyebrow nr-when"><span class="n">' + STAGE_NUMERALS.nutrition + '</span> / ' + HH(m.hour) + signs("hour", m.name + " earlier", m.name + " later", i) + '</p>' +
+    const ms = dishes(n), m = ms[i], t = m.totals, open = n.showsMealKcal, left = ms.slice(i + 1).reduce((t, x) => t + x.kcal, 0), g = v => Math.round(v) + " g";
+    const foods = m.foods.map(([id, grams]) => ({ amount: amountLabel(id, grams), name: FOODS[id].name, ...totals([[id, grams]]) })), contains = containsOf(m.foods).map(k => LEAVE_OUT[k].toLowerCase()), here = weekGrams(m.foods), over = n.overWeek.filter(k => here[k]);
+    R.parts = foods.map(f => f.kcal);
+    return '<p class="eyebrow nr-when"><span class="n">' + STAGE_NUMERALS.nutrition + '</span> / ' + (n.eachDay ? weekday(n) + daySigns(n) + " " : "") + HH(m.hour) + signs("hour", m.name + " earlier", m.name + " later", i) + '</p>' +
       '<h1 class="nr-unseen" id="nutrition-title" tabindex="-1">' + esc(m.name) + '</h1>' +
-      '<div class="nr-val"><span class="nr-num">' + fmtK(m.kcal) + '</span><span class="nr-unit">kcal</span></div>' +
-      '<p class="nr-line">By estimate, with ' + m.protein + " g of protein. " + (left ? fmtK(left) + " kcal still to come." : "The last of the day.") + '</p>' +
-      '<div class="nr-dish"><h2>' + (m.pick ? esc(m.pick.idea.name) : "No idea fits this diet yet") + '</h2>' + (m.ideas > 1 ? link("Another", "idea", ' data-i="' + i + '" aria-label="Another idea for ' + esc(m.name) + '"') : "") + '</div>' +
-      '<div class="nr-foods">' + m.foods.map((f, j) => '<div class="nr-food" data-food="' + j + '"><span>' + f.amount + '</span><span>' + esc(f.name) + '</span><span>' + f.kcal + ' kcal · ' + f.protein + ' g</span></div>').join("") + '</div>';
+      (open ? '<div class="nr-val"><span class="nr-num">' + fmtK(m.kcal) + '</span><span class="nr-unit">kcal</span></div>' : "") +
+      '<div class="nr-dish"><h2>' + (m.idea ? esc(m.idea.name) : "No dish here fits that yet") + '</h2></div>' +
+      '<p class="nr-acts">' + (m.idea ? link("Another dish", "idea", ' data-i="' + i + '" aria-label="Another dish for ' + esc(m.name.toLowerCase()) + '"') + link(ui.make ? "What’s in it" : "How to make it", "make") : "") + link(open ? "Hide calories" : "Show calories", "mealkcal") + '</p>' +
+      (!m.idea ? '<p class="nr-line">Take a food back in under Meals, or plan this one yourself' + (open ? ": about " + fmtK(m.kcal) + " kcal and " + m.protein + " g of protein" : "") + '.</p>' :
+        '<p class="nr-line">By estimate, ' + g(t.protein) + " of protein, " + g(t.carbs) + " of carbs, " + g(t.fat) + " of fat and " + g(t.fibre) + " of fibre." + (ui.note ? " " + esc(ui.note) : !open ? "" : left ? " " + fmtK(left) + " kcal still to come." : " The last of the day.") + '</p>' +
+        (ui.make ? '<div class="nr-make"><p>' + esc(m.idea.how) + '</p><p>About ' + m.idea.minutes + (m.idea.minutes === 1 ? " minute." : " minutes.") + (m.idea.keeps ? " Keeps to the next day in the fridge." : "") + '</p></div>'
+          : '<div class="nr-foods' + (foods.length > 7 ? " is-long" : "") + '">' + foods.map((f, j) => '<div class="nr-food" data-food="' + j + '"><span>' + f.amount + '</span><span>' + esc(f.name) + '</span><span>' + (open ? Math.round(f.kcal) + ' kcal · ' : "") + g(f.protein) + '</span></div>').join("") + '</div>') +
+        '<p class="nr-has">' + (contains.length ? "Contains " + andList(contains) + "." : "None of the usual allergens listed here.") +
+          (over.length ? (n.eachDay ? " With the days before, this is" : " Eaten every day, this is") + " too much " + andList(over.map(k => WEEK_NAMES[k])) + "." : "") + '</p>');
+  }
+  const MICRO_NAMES = { calcium: "calcium", iron: "iron", zinc: "zinc", magnesium: "magnesium", potassium: "potassium", folate: "folate", vitaminC: "vitamin C", b12: "vitamin B12" };
+  /** What the day's dishes reach, against what a day should hold. */
+  function reachHtml(n) {
+    const t = n.menu.totals, { needs } = n.menuAsk, short = [], more = n.suggestedMeals.filter(m => m > n.mealsPerDay).map(m => WORDS[m].toLowerCase()).join(" or "), off = n.kcal - t.kcal, few = n.protein - t.protein, lessIron = (n.diet === "vegetarian" || n.diet === "vegan") && t.iron < needs.iron * PLANT_IRON * .9;
+    if (off > n.kcal * .05) short.push("It is about " + fmtK(Math.round(off / 50) * 50) + " kcal short: too much for " + WORDS[n.mealsPerDay].toLowerCase() + " plates" + (more ? ", so try " + more + "." : "."));
+    if (few > n.protein * .05) short.push("It is about " + Math.round(few / 5) * 5 + " g of protein short" + (more ? ": more meals would fit it." : "."));
+    const low = DAILY_MICROS.filter(k => t[k] < needs[k] * .9), over = [t.sodium > DAILY_NEEDS.sodium * 1.05 && "salt", t.saturated * 9 > t.kcal * DAILY_NEEDS.saturatedShare * 1.05 && "saturated fat"].filter(Boolean);
+    return '<p>' + Math.round(t.fibre) + " g of fibre, " + fmtK(Math.round(t.produce / 10) * 10) + " g of vegetables and fruit, " + (t.sodium * .0025).toFixed(1) + " g of salt before you add any.</p><p>" +
+      (low.length ? "Low in " + andList(low.map(k => MICRO_NAMES[k] + " (" + Math.round(t[k] / needs[k] * 100) + "% of a day’s need)")) + "; the rest is covered." : "It covers at least 90% of the eight minerals and vitamins counted here.") +
+      (over.length ? " Above the daily limit for " + andList(over) + "." : "") + '</p>' + (short.length ? '<p>' + short.join(" ") + '</p>' : "") +
+      (n.diet === "vegan" || lessIron ? '<p>' + (n.diet === "vegan" ? "Take vitamin B12, and look after iodine and vitamin D. " : "") + (lessIron ? "Plant iron absorbs less well: " + Math.round(t.iron) + " mg here, " + Math.round(needs.iron * PLANT_IRON) + " in US advice." : "") + '</p>' : "") +
+      (n.body.age !== null && n.body.age < 18 ? '<p>You are still growing: eat more when you are hungry' + (n.diet === "vegan" ? ", and talk eating vegan over with a parent and a doctor or dietitian" : "") + '.</p>' : "");
+  }
+  /** Protein powder and creatine: what they are for, for adults (docs/meals-research.md, section 9). */
+  function powderHtml(n) {
+    const t = n.menu.totals, own = n.menu.plates.some(p => p.foods.some(([id]) => id === "whey" || id === "soy-powder")), enough = t.protein >= n.protein * .95;
+    return head("Powders", "Do you need a <em>powder?</em>") +
+      '<div class="nr-powder"><h2>Creatine helps a little</h2>' +
+      '<p>It is the best tested one. Adults under 50 who lifted and took it gained about 4 kg more on upper-body lifts than those who only lifted. Few of them were women, whose gain was not clear. The muscle it adds is very small, and part of the first extra weight is water.</p>' +
+      '<p>The usual amount is 3 to 5 g of creatine monohydrate a day. Spain’s food agency finds up to 3.4 g acceptable.</p>' +
+      '<h2>Protein powder is only food</h2>' +
+      '<p>' + (own ? "One scoop is in this day already." : enough ? "This day reaches " + Math.round(t.protein) + " g of protein from its dishes, so you don’t need any." : "This day is about " + Math.round((n.protein - t.protein) / 5) * 5 + " g of protein short; a scoop holds about 23 g.") + ' It is useful when you have no time to cook.</p>' +
+      '<p>Neither replaces a meal. Choose a brand tested by an outside lab: some protein powders hold a little lead and cadmium, plant ones more.</p></div>' +
+      '<p class="nr-care">For healthy adults only, not under 18. With kidney disease, in pregnancy or on medicine, ask your doctor first. Creatine raises creatinine in a blood test; short trials found no harm to healthy kidneys, but they were small. Tell whoever tests your blood.</p>' +
+      '<p class="nr-acts">' + link("Back to the day", "powder") + '</p>';
   }
   function dayHtml(n) {
-    return head("The day", "That’s the <em>day.</em>") +
+    if (ui.powder) return powderHtml(n);
+    const ms = dishes(n), sum = ms.reduce((t, m) => t + m.kcal, 0);
+    return (n.eachDay ? '<p class="eyebrow nr-when"><span class="n">' + STAGE_NUMERALS.nutrition + '</span> / Nutrition · The day' + daySigns(n) + '</p><h1 class="nr-q" id="nutrition-title" tabindex="-1">That’s <em>' + weekday(n) + '.</em></h1>' : head("The day", "That’s the <em>day.</em>")) +
       '<div class="nr-val"><span class="nr-num nr-total">' + (ro.querySelector(".nr-total")?.textContent || "0") + '</span><span class="nr-unit">kcal</span></div>' +
-      '<p class="nr-line">An estimate, with ' + n.protein + ' g of protein in it.</p>' +
-      '<div class="nr-terms">' + dishes(n).map((m, i) => '<button type="button" class="nr-term" data-act="go" data-k="' + (i + 2) + '" title="Back to ' + esc(m.name.toLowerCase()) + '"><span class="nr-block" style="--c:var(--' + N.family(m) + '); --h:' + clamp(m.kcal / n.kcal * 52, 5, 26).toFixed(0) + 'px"></span><span class="nr-term-h">' + HH(m.hour) + '</span><span class="nr-term-n">' + (m.pick ? esc(m.pick.idea.name) : esc(m.name)) + '</span></button>').join("") + '</div>' +
-      '<p class="nr-hint">The week plan sets each meal round your sessions.</p>';
+      '<p class="nr-line">About, by estimate, with ' + Math.round(n.menu.totals.protein) + ' g of protein in it.</p>' +
+      '<div class="nr-terms">' + ms.map((m, i) => '<button type="button" class="nr-term" data-act="go" data-k="' + (i + 2) + '" title="Back to ' + esc(m.name.toLowerCase()) + '"><span class="nr-block" style="--c:var(--' + N.family(m) + '); --h:' + clamp(m.kcal / sum * 52, 5, 26).toFixed(0) + 'px"></span><span class="nr-term-h">' + HH(m.hour) + '</span><span class="nr-term-n">' + esc(m.idea ? m.idea.name : m.name) + '</span></button>').join("") + '</div>' +
+      '<p class="nr-acts">' + link(n.eachDay ? "Another " + weekday(n) : "Another day", "newday") + (n.body.age !== null && n.body.age < 18 ? "" : link("Creatine and protein powder", "powder")) + '</p>' +
+      '<div class="nr-reach">' + reachHtml(n) + '</div>';
+  }
+  /** What the other meals did to make room for a new dish, in one line. */
+  function adjusted(was, now, i) {
+    const other = now.map((m, j) => ({ m, w: was[j], j })).filter(({ m, w, j }) => j !== i && m.idea && w.idea), new_ = other.filter(({ m, w }) => m.idea !== w.idea);
+    const name = m => m.name.toLowerCase(), up = s => s[0].toUpperCase() + s.slice(1);
+    if (new_.length) return up(andList(new_.map(({ m }) => name(m) + " is now " + m.idea.name))) + ", to balance it.";
+    const moved = other.filter(({ m, w }) => JSON.stringify(m.foods) !== JSON.stringify(w.foods)).map(({ m }) => name(m));
+    return moved.length ? up(andList(moved)) + " changed " + (moved.length > 1 ? "their" : "its") + " amounts to balance it." : "";
   }
 
   function render() {
     const n = nutrition(), i = mealAt(ui.step), end = lastStep();
     R.sync();
-    ro.dataset.kind = ui.step === 0 ? "goal" : ui.step === 1 ? "meals" : ui.step === end ? "day" : "meal";
+    ro.dataset.kind = ui.step === MOVE ? "move" : ui.step === 0 ? "goal" : ui.step === 1 ? "meals" : ui.step === end ? "day" : "meal";
     ro.dataset.side = N.side(ui.step, count()) > 0 ? "right" : "left";
-    morph(ro, ui.step === 0 ? goalHtml(n) : ui.step === 1 ? mealsHtml(n) : ui.step === end ? dayHtml(n) : mealHtml(n, i));
-    // The footer's index: a block a step, a meal's as wide as its calories.
-    const ms = n.isValid() ? n.meals : [], bars = fill => ms.map((m, j) => '<rect x="' + (-ms.length * 2.5 + j * 5 + .5) + '" y="-6" width="3.6" height="12" rx=".8" style="fill:' + (fill ? "var(--" + N.family(m) + ")" : "transparent") + '; stroke:' + (fill ? "none" : "var(--ink-faint)") + '"></rect>').join("");
-    const one = (s, label, title, art) => '<button type="button" data-act="go" data-k="' + s + '" title="' + title + '" aria-label="' + title + '"' + (ui.step === s ? ' aria-current="step"' : "") + '><svg width="30" height="24" viewBox="-15 -12 30 24" aria-hidden="true">' + art + '</svg><span>' + label + '</span></button>';
-    morph(foot, !ms.length ? "" : one(0, "Goal", "What the eating is for", '<path d="M-11 6V1a11 11 0 0 1 22 0V6H5.5V1a5.5 5.5 0 0 0-11 0V6Z" style="fill:var(--ink-faint)"></path>') + one(1, "Meals", "When you eat", bars(false)) +
-      ms.map((m, j) => { const w = clamp(m.kcal / n.kcal * 66, 5, 26); return one(j + 2, HH(m.hour), esc(m.name) + " at " + HH(m.hour), '<rect x="' + -w / 2 + '" y="-6" width="' + w + '" height="12" rx="1" style="fill:var(--' + N.family(m) + ')"></rect>'); }).join("") + one(end, "The day", "The whole day", bars(true)));
-    foot.hidden = !ms.length || Stages.narrow;
+    morph(ro, ui.step === MOVE ? moveHtml(n) : ui.step === 0 ? goalHtml(n) : ui.step === 1 ? mealsHtml(n) : ui.step === end ? dayHtml(n) : mealHtml(n, i));
   }
 
   /* -------------------------------- changes --------------------------------- */
   function change(fn) {
-    fn(nutrition()); saveRoutine(routine);
+    fn(nutrition());
     if (ui.step > lastStep()) { ui.step = lastStep(); Stages.remember(); }
-    render(); Stages.paintFooter();
+    // Saved once drawn: the plan keeps the dishes it came to as well.
+    render(); saveRoutine(routine); Stages.paintFooter();
   }
   const say = () => { const n = nutrition(); if (n.isValid()) announce("Estimate: " + fmtK(n.kcal) + " kcal and " + n.protein + " g protein a day"); };
   function go(s) {
-    s = clamp(s, 0, lastStep()); if (s === ui.step) return;
-    Object.assign(ui, { step: s, sum: false, hoverGoal: null, food: -1 });
+    s = clamp(s, firstStep(), lastStep()); if (s === ui.step) return;
+    Object.assign(ui, { step: s, sum: false, make: false, powder: false, hoverGoal: null, hoverMove: null, food: -1, note: "" });
     R.stepT = R.swapT = R.clock; R.here = R.still; R.roA = R.still ? 1 : 0; R.hover = null; R.drag = null; R.hi = 0; ro.style.opacity = R.roA; pad.style.cursor = "default";
     const t = ro.querySelector(".nr-total"); if (t) t.textContent = "0";
     render(); Stages.paintFooter(); Stages.remember();
-    const n = nutrition(), i = mealAt(s);
-    announce(i >= 0 ? n.meals[i].name + " at " + HH(n.meals[i].hour) + ": about " + fmtK(n.meals[i].kcal) + " kcal and " + n.meals[i].protein + " g protein" : s === 0 ? "The goal" : s === 1 ? "The meals" : "The day: " + fmtK(n.kcal) + " kcal and " + n.protein + " g protein");
+    const n = nutrition(), i = mealAt(s), m = i >= 0 ? dishes(n)[i] : null;
+    announce(m ? m.name + " at " + HH(m.hour) + ": " + tell(n, m) : s === MOVE ? "How much you move" : s === 0 ? "The goal" : s === 1 ? "The meals" : "The day: " + fmtK(n.kcal) + " kcal and " + n.protein + " g protein");
   }
+  /* A meal's dish and numbers, spoken. */
+  const tell = (n, m) => (m.idea ? m.idea.name + ", " : "") + "about " + (n.showsMealKcal ? fmtK(m.kcal) + " kcal and " : "") + m.protein + " g protein";
   function click(e) {
     const b = e.target.closest("button[data-act]"); if (!b) return;
     const a = b.dataset.act, k = b.dataset.k, i = Number(b.dataset.i), more = a.endsWith("-more") ? 1 : -1;
@@ -413,25 +521,40 @@
     else if (a === "sum") { ui.sum = !ui.sum; render(); }
     else if (a === "measure") Stages.go("measure");
     else if (a === "reset") { change(n => { n.adjustInput = n.proteinInput = null; }); say(); }
-    else if (a === "activity") { change(n => n.setActivity(k)); say(); }
+    else if (a === "activity") { ui.hoverMove = null; change(n => n.setActivity(k)); announce("Estimate: you burn " + fmtK(nutrition().burn) + " kcal a day"); }
+    else if (a.startsWith("sport-")) { change(n => n.setSport(n.sportHours + more)); const n = nutrition(); announce((n.sportHours || "No") + (n.sportHours === 1 ? " hour" : " hours") + " of sport a week. Estimate: you burn " + fmtK(n.burn) + " kcal a day"); }
     else if (a.startsWith("kcal-")) { change(n => n.setAdjust(n.adjust + more * .01)); say(); }
     else if (a.startsWith("protein-")) { change(n => n.setProtein(n.proteinPerKg + more * .1)); say(); }
     else if (a === "open") { ui.open = k; render(); }
-    else if (a === "count") { shift = {}; change(n => n.setMealCount(Number(k))); }
-    else if (a === "diet") { shift = {}; change(n => { n.diet = k; }); }
+    else if (a === "count") { seen = {}; change(n => n.setMealCount(Number(k))); }
+    else if (a === "diet") { seen = {}; change(n => { n.diet = k; }); }
+    else if (a === "out") { seen = {}; change(n => n.toggleLeaveOut(k)); }
+    else if (a === "eachday") { seen = {}; change(n => n.setEachDay(k === "1")); }
+    else if (a.startsWith("day-")) { seen = {}; ui.note = ""; ui.food = -1; change(n => n.showDay(n.day + more)); const n = nutrition(); announce(weekday(n) + ": " + andList(dishes(n).filter(m => m.idea).map(m => m.idea.name))); }
+    else if (a === "powder") { ui.powder = !ui.powder; render(); $("nutrition-title").focus({ preventScroll: true }); }
+    else if (a === "make") { ui.make = !ui.make; ui.food = -1; render(); }
+    else if (a === "mealkcal") change(n => { n.mealKcal = !n.showsMealKcal; });
+    else if (a === "newday") { seen = {}; change(n => n.anotherDay()); announce("Another day: " + andList(dishes(nutrition()).filter(m => m.idea).map(m => m.idea.name))); }
     else if (a.startsWith("time-")) change(n => n.setWindow(n.firstMeal + (ui.open === "first" ? more : 0), n.lastMeal + (ui.open === "last" ? more : 0)));
     else if (a.startsWith("hour-")) change(n => n.moveMeal(i, n.hours[i] + more));
-    else if (a === "idea") { shift[i] = (shift[i] || 0) + 1; ui.food = -1; render();
-      const m = dishes(nutrition())[i]; if (m && m.pick) announce(m.name + ": " + m.pick.idea.name + ", " + fmtK(m.pick.kcal) + " kcal and " + m.pick.protein + " g protein");
+    else if (a === "idea") {
+      const n = nutrition(), was = dishes(n), had = seen[i] = seen[i] || new Set(), list = n.otherDishes(i);
+      had.add(was[i].idea.name);
+      let next = list.find(d => !had.has(d.name));
+      if (!next) { had.clear(); had.add(was[i].idea.name); next = list[0]; }
+      if (!next) { ui.note = "The only dish here that fits."; render(); announce(ui.note); return; }
+      ui.food = -1; n.setDish(i, next.name);
+      const now = dishes(n); ui.note = adjusted(was, now, i);
+      change(() => {}); announce(now[i].name + ": " + tell(n, now[i]) + ". " + ui.note);
     }
   }
-  ro.addEventListener("click", click); foot.addEventListener("click", click);
-  // Pointing at a goal shows what it would come to; at a food, its length of the band.
+  ro.addEventListener("click", click);
+  // Pointing at a goal or at how much you move shows what it would come to; at a food, its length of the band.
   const point = e => {
     const to = e.type === "pointerout" || e.type === "focusout" ? e.relatedTarget : e.target, el = to && to.closest && ro.contains(to) ? to : null;
-    const g = el && el.closest('[data-act="goal"]'), f = el && el.closest("[data-food]"), goal = g ? g.dataset.k : null;
+    const g = el && el.closest('[data-act="goal"]'), f = el && el.closest("[data-food]"), goal = g ? g.dataset.k : null, m = el && el.closest('[data-act="activity"]'), move = m ? m.dataset.k : null;
     ui.food = f ? +f.dataset.food : -1;
-    if (goal !== ui.hoverGoal) { ui.hoverGoal = goal; render(); }
+    if (goal !== ui.hoverGoal || move !== ui.hoverMove) { ui.hoverGoal = goal; ui.hoverMove = move; render(); }
   };
   for (const t of ["pointerover", "pointerout", "focusin", "focusout"]) ro.addEventListener(t, point);
 
@@ -454,7 +577,7 @@
     }
     if (W.locked) return;
     const hold = () => { W.locked = true; W.dir = dir; W.peak = W.low = mag; };
-    if ((ui.step === 0 && dir < 0) || (ui.step >= last && dir > 0)) {
+    if ((ui.step <= firstStep() && dir < 0) || (ui.step >= last && dir > 0)) {
       if (gap > STAGE_WHEEL.gap || Math.sign(W.edge) !== dir) W.edge = 0;
       W.edge += e.deltaY;
       if (Math.abs(W.edge) > STAGE_WHEEL.threshold) { W.edge = 0; hold(); Stages.wheelAt = now; Stages.spent = true; if (dir < 0) Stages.back(); else Stages.next(); }
@@ -471,7 +594,7 @@
     if (grp && side) return;   // render.js moves along a radio group
     if (e.key === " " && tag === "BUTTON") return;
     if (side || [" ", "PageDown", "PageUp"].includes(e.key)) { e.preventDefault(); go(ui.step + (side || (e.key === "PageUp" ? -1 : 1))); }
-    else if (e.key === "Home") go(0); else if (e.key === "End") go(lastStep());
+    else if (e.key === "Home") go(firstStep()); else if (e.key === "End") go(lastStep());
   });
 
   /* -------------------------------- each frame -------------------------------- */
@@ -492,11 +615,11 @@
   SCULPTURE_SHOTS["nutrition-arch"] = { az: 0, el: 0, ty: 80, d: 700, sx: .647, sy: .7, fov: 34 };
   Stages.register("nutrition", {
     arrive() {
-      const at = /^s(\d+)$/.exec(Stages.at || "");
-      Object.assign(ui, { step: at ? Math.min(lastStep(), +at[1]) : Stages.from === "plan" ? lastStep() : 0, sum: false, hoverGoal: null, food: -1 });
+      const at = /^s(-?\d+)$/.exec(Stages.at || "");
+      Object.assign(ui, { step: at ? clamp(+at[1], firstStep(), lastStep()) : Stages.from === "plan" ? lastStep() : firstStep(), sum: false, make: false, hoverGoal: null, hoverMove: null, food: -1, note: "" });
     },
     enter() {
-      ui.step = Math.min(ui.step, lastStep()); R.reset(); R.stepT = R.clock; R.swapT = R.clock - (Stages.still ? 1e4 : 0); R.here = true; ro.style.opacity = "0";
+      ui.step = clamp(ui.step, firstStep(), lastStep()); R.reset(); R.stepT = R.clock; R.swapT = R.clock - (Stages.still ? 1e4 : 0); R.here = true; ro.style.opacity = "0";
       refit = true; fitPlate(); render(); if (!raf) raf = requestAnimationFrame(loop);
     },
     place: () => "s" + ui.step,
@@ -506,10 +629,10 @@
     wheel: () => Stages.narrow,
     footer() {
       const n = nutrition(), s = ui.step, end = lastStep(), ms = n.isValid() ? n.meals : [], empty = routine.selection.isEmpty();
-      const name = t => t < 0 ? "Measure" : t === 0 ? "The goal" : t === 1 ? "Meals" : t >= end ? "The day" : ms[t - 2].name;
-      return { back: name(s - 1), skip: s === 0 && !empty ? (Stages.narrow ? "Skip" : "Skip, training only") : "", next: s >= end ? "Week plan" : name(s + 1), hint: s >= end ? "" : "or scroll", nextDisabled: s >= end && empty };
+      const name = t => t < firstStep() ? "Measure" : t === MOVE ? "Your day" : t === 0 ? "The goal" : t === 1 ? "Meals" : t >= end ? "The day" : ms[t - 2].name;
+      return { back: name(s - 1), skip: s <= 0 && !empty ? (Stages.narrow ? "Skip" : "Skip, training only") : "", next: s >= end ? "Week plan" : name(s + 1), hint: s >= end ? "" : "or scroll", nextDisabled: s >= end && empty };
     },
     onNext() { if (ui.step < lastStep()) { go(ui.step + 1); return true; } },
-    onBack() { if (ui.step > 0) { go(ui.step - 1); return true; } }
+    onBack() { if (ui.step > firstStep()) { go(ui.step - 1); return true; } }
   });
 })();

@@ -107,13 +107,10 @@ function paintTurn(view = turnedTo, offView = false) {
     b.setAttribute("aria-pressed", b.dataset.view === view ? "true" : "false");
 }
 
-/* The anatomy on the stage: the Male_Body sculpture, or the procedural
-   figure when index.html?anatomy=procedural left the sculpture out or its
-   file failed to load. If both are missing, the stage falls back to the SVG
-   figure. */
-const anatomyModel = typeof ANATOMY_MODEL_MALE_BODY === "object" ? ANATOMY_MODEL_MALE_BODY
-  : typeof ANATOMY_MODEL === "object" ? ANATOMY_MODEL : null;
-if (typeof ANATOMY_MODEL_MALE_BODY === "object") validateAnatomyModel(anatomyModel);
+/* The anatomy on the stage: the Male_Body sculpture. If its file failed to
+   load, the stage falls back to the SVG figure. */
+const anatomyModel = typeof ANATOMY_MODEL_MALE_BODY === "object" ? ANATOMY_MODEL_MALE_BODY : null;
+if (anatomyModel) validateAnatomyModel(anatomyModel);
 
 /* The one sculpture every stage shares. Its camera is the stages' to move
    (stages.js); this stage owns what it says and what pointing does. */

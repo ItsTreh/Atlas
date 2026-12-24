@@ -37,7 +37,7 @@ under **Seen in passing** and don't investigate it.
 | `ui-ux` | How it looks and reads: both themes, every breakpoint, alignment, type, overflow, motion quality. | Behaviour |
 | `anatomy` | Does every point of the body select the muscle under it, in every view and renderer, and stay in sync with the selection and the programs? | Rendering quality |
 | `anatomy-implementation` | Rendering: camera shots, transitions of the sculpture, cartography, picking buffer, context loss, frame cost, load time. | Which muscle a region should be |
-| `training` | Are the workouts right: exercise choice, tiers, sets, minutes, movements, edits? | Placement in the week |
+| `training` | Are the workouts right: exercise choice, sets, minutes, movements, edits? | Placement in the week |
 | `nutrition` | Are the figures right and honest: calories, protein, meals, ideas, units, floor? | The view's look |
 | `schedule` | Is the week right: busy hours, days off, recovery, frequency, moves, meals on the grid, stale warning? | Exercise choice |
 | `architect` | Code health: duplicated state, logic in views, globals, dead code, docs that no longer match the code. Cost outside the renderer: redraws, generation, startup, memory. Readiness for stored user data. | Runtime bugs; the sculpture's frame cost (`anatomy-implementation`) |
@@ -46,10 +46,10 @@ under **Seen in passing** and don't investigate it.
 
 | Files | Owner |
 |---|---|
-| `js/anatomy-sculpture.js`, `js/anatomy-cartography.js`, `js/anatomy-model*.js` (generated: change the source, rebuild), `tools/anatomy/`, `assets/anatomy/` (never edit the `.blend` or the paint) | `anatomy-implementation` |
+| `js/anatomy-sculpture.js`, `js/anatomy-cartography.js`, `js/anatomy-model-male-body.js` (generated: change the source, rebuild), `tools/anatomy/`, `assets/anatomy/` (never edit the `.blend` or the paint) | `anatomy-implementation` |
 | `js/anatomy-regions.js`, `js/anatomy.js`, `js/anatomy-stage.js`, `js/selection.js`, `js/programs.js`, `js/model.js` (muscles) | `anatomy` |
 | `js/exercises.js`, `js/workouts.js`, `js/estimate.js`, `js/evidence.js`, `js/distribution.js`, `js/workout-view.js` | `training` |
-| `js/nutrition.js`, `js/foods.js`, `js/nutrition-rainbow.js`, `js/nutrition-view.js` | `nutrition` |
+| `js/nutrition.js`, `js/foods.js`, `js/nutrition-rainbow.js`, `js/nutrition-walk.js`, `js/soft-ground.js`, `js/nutrition-view.js` | `nutrition` |
 | `js/routine.js`, `js/scheduler.js`, `js/week-view.js`, `js/week-line.js` | `schedule` |
 | `css/styles.css`, `js/targets.js` (layout and copy only) | `ui-ux` |
 | `index.html`, `js/app.js`, `js/stages.js`, `js/render.js`, `js/storage.js`, `README.md`, `docs/`, `CLAUDE.md` | the lead |
@@ -68,8 +68,7 @@ to that view's owner.
   `executablePath` = the binary under
   `~/Library/Caches/ms-playwright/chromium-*/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/`,
   with `args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']` so
-  WebGL2 works headless. `--disable-webgl` gives the SVG fallback;
-  `?anatomy=procedural` gives the procedural figure.
+  WebGL2 works headless. `--disable-webgl` gives the SVG fallback.
 - Each agent launches its own browser with a fresh context, so sweeps don't
   share `localStorage` (`atlas.routine.v1`). Test persistence on purpose,
   with your own context.
@@ -108,7 +107,8 @@ once it has).
   names the muscle under a canvas point).
 - **Measure:** one fact at a time (`measure-view.js`), typed into `.mz-in`
   or set on the ring drawn around the figure.
-- **Nutrition:** `#nutrition-panel`; goals `[data-act="goal"]`, then the
+- **Nutrition:** `#nutrition-panel`; how much you move
+  `[data-act="activity"]`, goals `[data-act="goal"]`, then the
   day walked one meal at a time.
 - **Week plan:** `#week-panel`; the hours, the week, then a page for each
   training day (the footer's index, `#foot-week button`). Drag along the line

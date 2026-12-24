@@ -8,8 +8,8 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:anatomy": "node tools/anatomy/build.mjs",
-    "build:anatomy-authored": "node tools/anatomy/build-authored.mjs"
+    "build:anatomy-authored": "node tools/anatomy/build-authored.mjs",
+    "build:sole": "node tools/anatomy/bake-sole.mjs"
   },
   "devDependencies": {
     "meshoptimizer": "^1.3.0",

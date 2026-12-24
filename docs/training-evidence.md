@@ -92,23 +92,23 @@ The evidence supports a *shape*: more weekly hard sets help, with diminishing re
 ### Indirect sets: measured for a few pairs, assumed for the rest
 
 - **Pelland 2026** [A]: counting indirect sets as 0.5 fit better than 0 or 1, but only those three were tested and the 0.5 was **fixed in advance** ("still an assumption"). Synergist classification "was not wholly objective". Credits were never summed across muscles.
-- **Remmert et al.** [PRE]: exploratory indirect estimates about 26–39% for hypertrophy; internal numbers disagree (39, 32, 26, 16%).
+- **Remmert et al.** (now published): an indirect set counted about 38% (per week) or 32% (per session) of a direct one for growth. The 39% and 16% are its figures for strength (corrected 2026-12-24).
 
 Measured regional growth (almost all in untrained young adults, often 10–20 per group, but measured rather than assumed):
 
 | Exercise | Finding | Source |
 |---|---|---|
-| Deep squat | Glutes +6.7%, adductors +6.2%, quads +4.9%; half squats about half as much each; **no hamstring muscle changed** | Kubo 2019 [B, full text] |
+| Deep squat | Glutes +6.7%, adductors +6.2%, quads +4.9%; half squats about half as much for glutes and adductors, but the same for quads (+4.6%); **no hamstring muscle changed** | Kubo 2019 [B, full text] |
 | Barbell back squat vs barbell hip thrust | About equal glute growth; hamstrings negligible; hip thrust gave quads and adductors less | Plotkin 2023 [B, full text] |
 | Seated leg press | Glutes +15.4%, adductor magnus +6.2%, rectus femoris only +1.1% (vs +13.2% from knee extensions) | Kinoshita/Maeo 2026, MSSE [B, full text], single trial, seated leg press machine |
-| Bench press → triceps | 0.51 of extension growth; 0.55–0.57 of pec growth; long head about 0.12 (+2.1% vs +17.5% with extensions) | Brandão 2020; Ogasawara 2013 [B, full text], untrained men |
+| Bench press → triceps | 0.51 of extension growth; 0.19–0.56 of pec growth across trials (corrected 2026-12-24); long head about 0.12 (+2.1% vs +17.5% with extensions) | Brandão 2020; Ogasawara 2013 [B, full text], untrained men |
 | One-arm dumbbell row → biceps | 0.47 of curls | Mannarino [B, full text] |
 | Wide-grip pulldown → biceps | About 1.0 of curls | Gentil 2015 [B, full text] |
 | Standing vs seated calf raise | Standing: gastrocnemius +9–12%, soleus +2.1%, whole calf +5.6%. Seated: gastrocnemius +0.6–1.7%, soleus +2.9%, whole calf +2.1% | Kinoshita 2023 [B, full text], machines |
 | Hip extension → hamstrings | Biceps femoris long head grew more than with Nordics | Bourne 2017 [B, abstract], thin |
 | Direct hip-flexor work → psoas | About +3% | [LIDA record](https://lida.sport-iat.de/ta/Record/4072039?lng=en) [B] |
 
-**No growth data at all** for delts, lats, traps, forearms, abs, obliques or serratus from compound lifts (EMG only).
+**Little growth data** for front delts, lats, traps, abs and obliques, and none for the serratus (corrected 2026-12-24: `docs/exercise-research.md` lists what there is).
 
 ### Frequency: a scheduling variable
 
@@ -221,7 +221,7 @@ Traced to their primaries:
 
 **Use in ATLAS:** exercise-selection defaults labelled "Practitioner default (J. Nippard)", cited by video ID because he renames videos; a pointer to primaries ATLAS cites directly; practitioner support for Maintain/Normal/Focus ("keep most muscles low, blast one at a time, rotate"). His set ranges (maintenance 4–8, sweet spot 8–20, Focus up to about 30 for 1–2 months) may appear only as [P]. His N=1 cut experiment never becomes a rule.
 
-The tier lists in `js/exercises.js` (`EXERCISE_RATINGS`) match his criteria; they are practitioner opinion.
+His tier lists ordered the app's exercises until 2026-12-24, when hidden grades built on the trials replaced them (`docs/exercise-research.md`, section 5).
 
 ## Do not cite
 
@@ -264,18 +264,17 @@ The tier lists in `js/exercises.js` (`EXERCISE_RATINGS`) match his criteria; the
 
 ## Evidence wanted
 
-Credits held at the flat default (1 for a primary muscle, 0.5 for an assisting one) or at an ATLAS choice because the evidence is thin, missing, or measured on a different exercise. Each says what would let it move. Add to this list rather than credit a variant nobody measured.
+Credits held at the catalogue's step (1, 0.5 or 0.25, by movement: `docs/exercise-research.md`, section 3; "Flat" below) or at an ATLAS choice because the evidence is thin, missing, or measured on a different exercise. Each says what would let it move. Add to this list rather than credit a variant nobody measured.
 
 | Exercise → group | Now | Why it's held | What would settle it |
 |---|---|---|---|
 | Hack, pendulum, front, low-bar and Smith squats → Glutes / Hamstrings | Flat | Kubo and Plotkin measured only the barbell back squat | Growth measured on the variant |
 | Every squat → Adductors | Flat | The back squat's measured adductor growth includes the magnus, which selects Hamstrings; the variants weren't measured | Sub-regions for the magnus, then adductor growth measured apart from it |
 | 45° leg press → Glutes, adductor magnus | Flat | The only trial used a seated leg press, and it is one trial | A replication, ideally on a 45° sled |
-| Machine and single-leg hip thrusts → Glutes / Hamstrings | Flat | Plotkin measured the barbell hip thrust, which isn't in the catalogue | Growth measured on these, or adding the barbell hip thrust |
-| 45° back extension → Hamstrings | 0.5, held | One trial (Bourne 2017), read in abstract only | The full text, then a replication |
+| Machine and single-leg hip thrusts → Glutes / Hamstrings | Flat | Plotkin measured the barbell hip thrust | Growth measured on these |
+| 45° back extension → Hamstrings | 1 since 2026-12-24 | One trial (Bourne 2017), with a 2019 correction we couldn't open | A replication |
 | Romanian deadlift and other hinges → Hamstrings / Glutes / Lower back | Flat | No growth data | Any trial measuring them |
 | Seated calf raise → Calves | 0.25, ATLAS's choice | Whole calf 0.375 of standing in one trial; ATLAS's Calves (gastrocnemius and upper soleus) has no measured ratio | A ratio for the gastrocnemius and upper soleus, or a replication |
-| Leg press and Smith calf raises → Calves | Flat | Measured on a standing machine only | Growth measured on them |
 | Rows and pulldowns → Biceps | 0.5 | Two trials disagree (0.47 and about 1.0); only the one-arm dumbbell row and the wide-grip pulldown were measured | A trial that settles the range |
 | Incline, dumbbell, machine and Smith presses, push-ups → Triceps | Flat | Measured on the barbell bench press only, in untrained men | Growth measured on the variants |
 | The [D] rows: any press → Shoulders; overhead press; row → Upper back / Lats / rear delts; hip thrust → Quads / Adductors; hinge → Glutes / Lower back; leg raise → Abs; compounds → Abs, Obliques, Traps, Forearms; lunges and split squats → anything | Flat; not built | No growth data, EMG at most | Any growth trial |
@@ -332,12 +331,12 @@ Rules [D]: credits are 1.0, 0.5, 0.25 or 0 only. A set credits each app group at
 | Row or pulldown → Biceps | 0.5 | 0.47 (row) to 1.05 (pulldown); conservative end | [B], conflicting |
 | Row → Shoulders (rear delt) | 0.25 | No data | [D] |
 | Deep squat → Quads / Glutes / Adductors | 1.0 / 1.0 / 1.0 | Glutes 1.37×, adductors 1.27× quads (Kubo); squat ≈ hip thrust (Plotkin) | [B], untrained; note "rectus femoris needs knee extensions" |
-| Half / box squat → Quads / Glutes / Adductors | 1.0 / 0.5 / 0.5 | 0.48 and 0.59 of quads (Kubo) | [B] |
+| Half / box squat → Quads / Glutes / Adductors | 1.0 / 0.5 / 0.5 | Quads as in deep squats; glutes and adductors 0.48 and 0.59 of quads (Kubo) | [B] |
 | Any squat → Hamstrings | 0 | No significant change | [B] |
 | Leg press → Quads / Glutes / Adductors | 1.0 / 0.5 / 0.5 | Measured glutes 3.1×, adductor magnus 1.27× quads, single trial; held at 0.5 until replicated | [B] + [D] |
 | Leg press → Hamstrings | 0 | | [B] |
 | Hip thrust → Glutes / Quads / Adductors | 1.0 / 0.25 / 0.25 | Glutes = squat; others less (Plotkin) | [B] glutes; [D] fractions |
-| 45° hip extension → Hamstrings | 0.5 | Bourne 2017, one trial, abstract only; held at the flat default (the user, 2026-10-30) | [B] + [D] |
+| 45° hip extension → Hamstrings | 1.0 | Bourne 2017, one trial. Held at 0.5 until it was read further (2026-12-24) | [B] |
 | Hinge → Glutes / Lower back | 0.5 / 0.5 | No data | [D] |
 | Leg extension → Quads | 1.0 | Rectus femoris +13.2% | [B] |
 | Leg curl → Hamstrings | 1.0 | Seated > lying (exercise note, not extra credit) | [B] |
@@ -346,7 +345,7 @@ Rules [D]: credits are 1.0, 0.5, 0.25 or 0 only. A set credits each app group at
 | Leg raise / knee raise → Abs (incl. iliopsoas) | 1.0 | Psoas about +3% | [D] on [B] |
 | Compounds → Abs, Obliques, Traps, Forearms | 0 | No growth data; EMG only | [D]; never claim coverage |
 
-**As built** (`js/set-credit.js`, step 4, not yet read by the planner): the rows above backed by measured growth, [B], with the adductor decision applied (the back squat's adductor growth is stored at the magnus, and Adductors keeps the flat default). **A row applies to the exercise that was measured; every unmeasured variant keeps the flat default** (the user's rule, 2026-10-30). So the rows name catalogue exercises: Barbell Back Squat (Kubo, Plotkin), Bench Press (barbell), 1-Arm Dumbbell Row, Wide-Grip Lat Pulldown, 45-Degree Back Extension, Leg Extension, Seated and Lying Leg Curl, Standing and Seated Calf Raise. The other squats, the 45° leg press (the trial used a seated one), the hip thrusts (the trial's barbell hip thrust isn't in the catalogue) and every other press, row, pulldown and calf raise keep the flat 1 / 0.5. The [D] rows above aren't in. Against the catalogue this changes 1 credit, checked in `tests/set-credit.test.js`: seated calf raise → Calves 1 → 0.25. The catalogue lists Adductors only for the back and Smith machine squats, so the other squats credit it nothing; that is the catalogue's call, not this table's. What the rule holds back is listed under "Evidence wanted".
+**As built** (`js/set-credit.js`, step 4; the planner counts with it since 2026-12-24): the rows above backed by measured growth, [B], with the adductor decision applied (the back squat's adductor growth is stored at the magnus, and Adductors keeps half). **A row applies to the exercise that was measured; every unmeasured variant keeps its step in the catalogue** (the user's rule, 2026-10-30). So the rows name catalogue exercises: Barbell Back Squat (Kubo, Plotkin), Bench Press (barbell), 1-Arm Dumbbell Row, Lat Pulldown, Barbell Hip Thrust, 45-Degree Back Extension, Leg Extension, Seated and Lying Leg Curl, Standing and Seated Calf Raise. The other squats, the 45° leg press (the trial used a seated one), the other hip thrusts and every other press, row and calf raise keep their step. The [D] rows above aren't in; the steps in `docs/exercise-research.md` took their place. Against the catalogue this changes 1 credit, checked in `tests/set-credit.test.js`: seated calf raise → Calves 1 → 0.25. Every squat gives Adductors half. What the rule holds back is listed under "Evidence wanted".
 
 With squats at 3.0 FHS per set, FHS per physical set will run well above the first check's assumed 1.25×. Compute it from generated plans; don't assume a multiplier.
 
@@ -398,7 +397,7 @@ The user agreed with this reading on 2026-10-29, and with the note on trim order
 
 **Decision (the user, 2026-10-29):** the selection mapping stays: the adductor magnus selects Hamstrings. Its squat stimulus is stored at the magnus level (a `region` row in `js/set-credit.js`) and credited to no group until the app can hold sub-regions; then the magnus gets its own region and is credited directly. Squat → Hamstrings 0 stays: Kubo measured it.
 
-**Revised (the user, 2026-10-30):** squat → Adductors is not set to 0. Squats do work the adductors, so Adductors takes the flat default (0.5 where the catalogue lists it) in every squat variant, the back squat included. The magnus row stays, credited to no group, so nothing is counted twice. The `unassigned` kind of zero has no row now; the validator keeps it for a real case. Leg press adductor magnus growth (Kinoshita/Maeo) would be stored the same way, but it was measured on a seated leg press, which the catalogue doesn't have, so nothing is stored for it yet.
+**Revised (the user, 2026-10-30):** squat → Adductors is not set to 0. Squats do work the adductors, so Adductors takes 0.5 in every squat variant, the back squat included. The magnus row stays, credited to no group, so nothing is counted twice. The `unassigned` kind of zero has no row now; the validator keeps it for a real case. Leg press adductor magnus growth (Kinoshita/Maeo) would be stored the same way, but it was measured on a seated leg press, which the catalogue doesn't have, so nothing is stored for it yet.
 
 ## What the app may and may not claim
 
@@ -455,9 +454,8 @@ Resolved in step 2:
 Still open:
 - **No Focus limit; no physical-set budget cap** (step 5).
 - **`maxSetsPerSession` 8** is a hard cap justified in a comment by research that doesn't exist (`js/workouts.js:39`).
-- **Flat `secondaryCredit` 0.5** still drives the planner. The measured credits are in `js/set-credit.js` (step 4), checked against the catalogue but not read by `Workout` yet. Several credits still have no data (lower back, forearms, traps, obliques, abs from compounds; hamstrings from lunges).
+- **Several credits still have no growth data** (lower back, forearms, traps, obliques, abs from compounds; hamstrings from lunges).
 - **No effort guidance, no safety line.**
-- **`EXERCISE_RATINGS`** is undocumented practitioner opinion.
 - **Copy:** "add sets as you adapt" (`js/targets-train.js:180`).
 - **`js/evidence.js`** holds five findings this file doesn't cover yet (Singer 2024 rest, Wolf 2023 range of motion, Sousa 2024 recovery, Grgic 2019 / Hamarsland 2022 frequency, Schoenfeld 2019 counting).
 - **Unused:** `estimateHTML` (`js/targets.js:324`) and `PROGRESS_PHASES` (`js/estimate.js:161`), whose timeline has no source.
@@ -467,7 +465,7 @@ Still open:
 Tracked, not blocking:
 - **Chosen splits under-deliver (step 5).** For a split the user chooses, the time fit assumes every asked day gets a session, but recovery may place fewer (3 of 6 Lower days), so targets are lowered after the build: calves and triceps fall from 10 to 7, and the user sees it. `tests/targets-match.test.js` skips those weeks in "targets stay within 1 set of the ask", with a comment pointing here. Fix: plan a chosen split's time with the sessions it can place, then remove the skip.
 - **The Maintain floor is only guaranteed in the time fit.** After the workouts are built, the routine can still lower a target to what the sessions give. The UI must not claim a guaranteed floor until step 5 makes sessions hold it.
-- **Nutrition moved (decide at the Nutrition redesign).** `FULL_BODY_SETS` is now the sum of ceilings, 228 sets instead of 172, which changes "Muscle gain" coverage. A ceiling sum is a poor proxy for what someone trains.
+- **Nutrition: settled.** Muscle gain no longer depends on how much of the body is trained, so `FULL_BODY_SETS` is gone (`docs/nutrition-research.md`).
 - **Requested totals are not a plan.** Targets shows the requested sets before trimming (full body with chest on Focus: "About 132 hard sets a week"), far more than most weeks hold. Don't present it as a plan until the Focus limit and whole-body budget (step 5) exist.
 
 - **The workout view counts on its own (step 7).** `weekSets` (`js/workout-view.js:204`) adds up each muscle's weekly sets itself, the same total a `weeklyVolume()` row gives, and the per-session lines (`:68`, `:210`) call `directSets` / `assistedSets` directly. When step 7 shows the weekly arithmetic, the view should read the row's `sets`, `direct` and `assisted` instead; the per-session split stays the workout's.
@@ -515,7 +513,7 @@ How far each was read, and where. "EPMC" is Europe PMC.
 | Rosa 2023 | A | Record summary | [LIDA](https://lida.sport-iat.de/ta/Record/4082423?lng=en) |
 | Kubo 2019 | B | Full text | [DOI](https://doi.org/10.1007/s00421-019-04181-y), read through a PDF copy (uniguacu.com.br) |
 | Kinoshita/Maeo 2026 | B | Full text | [DOI](https://doi.org/10.1249/MSS.0000000000003957), read through a PDF copy of the accepted manuscript (fisiologiadelejercicio.com) |
-| Plotkin 2023 | B | Full text | [DOI](https://doi.org/10.3389/fphys.2023.1279170), read on the publisher's page |
+| Plotkin 2023 | B | Full text | [DOI](https://doi.org/10.3389/fphys.2023.1279170), read on the publisher's page; a 2026 correction names a company that donated equipment, results unchanged |
 | Maeo 2021; Bourne 2017 | B | Abstract | [Maeo DOI](https://doi.org/10.1249/MSS.0000000000002523), abstract read through EPMC; [Bourne DOI](https://doi.org/10.1136/bjsports-2016-096130), abstract read through PEDro |
 | Kinoshita 2023 (calf); Kassiano 2023 | B | Full text; abstract | [Kinoshita DOI](https://doi.org/10.3389/fphys.2023.1272106), read on the publisher's page; [EPMC](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:37015016&resultType=core&format=json) |
 | Maeo 2023 (triceps) | B | Abstract | [EPMC](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:35819335&format=json&resultType=core) |
