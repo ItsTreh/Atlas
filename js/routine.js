@@ -83,7 +83,8 @@ class WeeklyRoutine {
       sessionsPerWeek: this.plannedSessions(),
       sessionMinutes: this.sessionMinutes,
       weeklySets: this.plannedWeeklySets()
-    }), () => bodyMeasure);      // the facts given on the Measure stage (measure.js)
+    }), () => bodyMeasure,       // the facts given on the Measure stage (measure.js)
+       () => this.bedHour);
     this.sessions = [];
     this.leftOut = [];          // blocks the last generate() could not give a day (see generate)
     this.plannedFor = new Set(); // ids of the muscles the last generated week was planned for
@@ -140,7 +141,7 @@ class WeeklyRoutine {
   weekPlan(experience) {
     const key = JSON.stringify(this.planKey(experience));
     if (!this.planCache || this.planCache.key !== key)
-      this.planCache = { key, plan: this.computeWeekPlan(experience) };
+      this.planCache = { key, plan: this.computeWeekPlan() };
     return this.planCache.plan;
   }
 
@@ -150,7 +151,7 @@ class WeeklyRoutine {
     return [experience, this.maintainsOlder, this.split, this.sessionsPerWeek, this.sessionMinutes,
       this.preferredWindow, this.bedHour, [...this.offDays].sort(), sel.muscleIds, sel.priorities,
       this.allSlots().filter(s => s.state === SlotState.BUSY).map(s => s.day + s.hour),
-      this.nutrition.showMeals && this.nutrition.isValid() ? this.nutrition.mealHours : []];
+      this.nutrition.mealsInWeek ? this.nutrition.mealHours : []];
   }
 
   /* ------------------------- Maintain from 60 on ------------------------- */
@@ -164,31 +165,60 @@ class WeeklyRoutine {
     return bodyMeasure.age !== null && bodyMeasure.age >= configValue("olderMaintainAge");
   }
   /** Whether `m` is a Maintain muscle on that higher dose. */
-  heldOlder(m) { return this.maintainsOlder && this.selection.priority(m.id) === "maintain"; }
+  heldOlder(m, level = this.selection.priority(m.id)) { return this.maintainsOlder && level === "maintain"; }
   /** The weekly sets the plan aims for on `m` before the time is fitted. */
-  plannedTarget(m) {
-    return this.heldOlder(m) ? weeklyScale(m).maintainOlder.target : weeklyTarget(m, this.selection.priority(m.id));
+  plannedTarget(m, level = this.selection.priority(m.id)) {
+    return this.heldOlder(m, level) ? weeklyScale(m).maintainOlder.target : weeklyTarget(m, level);
   }
   /** The least `m` should end the week with before the page says it is short. */
   plannedFloor(m) {
     return this.heldOlder(m) ? weeklyScale(m).maintainOlder.floor : weeklyFloor(m, this.selection.priority(m.id));
   }
 
-  computeWeekPlan(experience) {
+  /**
+   * The week, planned so that Focus never gives a muscle less than a lower
+   * priority would. Fitting and spreading the sets moves them about in whole
+   * exercises, so in a week too short for Focus a muscle could end up with
+   * fewer sets than on Maintain. When a Focus muscle misses its Focus floor,
+   * the week is also planned with those muscles as Normal and as Maintain,
+   * together and, for two or three of them, one at a time. Kept is the plan
+   * that leaves them least short of what each would get by being lowered
+   * alone, then the one with the most Focus sets, Focus itself on a tie. Their
+   * targets still read against Focus, so the page says they are short.
+   *
+   * Adds `fit.focusStuck`: the Focus muscles that get no more here, by at
+   * least a set, than Normal would give them.
+   */
+  computeWeekPlan() {
+    const plan = this.planAs(), sets = (p, id) => p.sets.get(id) || 0;
+    const short = plan.fit.belowMinimum.filter(id => this.selection.priority(id) === "focus");
+    if (!short.length) return plan;
+    const focus = [...plan.priorities].filter(([, level]) => level === "focus").map(([id]) => id);
+    const lowered = ids => ["normal", "maintain"].map(level => this.planAs(new Map(ids.map(id => [id, level]))));
+    const all = lowered(short), alone = short.map(id => short.length > 1 && short.length <= 3 ? lowered([id]) : all);
+    const total = p => focus.reduce((t, id) => t + sets(p, id), 0);
+    const missed = p => short.reduce((t, id, i) => t + Math.max(0, ...alone[i].map(q => sets(q, id) - sets(p, id))), 0);
+    const best = [...all, ...alone.flat()].reduce((a, b) => (missed(a) - missed(b) || total(b) - total(a)) > 0 ? b : a, plan);
+    best.fit.focusStuck = short.filter((id, i) => sets(best, id) < sets(alone[i][0], id) + 1);
+    return best;
+  }
+
+  /** The week with the priorities chosen on Targets, but for any that `levels` (muscle id → priority) gives instead. */
+  planAs(levels = new Map()) {
     // Only muscles the exercise database can fill take time.
     const muscles = this.selection.muscles().filter(m => exercisesFor(m.id).length > 0);
-    const priorities = new Map(muscles.map(m => [m.id, this.selection.priority(m.id)]));
-    const raw = new Map(muscles.map(m => [m.id, this.plannedTarget(m)]));
+    const priorities = new Map(muscles.map(m => [m.id, levels.get(m.id) || this.selection.priority(m.id)]));
+    const raw = new Map(muscles.map(m => [m.id, this.plannedTarget(m, priorities.get(m.id))]));
     const askedDays = Math.max(1, Math.min(this.sessionsPerWeek, this.availableDays().length));
     if (!muscles.length) {
       const fit = fitToTime(raw, muscles, priorities, askedDays, this.sessionMinutes);
-      return { fit: { ...fit, days: askedDays, askedDays, room: askedDays, wanted: this.sessionsPerWeek, heldBy: null, cutDays: [] }, blocks: [], placements: [], limit: null, dropped: 0 };
+      return { fit: { ...fit, days: askedDays, askedDays, room: askedDays, wanted: this.sessionsPerWeek, heldBy: null, cutDays: [], focusStuck: [] }, blocks: [], placements: [], limit: null, dropped: 0, priorities, sets: new Map() };
     }
 
     let fit, blocks, placements, limit, heldBy = null, days = askedDays;
     for (; days >= 1; days--) {
       fit = fitToTime(raw, muscles, priorities, days, this.sessionMinutes);
-      blocks = this.split === "auto" ? this.distributedBlocks(fit.targets, days) : this.splitBlocks();
+      blocks = this.split === "auto" ? this.distributedBlocks(fit.targets, days, priorities) : this.splitBlocks();
       ({ placements, limit } = new Scheduler(this.schedulingView(), blocks, this.blockUses(blocks.length))
         .plan(askedDays));
       if (days === askedDays && limit === "recovery") heldBy = limit;
@@ -249,7 +279,8 @@ class WeeklyRoutine {
     }
 
     const unplaced = muscles.filter(m => !carried(m.id)).map(m => m.id);
-    const trimmed = muscles.filter(m => carried(m.id) && targets.get(m.id) < raw.get(m.id)).map(m => m.id);
+    // Read against the priorities chosen, whatever this week was planned with.
+    const trimmed = muscles.filter(m => carried(m.id) && targets.get(m.id) < this.plannedTarget(m)).map(m => m.id);
     // A muscle with no day is reported as unplaced, not as lowered below its minimum.
     const belowMinimum = muscles.filter(m => carried(m.id) && targets.get(m.id) < this.plannedFloor(m)).map(m => m.id);
     const worked = week.reduce((t, s) => t + Math.max(0, s.workout.minutes - ESTIMATE.warmupMinutes), 0);
@@ -261,11 +292,13 @@ class WeeklyRoutine {
              // The time of the sessions the week really has: a repeat taken out
              // for having nothing to do is not time the user can use.
              capacityMinutes: week.reduce((t, s) => t + usableMinutes(placements[s.id].cut ? s.limitOf(this.sessionMinutes) : this.sessionMinutes), 0),
-             days, askedDays, room, wanted: this.sessionsPerWeek, heldBy,
+             days, askedDays, room, wanted: this.sessionsPerWeek, heldBy, focusStuck: [],
              cutDays: DayOfWeek.values.filter(d => week.some(s => s.day === d && placements[s.id].cut)) },
       blocks,
       // Where the sessions that stay go, and what stopped the scheduler (generate() places these).
-      placements: week.map(s => placements[s.id]), limit, dropped: placements.length - week.length
+      placements: week.map(s => placements[s.id]), limit, dropped: placements.length - week.length,
+      // What the week was planned with, and the sets it gives each muscle (computeWeekPlan).
+      priorities, sets: new Map(muscles.map(m => [m.id, credit(week, m.id)]))
     };
   }
 
@@ -335,7 +368,7 @@ class WeeklyRoutine {
    */
   mealsKey() {
     const n = this.nutrition;
-    return n.showMeals && n.isValid() ? n.meals.map(m => m.hour + ":" + m.kcal + ":" + m.protein).join() : "";
+    return n.mealsInWeek ? n.meals.map(m => m.hour + ":" + m.kcal + ":" + m.protein).join() : "";
   }
 
   /** Restores a snapshot(): every input, then the week it had, regenerated. */
@@ -477,19 +510,19 @@ class WeeklyRoutine {
 
   /**
    * The automatic plan: one block per training day, from the weekly targets
-   * (fitted to the time) and the rules in distribution.js. A muscle the
+   * (fitted to the time), the priorities the week is planned with and the
+   * rules in distribution.js. A muscle the
    * exercise database has nothing for rides along in a block of its family,
-   * riding along as a rider. `targets` and `days` come from weekPlan.
+   * riding along as a rider. All three come from planAs.
    */
-  distributedBlocks(targets, days) {
+  distributedBlocks(targets, days, priorities) {
     const picked = this.selectedMuscles();
     const trainable = picked.filter(m => exercisesFor(m.id).length > 0);
     if (!trainable.length) return [];
-    const priorities = new Map(trainable.map(m => [m.id, this.selection.priority(m.id)]));
     const free = this.availableDays();
     const timesCap = m => maxSpread(free, m.recoveryDays);
     const plan = planDistribution(trainable, targets, priorities, days, this.sessionMinutes, timesCap,
-      m => this.heldOlder(m) ? configValue("olderMaintainDays") : 1);
+      m => this.heldOlder(m, priorities.get(m.id)) ? configValue("olderMaintainDays") : 1);
 
     const blocks = plan.days.map(d => {
       const block = new TrainingBlock(d.muscles);
@@ -617,8 +650,7 @@ class WeeklyRoutine {
     this.plannedFor = new Set(blocks.flatMap(b => b.muscles.map(m => m.id)));
     if (dropped) limit = "enough";       // the sets already fit in the sessions that stay
 
-    const meals = this.nutrition.showMeals && this.nutrition.isValid()
-      ? this.placeMeals() : 0;
+    const meals = this.nutrition.mealsInWeek ? this.placeMeals() : 0;
 
     const free = this.availableDays().length;
     const reason = placed === 0 ? "no-valid-combination"
@@ -635,7 +667,7 @@ class WeeklyRoutine {
    * out a session not worth a day (buildWeek). Returns how many were taken out.
    */
   buildWorkouts() {
-    const priorities = new Map(this.selectedMuscles().map(m => [m.id, this.selection.priority(m.id)]));
+    const { priorities } = this.weekPlan(this.experience || DEFAULT_EXPERIENCE);
     const { dropped } = buildWeek(this.sessions, this.sessionMinutes, this.plannedWeeklySets(), priorities);
     for (const s of dropped) this.removeSession(s);
     return dropped.length;
@@ -658,6 +690,27 @@ class WeeklyRoutine {
     const fits = trial.generate().placed > this.sessions.length;
     this.extraDayCache = { key, fits };
     return fits;
+  }
+
+  /**
+   * The one change, tried on copies, that gives every Focus muscle stuck in
+   * this week (`fit.focusStuck`) at least two sets more: { days } or
+   * { minutes }, the smallest first, or null. Asked only while a note is open.
+   */
+  focusHelp() {
+    const key = JSON.stringify(this.planKey(this.experience));
+    if (this.focusCache && this.focusCache.key === key) return this.focusCache.help;
+    const level = this.experience || DEFAULT_EXPERIENCE, { fit, sets } = this.weekPlan(level), stuck = fit.focusStuck;
+    const open = Math.min(TRAINING_DAYS_RANGE[1], this.availableDays().length), longer = SESSION_LENGTH_OPTIONS.filter(m => m > this.sessionMinutes);
+    const ways = [1, 2].flatMap(i => [this.sessionsPerWeek + i <= open && { days: this.sessionsPerWeek + i }, longer[i - 1] && { minutes: longer[i - 1] }]).filter(Boolean);
+    const help = stuck.length && ways.find(({ days = this.sessionsPerWeek, minutes = this.sessionMinutes }) => {
+      const trial = new WeeklyRoutine();
+      trial.restore({ ...this.snapshot(), sessionsPerWeek: days, sessionMinutes: minutes, hadPlan: false });
+      const next = trial.weekPlan(level).sets;
+      return stuck.every(id => (next.get(id) || 0) >= (sets.get(id) || 0) + 2);
+    }) || null;
+    this.focusCache = { key, help };
+    return help;
   }
 
   /**
@@ -821,10 +874,12 @@ class WeeklyRoutine {
    * hour within two, still after the day's last meal and before the next
    * meal's time, rather than losing it. A full plate goes after the session
    * before it goes in the hours just before one. What still finds no hour is
-   * listed in `missed`. `free` says which hours a meal may take. Shape your week
+   * listed in `missed`. `open` says which hours a meal may take, none of them
+   * past the last one bedtime allows. Shape your week
    * draws its meals from this too, against the sessions it previews.
    */
-  mealPlan(free = slot => slot.canEat()) {
+  mealPlan(open = slot => slot.canEat()) {
+    const free = slot => open(slot) && slot.hour <= this.nutrition.latestMeal;
     const meals = this.nutrition.meals, placed = [], missed = [];
     const last = Object.fromEntries(DayOfWeek.values.map(d => [d, -Infinity]));   // each day's latest meal so far
     const taken = new Set();

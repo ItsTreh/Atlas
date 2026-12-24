@@ -261,6 +261,9 @@ function apportion(total, shares) {
   return parts;
 }
 
+/** Hours the last meal keeps before bed. Our choice (docs/stages-research.md). */
+const MEAL_BEFORE_BED = 1;
+
 /** A meal's name from its kind and time of day. */
 function mealName(role, hour) {
   if (role === "snack")
@@ -275,10 +278,13 @@ class NutritionPlan {
    *                  so there is nothing to keep in sync.
    * @param measured  returns the facts given on Measure, { kg, cm, age, sex },
    *                  each null until given; read live too.
+   * @param bed       returns the hour of bed the Week plan asks for, read live.
    */
-  constructor(training = () => NO_TRAINING, measured = () => ({})) {
+  constructor(training = () => NO_TRAINING, measured = () => ({}), bed = () => Infinity) {
     this.training = training;
     this.measured = measured;
+    this.bed = bed;
+    this.answered = false;          // whether the user took this stage up, rather than skipping it
     this.weight = 70; this.unit = "kg"; this.goal = "maintain";
     this.activity = "light";
     this.sportHours = 0;            // other sport, hours a week (SPORT)
@@ -322,6 +328,15 @@ class NutritionPlan {
     return this.weightKg >= WEIGHT_KG_RANGE[0] && this.weightKg <= WEIGHT_KG_RANGE[1];
   }
 
+  /**
+   * Whether the week carries this plan. Not until the user has answered here:
+   * before that, and after "Skip, training only", its numbers are for the
+   * marble's body, not theirs.
+   */
+  get inWeek() { return this.answered && this.isValid(); }
+  /** Whether the week carries its meals too, which the user can hide. */
+  get mealsInWeek() { return this.showMeals && this.inWeek; }
+
   /** Sets the body weight. Anything that isn't a number (an empty field) clears it. */
   setWeight(v) { this.weight = Number.isFinite(v) ? v : null; }
 
@@ -348,7 +363,7 @@ class NutritionPlan {
    */
   snapshot() {
     return {
-      weight: this.weight, unit: this.unit, goal: this.goal, activity: this.activity, sportHours: this.sportHours,
+      answered: this.answered, weight: this.weight, unit: this.unit, goal: this.goal, activity: this.activity, sportHours: this.sportHours,
       burnInput: this.burnInput, adjustInput: this.adjustInput, proteinInput: this.proteinInput,
       mealsPerDay: this.mealsPerDay, firstMeal: this.firstMeal, lastMeal: this.lastMeal,
       moved: { ...this.moved }, diet: this.diet, showMeals: this.showMeals,
@@ -369,6 +384,9 @@ class NutritionPlan {
     const num = v => typeof v === "number" && Number.isFinite(v);
     const known = (table, id) => typeof id === "string" && Object.hasOwn(table, id);
     const clamp = (v, [lo, hi]) => Math.max(lo, Math.min(hi, v));
+    // A plan kept from before this was asked was in its week, so it stays there.
+    if (typeof snap.answered === "boolean") this.answered = snap.answered;
+    else if (known(GOALS, snap.goal)) this.answered = true;
     if (snap.unit === "kg" || snap.unit === "lb") this.unit = snap.unit;
     if (snap.weight === null || num(snap.weight)) this.weight = snap.weight;
     if (known(GOALS, snap.goal)) this.goal = snap.goal;
@@ -534,13 +552,21 @@ class NutritionPlan {
     this.moved[index] = Math.max(lo, Math.min(hi, hour));
   }
 
-  /** The meal hours: spread evenly over the window, then any moved ones. */
+  /** The latest hour a meal may have: MEAL_BEFORE_BED before the bedtime given on the Week plan. */
+  get latestMeal() { return Math.min(LAST_HOUR, this.bed() - MEAL_BEFORE_BED); }
+  /** Whether bedtime holds the last meal earlier than the user asked. */
+  get heldByBed() { return (this.moved[this.mealsPerDay - 1] ?? this.lastMeal) > this.latestMeal; }
+  /**
+   * The meal hours: spread evenly over the window, then any moved ones, none
+   * later than latestMeal. The hours asked for are kept, so a later bedtime
+   * gives them back.
+   */
   get hours() {
-    const n = this.mealsPerDay;
+    const n = this.mealsPerDay, late = this.latestMeal, last = Math.min(this.lastMeal, late);
     const spread = Array.from({ length: n }, (_, i) =>
       n === 1 ? this.firstMeal
-              : Math.round(this.firstMeal + i * (this.lastMeal - this.firstMeal) / (n - 1)));
-    return spread.map((h, i) => this.moved[i] ?? h);
+              : Math.round(this.firstMeal + i * (last - this.firstMeal) / (n - 1)));
+    return spread.map((h, i) => Math.min(this.moved[i] ?? h, late - (n - 1 - i)));
   }
   /**
    * The hour of each meal in `meals`, without working out its calories: those
@@ -560,7 +586,7 @@ class NutritionPlan {
   hourBounds(index) {
     const h = this.hours;
     return [index === 0 ? FIRST_HOUR : h[index - 1] + 1,
-            index === h.length - 1 ? LAST_HOUR : h[index + 1] - 1];
+            index === h.length - 1 ? this.latestMeal : h[index + 1] - 1];
   }
 
   /**

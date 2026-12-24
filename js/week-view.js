@@ -80,7 +80,7 @@ let renderWeek;
     const byDay = {}, meals = {};
     if (ui.step) {
       for (const s of routine.sessions) byDay[s.day] = sessionOf(s.block, s.startHour, s.endHour(), s);
-      if (routine.nutrition.isValid() && routine.nutrition.showMeals) for (const m of routine.plannedMeals) (meals[m.day] = meals[m.day] || []).push(m);
+      if (routine.nutrition.mealsInWeek) for (const m of routine.plannedMeals) (meals[m.day] = meals[m.day] || []).push(m);
       return { byDay, meals, fit: null };
     }
     const prop = ui.preview && TERMS[ui.preview.key].prop, was = routine[prop];
@@ -102,7 +102,7 @@ let renderWeek;
       return { warn: true, text: "There is no day left to train: every day is off, or busy until an hour before bed. Give one hour back and a session can go there." };
     const h = min => (Math.round(min / 6) / 10) + " h";
     const names = ids => nameList(ids.map(id => MUSCLE_BY_ID.get(id).name));
-    const before = [], short = !!fit.heldBy, n = fit.room, dayNames = l => nameList(l.map(d => DayOfWeek.name[d]));
+    const before = ui.notes && fit.focusStuck.length ? [focusNote(fit)] : [], short = !!fit.heldBy, n = fit.room, dayNames = l => nameList(l.map(d => DayOfWeek.name[d]));
     if (short) {
       // Why fewer days, and the one change tried on a copy that makes room for another.
       const help = ui.notes ? routine.dayThatHelps() : null;
@@ -486,15 +486,17 @@ let renderWeek;
       return '<div class="ln-opts" data-k="' + k + '" role="radiogroup" aria-label="' + TERMS[k].name + '">' + TERMS[k].options.map(([v, label]) => '<button type="button" role="radio" class="nr-pick" data-act="pick" data-k="' + k + '" data-v="' + v + '" aria-checked="' + on(v) + '" tabindex="' + (on(v) ? 0 : -1) + '"><span class="nr-pick-l">' + label + '</span></button>').join("") + '</div>';
     }
     if (bad) return '<p class="ln-note" data-warn>' + esc(bad) + '</p>';
-    return fit ? '<p class="ln-note"' + (fit.warn ? " data-warn" : "") + '>' + (ui.notes ? esc(fit.text) : fit.short ? "Room for " + W.fit.room + " of your " + W.fit.wanted + " days (estimate)." : fit.warn ? "Not everything fits yet (estimate)." : "It all fits (estimate).") + " " + link(ui.notes ? "Less" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "";
+    return fit ? '<p class="ln-note"' + (fit.warn ? " data-warn" : "") + '>' + (ui.notes ? esc(fit.text) : fit.short ? "Room for " + W.fit.room + " of your " + W.fit.wanted + " days (estimate)." : W.fit.focusStuck.length ? esc(focusNote(W.fit, false)) : fit.warn ? "Not everything fits yet (estimate)." : "It all fits (estimate).") + " " + link(ui.notes ? "Less" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' + bedNote() : "";
   }
+  /** That bedtime holds the last meal earlier than Nutrition has it. */
+  const bedNote = () => { const n = routine.nutrition; return n.mealsInWeek && n.heldByBed ? '<p class="ln-note">Your last meal moves to ' + HH(n.latestMeal) + ", an hour before bed.</p>" : ""; };
 
   function weekHtml() {
     const g = [...routine.sessions].sort(byWeekOrder), n = routine.nutrition, sets = g.reduce((t, s) => t + (s.workout ? s.workout.sets : 0), 0);
     const times = [...new Set(routine.weeklyVolume().rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b), often = { 1: "once", 2: "twice", 3: "three times" };
     const sub = NUMBER_WORDS[g.length] + (g.length === 1 ? " session " : " sessions ") + termWords("win", routine.preferredWindow) + (times.length ? ", each muscle " + times.map(t => often[t] || NUMBER_WORDS[t].toLowerCase() + " times").join(", ").replace(/, ([^,]*)$/, " or $1") + " a week." : ".");
     const hrs = Math.round(g.reduce((t, s) => t + sessionMinutes(s), 0) / 30) / 2, stats = [[hrs, hrs === 1 ? "hour" : "hours"], [sets, "hard sets"]];
-    if (n.isValid()) stats.push([thousands(n.kcal), "kcal a day"], [n.protein + " g", "protein a day"]);
+    if (n.inWeek) stats.push([thousands(n.kcal), "kcal a day"], [n.protein + " g", "protein a day"]);
     const gaps = weekGaps().filter(Boolean), notes = gaps.length ? gaps : ui.status && ui.status.kind === "warn" ? [ui.status.text] : [];
     const older = olderNote();
     return '<div class="ln-top"><div>' + eyebrow("Your week") + '<h1 class="ln-title" id="plan-title" tabindex="-1">Your <em>week.</em></h1><p class="ln-sub">' + esc(sub) + '</p>' +
@@ -537,7 +539,7 @@ let renderWeek;
       '<div class="ln-when"><p class="ln-clock">at ' + HOUR_WORDS[x.start] + '.</p><p class="ln-turn">' + sign(-1, "earlier", "An hour earlier") + '<span>' + HH(x.start) + " to " + HH(x.end) + '</span>' + sign(1, "later", "An hour later") + '</p></div>' +
       '<div class="ln-move"><p class="ln-days">' + D.map(t => { const w = whyNot(s, t); return '<button type="button" data-act="to" data-d="' + t + '"' + (t === d ? ' aria-current="true"' : w ? ' aria-disabled="true"' : "") + ' aria-label="' + DayOfWeek.name[t] + (w ? ": " + w.toLowerCase() : "") + '">' + DayOfWeek.label[t] + '</button>'; }).join("") + '</p>' +
         '<p class="ln-tell"' + (why ? " data-warn" : "") + '>' + (why ? DayOfWeek.name[to] + ": " + why.toLowerCase() + "." : to ? "Move it to " + DayOfWeek.name[to] + ", " + HH(startOn(s, to)) + "." : esc(dayTell())) + '</p>' +
-        '<p class="ln-acts">' + link("Back to the week", "go", ' data-k="1"') + link("Remove this session", "remove") + (n.isValid() ? link(n.showMeals ? "Hide the meals" : "Show the meals", "meals") : "") + '</p></div>';
+        '<p class="ln-acts">' + link("Back to the week", "go", ' data-k="1"') + link("Remove this session", "remove") + (n.inWeek ? link(n.showMeals ? "Hide the meals" : "Show the meals", "meals") : "") + '</p></div>';
   }
 
   /* The footer's index: the hours, the week, and a block a training day in its families' colours. */

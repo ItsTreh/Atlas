@@ -103,8 +103,7 @@ class Scheduler {
     this.window = routine.preferredWindow === "any"
       ? null : WINDOWS[routine.preferredWindow];
 
-    const n = routine.nutrition;
-    const eats = n.showMeals && n.isValid();
+    const n = routine.nutrition, eats = n.mealsInWeek;
     this.mealHours = eats ? n.mealHours : [];
     this.mainHours = eats ? n.mainHours : [];
 

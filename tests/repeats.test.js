@@ -12,7 +12,7 @@ function week({ muscles, program, days, minutes = 60, split = "auto", experience
   for (const id of muscles || []) r.selection.set(id, true);
   if (level) for (const m of r.selection.muscles()) r.selection.setPriority(m.id, level);
   Object.assign(r, { experience, sessionsPerWeek: days, sessionMinutes: minutes, split, preferredWindow: "evening" });
-  r.nutrition.showMeals = true;
+  r.nutrition.answered = true;
   const result = r.generate();
   return { r, result };
 }
