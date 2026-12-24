@@ -45,7 +45,7 @@ describe("availability", () => {
 });
 
 describe("frequency and recovery", () => {
-  test.each([1, 2, 3, 4, 5, 6, 7])("never more than %i sessions when %i are asked for", n => {
+  test.each([1, 2, 3, 4, 5, 6])("never more than %i sessions when %i are asked for", n => {
     const { routine, result } = generatedWeek(app, { program: "full-body", sessions: n });
     expect(routine.sessions.length).toBeLessThanOrEqual(n);
     expect(result.placed).toBe(routine.sessions.length);
@@ -54,7 +54,7 @@ describe("frequency and recovery", () => {
 
   test("no muscle is trained again before its recovery days have passed", () => {
     for (const program of ["full-body", "push", "pull", "legs", "upper", "lower", "shoulders-arms"]) {
-      const { routine } = generatedWeek(app, { program, sessions: 7 });
+      const { routine } = generatedWeek(app, { program, sessions: 6 });
       const list = routine.sessions;
       for (let i = 0; i < list.length; i++)
         for (let j = i + 1; j < list.length; j++) {
@@ -145,14 +145,31 @@ describe("the final plan", () => {
     expect(routine.allSlots().some(s => s.state === SlotState.WORKOUT)).toBe(false);
   });
 
-  test("no gap long enough is reported as that, not as recovery", () => {
+  // Changed on 2026-12-23, the user's call: a day with a little time is used, not
+  // refused. This week used to be reported as having no room.
+  test("a gap shorter than the session gets a session cut to it", () => {
     const busy = [];
     for (const day of DayOfWeek.values)
       for (let h = app.FIRST_HOUR; h <= app.LAST_HOUR; h++) if (h !== 17) busy.push([day, h]);
-    // One full-body day is longer than an hour, so the single free hour cannot hold it.
-    // (Legs over three days now plans short sessions that do fit one hour.)
-    const { result } = generatedWeek(app, { program: "full-body", sessions: 1, minutes: 90, busy });
-    expect(result.reason).toBe("no-room");
+    const { routine, result } = generatedWeek(app, { program: "full-body", sessions: 3, minutes: 90, busy });
+    expect(result.placed).toBe(3);
+    for (const s of routine.sessions) {
+      expect([s.startHour, s.durationHours]).toEqual([17, 1]);
+      expect(s.workout.minutes).toBeGreaterThan(30);
+      expect(s.workout.minutes).toBeLessThanOrEqual(60);
+    }
+    expect(routine.weekFit("beginner").cutDays.length).toBe(3);
+  });
+
+  test("a day that holds the whole session goes before one that would cut it", () => {
+    const busy = [];                                  // weekdays: one free hour; the weekend is free
+    for (const day of ["MON", "TUE", "WED", "THU", "FRI"])
+      for (let h = app.FIRST_HOUR; h <= app.LAST_HOUR; h++) if (h !== 17) busy.push([day, h]);
+    const { routine } = generatedWeek(app, { program: "full-body", sessions: 3, minutes: 90, busy });
+    const whole = routine.sessions.filter(s => s.durationHours === 2).map(s => s.day);
+    expect(routine.sessions.length).toBe(3);
+    expect(whole.length).toBeGreaterThan(0);
+    for (const d of whole) expect(["SAT", "SUN"]).toContain(d);
   });
 
   test("the diet counts only the training days the week holds", () => {
@@ -193,7 +210,7 @@ describe("the final plan", () => {
 
   test("a training day holds one session", () => {
     for (const program of ["full-body", "upper", "lower", "shoulders-arms"])
-      for (const sessions of [3, 5, 7]) {
+      for (const sessions of [3, 5, 6]) {
         const { routine } = generatedWeek(app, { program, sessions });
         const days = routine.sessions.map(s => s.day);
         expect(new Set(days).size).toBe(days.length);
@@ -280,6 +297,84 @@ describe("the final plan", () => {
     }
     expect(entries.some(e => e.exercise.compound)).toBe(true);
     expect(app.errors).toEqual([]);
+  });
+});
+
+describe("the calendar research (docs/schedule-research.md)", () => {
+  const weekdays = ["MON", "TUE", "WED", "THU", "FRI"];
+  const span = (days, from, to) => days.flatMap(d => Array.from({ length: to - from }, (_, i) => [d, from + i]));
+
+  test("one day a week is always free of lifting", () => {
+    expect(app.TRAINING_DAYS_RANGE).toEqual([1, 6]);
+  });
+
+  test("no muscle has its own work two days running, small ones included", () => {
+    for (const m of app.MUSCLES) expect(m.recoveryDays, m.id).toBe(2);
+  });
+
+  // The user's call, 2026-12-23: people who are busy most of the day are who this is for.
+  test("a very busy week is still planned, however few hours are left", () => {
+    for (const minutes of [45, 60, 75, 90]) {
+      const { routine, result } = generatedWeek(app, { program: "full-body", sessions: 4, minutes,
+        busy: [...span(DayOfWeek.values, 6, 12), ...span(DayOfWeek.values, 13, 24)] });
+      expect(result.placed, minutes).toBe(4);
+      expect(routine.sessions.every(s => s.startHour === 12)).toBe(true);
+    }
+  });
+
+  test("with only the weekend free, both days are used, with different muscles", () => {
+    for (const program of ["full-body", "upper", "lower"]) {
+      const { routine } = generatedWeek(app, { program, sessions: 4, busy: span(weekdays, 6, 24) });
+      expect(routine.sessions.map(s => s.day).sort(), program).toEqual(["SAT", "SUN"]);
+      const [a, b] = routine.sessions;
+      expect(worked(a).filter(m => worked(b).includes(m)).map(m => m.id), program).toEqual([]);
+    }
+  });
+
+  test("a session on the weekend can still be moved to another hour of its day", () => {
+    const { routine } = generatedWeek(app, { program: "full-body", sessions: 2, busy: span(weekdays, 6, 24) });
+    expect(routine.moveSession(routine.sessions[0], routine.sessions[0].day, 10)).toBe(true);
+  });
+
+  test("an hour stays between work and training when the evening has one", () => {
+    for (const to of [17, 18, 19]) {
+      const { routine } = generatedWeek(app, { program: "full-body", sessions: 4, busy: span(DayOfWeek.values, 8, to) });
+      for (const s of routine.sessions) expect(s.startHour, "busy to " + to).toBeGreaterThan(to);
+    }
+  });
+
+  test("training ends two hours before bed where it can, and always one", () => {
+    for (const bed of [21, 22, 23, 24]) {
+      const plan = busy => {
+        const r = new app.WeeklyRoutine();
+        r.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
+        r.bedHour = bed;
+        for (const [d, h] of busy) r.markBusy(d, h);
+        r.generate();
+        return r.sessions.map(s => s.endHour());
+      };
+      expect(Math.max(...plan([])), "free, bed " + bed).toBeLessThanOrEqual(bed - 2);
+      const late = plan(span(DayOfWeek.values, 6, bed - 2));      // one hour left before the last
+      expect(late.length).toBe(4);
+      expect(new Set(late)).toEqual(new Set([bed - 1]));
+      expect(plan(span(DayOfWeek.values, 6, bed - 1))).toEqual([]);
+    }
+  });
+
+  test("a week with fewer sessions than asked says what holds it, and a day that helps", () => {
+    const { routine } = generatedWeek(app, { program: "upper", sessions: 4, busy: span(weekdays, 6, 24) });
+    const fit = routine.weekFit("beginner");
+    expect([fit.heldBy, fit.room, fit.wanted]).toEqual(["days", 2, 4]);
+    const help = routine.dayThatHelps();
+    expect(weekdays).toContain(help.day);
+    expect(help.off).toBe(false);
+    routine.clearSlot(help.day, 18);
+    expect(routine.generate().placed).toBeGreaterThan(2);
+
+    const split = generatedWeek(app, { program: "push", sessions: 5 }).routine;
+    split.split = "full-body";
+    expect([split.weekFit("beginner").heldBy, split.weekFit("beginner").room]).toEqual(["recovery", 3]);
+    expect(generatedWeek(app, { program: "full-body", sessions: 4 }).routine.weekFit("beginner").heldBy).toBe(null);
   });
 });
 

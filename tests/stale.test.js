@@ -17,6 +17,7 @@ describe("a generated week goes stale", () => {
     ["the split", r => { r.split = "upper-lower"; }],
     ["a day off", r => { r.offDays = new Set(["SAT"]); }],
     ["the preferred window", r => { r.preferredWindow = "morning"; }],
+    ["the bedtime", r => { r.bedHour = 22; }],
     ["the meal times", r => r.nutrition.setWindow(7, 19)]
   ])("when %s changes", (_, change) => {
     const { routine } = generatedWeek(app, { program: "upper", sessions: 3 });

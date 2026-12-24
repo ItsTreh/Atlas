@@ -13,7 +13,9 @@
      • how busy the day already is        (a light day beats a 9-hour one)
      • what sits right before and after   (time to get to and from the gym)
      • the preferred training window      (and how far outside it we'd drift)
-     • sensible hours                     (no 6am or 11pm unless asked for)
+     • sensible hours                     (no 6am unless asked for)
+     • bedtime                            (done two hours before it, and
+                                            never within the last hour)
      • the meal times                     (don't eat the dinner hour, or
                                             start straight after a full plate)
      • the rest of the week's sessions    (rest days between, same time daily,
@@ -25,6 +27,10 @@
    once before any is placed again, so no chosen muscle is left out while
    another is repeated, and no block goes in more times than `maxUses` says
    (once in the automatic plan, where every day is its own block).
+
+   A busy day is never ruled out: someone with little time is who this is for.
+   It only loses to a lighter one. A day whose longest gap is shorter than the
+   session gets a session as long as the gap, after every day that holds it whole.
 
    Choosing the best spot one session at a time can paint the week into a
    corner — two push days that leave no legal day for pull. So before a
@@ -43,9 +49,11 @@ const SCORE = Object.freeze({
   inWindow:      40,  // session fully inside the preferred window (scaled by overlap)
   windowDrift:    6,  // per hour a session sits outside the window
   dayLoad:        2,  // per busy hour on the day
-  noBufferBefore: 8,  // busy right up to the start — no time to get there
+  noBufferBefore: 20, // busy right up to the start — an hour between wins over a meal's hour
   noBufferAfter:  8,  // busy straight after — no time to shower and leave
-  oddHour:        8,  // per hour trained before 7am or after 10pm
+  oddHour:        8,  // per hour trained before 7am
+  nearBed:       24,  // per hour trained inside the last BED_WISH hours before bed
+  cut:           60,  // the day has no gap for the whole session, only for a shorter one
   mealClash:     12,  // per recommended meal hour the session covers
   fullStomach:    4,  // per hour a session starts short of AFTER_MAIN_MEAL
   nextDay:       15,  // a session on the day before or after another one
@@ -62,13 +70,19 @@ const SCORE = Object.freeze({
 const AFTER_MAIN_MEAL = 3;
 
 const EARLIEST_SENSIBLE = 7;   // training before this hour counts as odd
-const LATEST_SENSIBLE   = 22;  // training past this hour counts as odd
+
+/* Hours between training and bed: the plan aims for the first and never goes
+   under the second. Hard exercise ending an hour or less before bed may hurt
+   sleep; the 2 is our choice (docs/schedule-research.md, section 7). */
+const BED_WISH = 2;
+const BED_LEAST = 1;
 
 class Placement {
-  constructor(day, start, block) {
-    this.day = day; this.start = start; this.block = block;
+  constructor(day, start, block, hours) {
+    this.day = day; this.start = start; this.block = block; this.hours = hours;
   }
-  get hours() { return this.block.durationHours; }
+  /** Whether the day had no gap for the whole session. */
+  get cut() { return this.hours < this.block.durationHours; }
   get end() { return this.start + this.hours; }
   trains(muscle) { return this.block.has(muscle); }
 }
@@ -97,6 +111,9 @@ class Scheduler {
     // How heavy each day is, counted once up front.
     this.load = new Map(DayOfWeek.values.map(day => [day,
       routine.allSlots().filter(s => s.day === day && s.state === SlotState.BUSY).length]));
+    // The grid is only read, so what is open on it is worked out once.
+    this.gaps = new Map(DayOfWeek.values.map(day => [day, this.longestGap(day)]));
+    this.starts = new Map();
   }
 
   /**
@@ -107,16 +124,13 @@ class Scheduler {
    */
   plan(requested) {
     const placements = [];
-    const taken = new Set();
     let limit = null;
     this.reachable = this.mostSessions([], requested);
 
     for (let i = 0; i < requested; i++) {
-      const best = this.bestPlacement(placements, taken);
+      const best = this.bestPlacement(placements);
       if (!best.placement) { limit = best.limit; break; }
       placements.push(best.placement);
-      for (let h = best.placement.start; h < best.placement.end; h++)
-        taken.add(best.placement.day + "-" + h);
     }
     return { placements, limit };
   }
@@ -126,7 +140,7 @@ class Scheduler {
    * the fewest times go first; a block only waits its turn if it has no
    * legal spot at all.
    */
-  bestPlacement(placements, taken) {
+  bestPlacement(placements) {
     const uses = block => placements.filter(p => p.block === block).length;
     const days = new Set(placements.map(p => p.day));
     const open = this.blocks.filter(b => uses(b) < this.maxUses);
@@ -136,12 +150,12 @@ class Scheduler {
     for (const round of [...new Set(open.map(uses))].sort((a, b) => a - b)) {
       let best = null, bestScore = -Infinity;
       for (const block of open.filter(b => uses(b) === round)) {
-        const starts = this.openStarts(block.durationHours, taken)
+        const starts = this.openStarts(block.durationHours)
           .filter(({ day }) => !days.has(day));
         if (starts.length) sawRoom = true;
         const keeps = new Map();         // day → does placing here keep the week reachable?
-        for (const { day, start } of starts) {
-          const candidate = new Placement(day, start, block);
+        for (const { day, start, hours } of starts) {
+          const candidate = new Placement(day, start, block, hours);
           if (!this.respectsRecovery(candidate, placements)) continue;
           if (!keeps.has(day)) {
             const next = [...placements, candidate];
@@ -168,7 +182,7 @@ class Scheduler {
     const used = new Set(placements.map(p => p.day));
     const days = DayOfWeek.values.filter(d => !used.has(d));
     const fits = new Map(this.blocks.map(b => [b,
-      new Set(this.openStarts(b.durationHours, new Set()).map(s => s.day))]));
+      new Set(this.openStarts(b.durationHours).map(s => s.day))]));
     const uses = new Map(this.blocks.map(b => [b, placements.filter(p => p.block === b).length]));
     const placed = placements.map(p => ({ day: p.day, block: p.block }));
     let best = 0;
@@ -179,7 +193,7 @@ class Scheduler {
       const day = days[i];
       for (const block of this.blocks) {
         if (uses.get(block) >= this.maxUses || !fits.get(block).has(day)) continue;
-        if (placed.some(p => recoveryClash(block, day, p.block, p.day))) continue;
+        if (placed.some(p => this.routine.clash(block, day, p.block, p.day))) continue;
         uses.set(block, uses.get(block) + 1); placed.push({ day, block });
         search(i + 1, count + 1);
         uses.set(block, uses.get(block) - 1); placed.pop();
@@ -191,25 +205,39 @@ class Scheduler {
     return Math.min(best, want);
   }
 
-  /** Every (day, start) where `hours` consecutive hours are free. */
-  openStarts(hours, taken) {
-    const out = [];
-    const r = this.routine;
+  /** The most hours in a row the user could train on `day`; 0 on a day off. */
+  longestGap(day) {
+    let best = 0, run = 0;
+    for (let h = this.routine.firstHour; h <= this.routine.lastHour; h++) {
+      run = this.routine.canTrain(day, h) ? run + 1 : 0;
+      best = Math.max(best, run);
+    }
+    return best;
+  }
+
+  /**
+   * Every place a session of `wanted` hours could go: { day, start, hours },
+   * where `hours` is the day's longest gap when that is shorter.
+   */
+  openStarts(wanted) {
+    if (this.starts.has(wanted)) return this.starts.get(wanted);
+    const out = [], r = this.routine;
     for (const day of DayOfWeek.values) {
-      if (r.offDays.has(day)) continue;       // the user can't train that day
+      const hours = Math.min(wanted, this.gaps.get(day));
+      if (!hours) continue;
       for (let start = r.firstHour; start + hours - 1 <= r.lastHour; start++) {
         let ok = true;
-        for (let h = start; h < start + hours && ok; h++)
-          ok = r.slot(day, h).isFree() && !taken.has(day + "-" + h);
-        if (ok) out.push({ day, start });
+        for (let h = start; h < start + hours && ok; h++) ok = r.canTrain(day, h);
+        if (ok) out.push({ day, start, hours });
       }
     }
+    this.starts.set(wanted, out);
     return out;
   }
 
-  /** No muscle may be trained again before its recovery window has passed (see recoveryClash). */
+  /** No muscle may be trained again before its recovery window has passed (WeeklyRoutine.clash). */
   respectsRecovery(candidate, placements) {
-    return !placements.some(p => recoveryClash(candidate.block, candidate.day, p.block, p.day));
+    return !placements.some(p => this.routine.clash(candidate.block, candidate.day, p.block, p.day));
   }
 
   score(c, placements) {
@@ -219,6 +247,7 @@ class Scheduler {
     score -= SCORE.dayLoad * this.load.get(c.day);
     if (this.isBusy(c.day, c.start - 1)) score -= SCORE.noBufferBefore;
     if (this.isBusy(c.day, c.end))       score -= SCORE.noBufferAfter;
+    if (c.cut) score -= SCORE.cut;
 
     // --- time of day ----------------------------------------------------
     if (this.window) {
@@ -234,7 +263,8 @@ class Scheduler {
       }
     }
     for (let h = c.start; h < c.end; h++) {
-      if (h < EARLIEST_SENSIBLE || h >= LATEST_SENSIBLE) score -= SCORE.oddHour;
+      if (h < EARLIEST_SENSIBLE) score -= SCORE.oddHour;
+      if (h >= this.routine.bedHour - BED_WISH) score -= SCORE.nearBed;
       if (this.mealHours.includes(h)) score -= SCORE.mealClash;
     }
 

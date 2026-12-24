@@ -225,8 +225,7 @@ class WorkoutBuilder {
   constructor(sessions, sessionMinutes, targets = null, priorities = null) {
     this.sessions = [...sessions].sort((a, b) =>
       DayOfWeek.indexOf(a.day) - DayOfWeek.indexOf(b.day) || a.startHour - b.startHour);
-    this.limit = sessionMinutes;
-    this.available = usableMinutes(sessionMinutes);
+    this.sessionMinutes = sessionMinutes;
     this.targets = targets;
     this.priorities = priorities;
 
@@ -391,7 +390,7 @@ class WorkoutBuilder {
       .sort((a, b) => a.e.sets - b.e.sets);
     for (const { s, e } of own) {
       e.sets++;
-      if (s.workout.minutes <= this.limit) return true;
+      if (s.workout.minutes <= s.limitOf(this.sessionMinutes)) return true;
       e.sets--;
     }
     // An exercise already at its most is not "blocked" by others: more sets
@@ -416,7 +415,7 @@ class WorkoutBuilder {
         }
         const last = w.entries.map(x => x.muscleId).lastIndexOf(id);
         w.entries.splice(last < 0 ? w.entries.length : last + 1, 0, entry);
-        if (w.minutes <= this.limit) return true;
+        if (w.minutes <= s.limitOf(this.sessionMinutes)) return true;
         w.remove(entry);
         this.restoreSets(before);
       }
@@ -467,12 +466,13 @@ class WorkoutBuilder {
     const order = [...block.muscles].sort((a, b) =>
       (block.splitDay ? behind(a) - behind(b) : 0) || b.minutes - a.minutes);
     const workout = new Workout(order, []);
-    const scale = Math.min(1, this.available / block.minutes);
+    const limit = session.limitOf(this.sessionMinutes), available = usableMinutes(limit);
+    const scale = Math.min(1, available / block.minutes);
     // Minutes of working sets the session has left, timed the way the plan was.
     const workMinutes = () => workout.entries.length ? workout.minutes - ESTIMATE.warmupMinutes : 0;
 
     for (const muscle of order) {
-      const room = setsThatFit(this.available - workMinutes());
+      const room = setsThatFit(available - workMinutes());
       if (room < WORKOUT.minDirectSets) { workout.skipped.push(muscle); continue; }
       const credit = workout.directSets(muscle.id) + workout.assistedSets(muscle.id);
       let need;
@@ -501,7 +501,7 @@ class WorkoutBuilder {
       for (const ex of picks) used.add(ex);
       this.usedThisWeek.set(muscle.id, used);
     }
-    this.fitToSession(workout);
+    this.fitToSession(workout, limit);
     workout.recommended = workout.entries.map(e => new WorkoutEntry(e.exercise, e.muscleId, e.sets));
     // Every muscle trained this week, not only this session's: a Legs day's
     // Romanian deadlift credits the forearms trained on Pull days too.
@@ -517,10 +517,11 @@ class WorkoutBuilder {
    * (ESTIMATE.minutesPerSet); the finished session is timed exercise by
    * exercise and may run over. Take sets off the biggest entries, last
    * muscles first, down to WORKOUT.minDirectSets each, and only then drop an
-   * exercise, so a session never runs past the length the user chose.
+   * exercise, so a session never runs past `limit`: the length the user chose,
+   * or the shorter gap it was given.
    */
-  fitToSession(workout) {
-    while (workout.minutes > this.limit) {
+  fitToSession(workout, limit) {
+    while (workout.minutes > limit) {
       const room = workout.entries.filter(e => e.sets > WORKOUT.minDirectSets);
       if (room.length) {
         const most = Math.max(...room.map(e => e.sets));

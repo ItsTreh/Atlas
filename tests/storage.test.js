@@ -15,7 +15,7 @@ function edited() {
   r.nutrition.setMealCount(4);
   r.nutrition.moveMeal(3, 21);
   r.sessionsPerWeek = 3; r.sessionMinutes = 75; r.split = "upper-lower";
-  r.preferredWindow = "morning"; r.experience = "intermediate";
+  r.preferredWindow = "morning"; r.bedHour = 22; r.experience = "intermediate";
   r.offDays = new Set(["WED"]);
   r.markBusy("MON", 9); r.markBusy("TUE", 10);
   r.generate();
@@ -35,6 +35,7 @@ describe("restore", () => {
   test.each([
     ["sessionsPerWeek", "abc"], ["sessionsPerWeek", 12], ["sessionsPerWeek", -3],
     ["sessionMinutes", "long"], ["sessionMinutes", 37], ["preferredWindow", "night"],
+    ["bedHour", 20], ["bedHour", "23"], ["bedHour", 22.5],
     ["split", "__proto__"], ["split", "toString"], ["offDays", "Mon"], ["offDays", 5],
     ["busy", 7], ["busy", [["XYZ", 9], ["MON", 99], "MON"]], ["hadPlan", "yes"], ["selection", 3]
   ])("%s = %j keeps the default", (key, value) => {
@@ -49,6 +50,12 @@ describe("restore", () => {
     else expect(back[key]).toEqual(fresh[key]);
     expect(() => r.weekPlan && r.weekPlan()).not.toThrow();
     expect(() => r.generate()).not.toThrow();
+  });
+
+  test("a week saved with seven days, asked for before the rest day, comes back with six", () => {
+    const r = new app.WeeklyRoutine();
+    r.restore({ ...json(edited().snapshot()), sessionsPerWeek: 7 });
+    expect(r.sessionsPerWeek).toBe(6);
   });
 
   test.each([

@@ -27,8 +27,8 @@ describe("repeats that would come out empty or bare", () => {
     }
   });
 
-  test("arms only at 6 and 7 days has no empty session", () => {
-    for (const days of [6, 7]) for (const split of ["auto", "upper-lower", "push-pull-legs", "full-body"]) {
+  test("arms only at 5 and 6 days has no empty session", () => {
+    for (const days of [5, 6]) for (const split of ["auto", "upper-lower", "push-pull-legs", "full-body"]) {
       const { r } = week({ muscles: ["biceps", "triceps", "forearms"], days, split });
       for (const s of r.sessions) expect(s.workout.entries.length, split + " " + days).toBeGreaterThan(0);
     }
@@ -54,8 +54,9 @@ describe("repeats that would come out empty or bare", () => {
 });
 
 describe("the week, the status and the diet agree", () => {
+  // The lower back alone: its few sets fit in one session, so the repeats are taken out.
   test("the result, the sessions, the calendar slots and the diet count the same days", () => {
-    const { r, result } = week({ muscles: ["abs", "calves"], days: 6, split: "full-body" });
+    const { r, result } = week({ muscles: ["lower-back"], days: 6, split: "full-body" });
     const onCalendar = new Set(r.allSlots().filter(s => s.session).map(s => s.session));
     expect(result.placed).toBe(r.sessions.length);
     expect(onCalendar.size).toBe(r.sessions.length);
@@ -64,7 +65,7 @@ describe("the week, the status and the diet agree", () => {
   });
 
   test("the extra days asked for are rest days, not a silent shortfall", () => {
-    const { result } = week({ muscles: ["abs", "calves"], days: 6, split: "full-body" });
+    const { result } = week({ muscles: ["lower-back"], days: 6, split: "full-body" });
     expect(result.placed).toBeLessThan(result.requested);
     expect(result.reason).toBe("rest");
   });

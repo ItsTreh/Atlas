@@ -43,11 +43,12 @@ let renderWeek;
   const BEHIND = new Set(["traps", "upper-back", "lats", "triceps", "hamstrings", "glutes", "calves", "lower-back"]);
   /* The week's terms: the routine's value each word sets, its chooser's name, and its options as [value, option, the sentence's words]. */
   const TERMS = {
-    days: { prop: "sessionsPerWeek", name: "Days a week", options: [1, 2, 3, 4, 5, 6, 7].map(n => [n, n, NUMBER_WORDS[n].toLowerCase() + (n === 1 ? " day" : " days")]) },
+    days: { prop: "sessionsPerWeek", name: "Days a week", options: Array.from({ length: TRAINING_DAYS_RANGE[1] }, (_, i) => i + 1).map(n => [n, n, NUMBER_WORDS[n].toLowerCase() + (n === 1 ? " day" : " days")]) },
     len: { prop: "sessionMinutes", name: "Minutes each", options: SESSION_LENGTH_OPTIONS.map(n => [n, n, { 45: "forty-five minutes", 60: "an hour", 75: "seventy-five minutes", 90: "an hour and a half" }[n] || n + " minutes"]) },
     win: { prop: "preferredWindow", name: "Time of day", options: [["morning", "Morning", "in the morning"], ["midday", "Midday", "around midday"], ["evening", "Evening", "in the evening"], ["any", "Any time", "whenever you’re free"]] },
     split: { prop: "split", name: "Split", options: Object.keys(SPLITS).map(k => [k, SPLITS[k].label, { "auto": "split automatically", "upper-lower": "split upper and lower", "push-pull-legs": "split push, pull, legs", "full-body": "each one full body" }[k]]) },
-    exp: { prop: "experience", name: "Training for", options: [["beginner", "Under 6 months", "under six months"], ["intermediate", "6 mo – 2 yrs", "six months to two years"], ["advanced", "2+ years", "more than two years"]] }
+    exp: { prop: "experience", name: "Training for", options: [["beginner", "Under 6 months", "under six months"], ["intermediate", "6 mo – 2 yrs", "six months to two years"], ["advanced", "2+ years", "more than two years"]] },
+    bed: { prop: "bedHour", name: "Bedtime", options: BED_HOURS.map(h => [h, h === BED_HOURS[BED_HOURS.length - 1] ? "Later" : HH(h % 24), { 24: "midnight", 25: "one", 26: "two or later" }[h] || HOUR_WORDS[h]]) }
   };
   const termWords = (k, v) => TERMS[k].options.find(o => o[0] === v)[2];
 
@@ -98,22 +99,30 @@ let renderWeek;
   function fitNote(fit) {
     if (!fit || !routine.selection.size) return null;
     if (!routine.availableDays().length)
-      return { warn: true, text: "There is no day left to train: every day is off or fully busy. Give some hours back." };
+      return { warn: true, text: "There is no day left to train: every day is off, or busy until an hour before bed. Give one hour back and a session can go there." };
     const h = min => (Math.round(min / 6) / 10) + " h";
     const names = ids => nameList(ids.map(id => MUSCLE_BY_ID.get(id).name));
-    const before = [];
-    if (fit.days < fit.askedDays)
-      before.push("Recovery and your free hours look like room for " + fit.days + " of your " + fit.askedDays + " training days (estimate).");
+    const before = [], short = !!fit.heldBy, n = fit.room, dayNames = l => nameList(l.map(d => DayOfWeek.name[d]));
+    if (short) {
+      // Why fewer days, and the one change tried on a copy that makes room for another.
+      const help = ui.notes ? routine.dayThatHelps() : null;
+      before.push(fit.heldBy === "recovery"
+        ? "On your free days, " + n + (n === 1 ? " session leaves" : " sessions leave") + " every muscle a day between its own; " + fit.wanted + " would not."
+        : "Only " + n + (n === 1 ? " day has" : " days have") + " a free hour that ends an hour before bed; you asked for " + fit.wanted + ".");
+      if (help) before.push(help.off ? "Bringing " + DayOfWeek.name[help.day] + " back would make room for one more." : "A free hour on " + DayOfWeek.name[help.day] + " would make room for one more.");
+    }
+    if (fit.cutDays.length)
+      before.push(dayNames(fit.cutDays) + (fit.cutDays.length === 1 ? " has" : " have") + " no longer gap than an hour, so " + (fit.cutDays.length === 1 ? "its session is" : "their sessions are") + " cut to fit it.");
     if (fit.unplaced.length)
       before.push(SPLITS[routine.split].label + " would leave " + names(fit.unplaced) + " without a day this week.");
     const lead = before.length ? before.join(" ") + " " : "";
     if (!fit.fits || !fit.meetsMinimums)
-      return { warn: true, text: lead + "Even the usual minimum for every muscle looks like more than your sessions can hold " +
-        "(about " + h(fit.capacityMinutes) + " a week, estimate). Add a training day, make sessions longer, or drop a muscle." };
+      return { warn: true, short, text: lead + "Even the usual minimum for every muscle looks like more than your sessions can hold " +
+        "(about " + h(fit.capacityMinutes) + " a week, estimate). " + (short ? "Free another day" : "Add a training day") + ", make sessions longer, or drop a muscle." };
     if (fit.trimmed.length)
-      return { warn: true, text: lead + "Your sessions (about " + h(fit.capacityMinutes) + " a week, estimate) look too short " +
+      return { warn: true, short, text: lead + "Your sessions (about " + h(fit.capacityMinutes) + " a week, estimate) look too short " +
         "for every target, so the plan lowers " + names(fit.trimmed) + ", never below their minimum." };
-    return { warn: !!lead, text: lead + "Looks feasible (estimate): about " + h(fit.neededMinutes) +
+    return { warn: short || fit.unplaced.length > 0, short, text: lead + "Looks feasible (estimate): about " + h(fit.neededMinutes) +
       " of working sets in " + h(fit.capacityMinutes) + " of session time." };
   }
 
@@ -214,7 +223,7 @@ let renderWeek;
       const d = cur(), b = this.big, x = W.byDay[d];
       spr(b, "off", isOff(d) ? 1 : 0, 9);
       if (x) { if (b.sa < .04) Object.assign(b, { s0: x.start, s1: x.end }); spr(b, "s0", x.start, 11); spr(b, "s1", x.end, 11); b.fams = x.fams; b.name = x.name; }
-      spr(b, "sa", x ? 1 : 0, 12);
+      spr(b, "sa", x ? 1 : 0, 12); spr(b, "told", ui.notes && !ui.open ? 1 : 0, 12);
       this.hand(dt, still || first); this.press(d, dt, still || first); this.tag(d, dt, still || first);
 
       const o = { v: { r: this.vrise, t: this.vturn, f: this.vfig }, r: this.rise, t: this.turn, f: this.fig }, want = ui.step < 2 || Stages.narrow ? 0 : 1;
@@ -344,6 +353,8 @@ let renderWeek;
         const g = 2.5, T = Math.max(25, b.fams.length * 13), w = (T - (b.fams.length - 1) * g) / b.fams.length, mid = (b.s0 + b.s1) / 2, r = clamp((mid - 15) / 2.4, -1, 1), q = this.hill(mid, T / 2 + 14);
         c.lineCap = "round"; c.globalAlpha = A * (1 - clamp(b.off, 0, 1)) * b.sa;
         b.fams.forEach((f, j) => { c.beginPath(); for (let i = 0; i <= 60; i++) { const s = this.hill(lerp(b.s0 + .12, b.s1 - .12, i / 60), T / 2 - w / 2 - j * (w + g)); c.lineTo(s[0], s[1]); } c.lineWidth = w; c.strokeStyle = rgb(C[f]); c.stroke(); });
+        // Its words step back while the note beside them is read.
+        c.globalAlpha *= 1 - clamp(b.told, 0, 1);
         const when = HH(Math.round(b.s0)) + " to " + HH(Math.round(b.s1)), big = "italic 500 30px " + SERIF, small = "500 13px " + SANS; c.textBaseline = "alphabetic"; c.textAlign = "left";
         c.font = big; const w1 = c.measureText(b.name).width; c.font = small; const wide = Math.max(w1, c.measureText(when).width), x = q[0] - wide / 2 + r * (wide / 2 + 4);
         c.fillStyle = rgb(C.faint); c.fillText(when, x, q[1]); c.font = big; c.fillStyle = rgb(C.ink); c.fillText(b.name, x, q[1] - 19);
@@ -457,7 +468,7 @@ let renderWeek;
     return '<div class="ln-ask">' + eyebrow("Your hours") + '<h1 class="nr-q" id="plan-title" tabindex="-1">When are<br>you <em>busy?</em></h1><p class="ln-acts">' + (ui.past.length ? link("Undo", "undo") : "") + (fresh ? "" : link("Start over", "clear")) + '</p></div>' +
       '<div class="ln-busy"><p' + (x ? ' style="color:var(--' + x.fams[0] + ')"' : "") + '>' + n + '</p><p>' + H.say(routine, d) + '</p>' + acts + '</div>' +
       '<div class="ln-names" role="group" aria-label="The day the line shows">' + names + '</div>' +
-      '<div class="ln-terms"><p class="ln-say">Training ' + word("days") + " a week, " + word("len") + " each, " + word("win", ",") + " " + word("split", ".") + '<span>I’ve trained ' + word("exp", ".") + '</span></p>' + underTerms() + '</div>';
+      '<div class="ln-terms"><p class="ln-say">Training ' + word("days") + " a week, " + word("len") + " each, " + word("win", ",") + " " + word("split", ".") + '<span>I’ve trained ' + word("exp", ",") + ' in bed by ' + word("bed", ".") + '</span></p>' + underTerms() + '</div>';
   }
   /* Under the sentence, one thing at a time: the open word's options, why no week could be built, or whether it all fits. */
   function underTerms() {
@@ -467,7 +478,7 @@ let renderWeek;
       return '<div class="ln-opts" data-k="' + k + '" role="radiogroup" aria-label="' + TERMS[k].name + '">' + TERMS[k].options.map(([v, label]) => '<button type="button" role="radio" class="nr-pick" data-act="pick" data-k="' + k + '" data-v="' + v + '" aria-checked="' + on(v) + '" tabindex="' + (on(v) ? 0 : -1) + '"><span class="nr-pick-l">' + label + '</span></button>').join("") + '</div>';
     }
     if (bad) return '<p class="ln-note" data-warn>' + esc(bad) + '</p>';
-    return fit ? '<p class="ln-note"' + (fit.warn ? " data-warn" : "") + '>' + (ui.notes ? esc(fit.text) : fit.warn ? "Not everything fits yet (estimate)." : "It all fits (estimate).") + " " + link(ui.notes ? "Less" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "";
+    return fit ? '<p class="ln-note"' + (fit.warn ? " data-warn" : "") + '>' + (ui.notes ? esc(fit.text) : fit.short ? "Room for " + W.fit.room + " of your " + W.fit.wanted + " days (estimate)." : fit.warn ? "Not everything fits yet (estimate)." : "It all fits (estimate).") + " " + link(ui.notes ? "Less" : "Why", "notes", ' aria-expanded="' + ui.notes + '"') + '</p>' : "";
   }
 
   function weekHtml() {

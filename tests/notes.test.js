@@ -63,7 +63,7 @@ describe("one meaning of trained", () => {
 
 describe("a training day more", () => {
   test("is not offered when every free day is already used", () => {
-    const { r } = week({ days: 7 });
+    const { r } = week({ days: 6 });
     expect(r.extraDayFits()).toBe(false);
   });
 

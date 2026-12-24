@@ -1778,7 +1778,8 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .ln-ask { position: absolute; left: var(--edge, 48px); top: 142px; width: 460px; pointer-events: none; }
 .ln-ask .nr-q { font-size: 76px; line-height: .9; }
 .ln-ask .ln-acts { margin-top: 26px; pointer-events: auto; }
-.ln-terms { position: absolute; left: calc(1040px - var(--edge, 48px)); top: 140px; width: 400px; text-align: right; }
+.ln-terms { position: absolute; left: calc(930px - var(--edge, 48px)); top: 140px; width: 510px; text-align: right; }
+.ln-terms .ln-note { margin-left: 50px; }
 .ln-say { margin: 0; font: 400 25px/1.36 var(--serif); text-wrap: balance; color: var(--ink-soft); }
 .ln-say > span:last-child { display: block; }
 .ln-say .ln-w { white-space: nowrap; }
