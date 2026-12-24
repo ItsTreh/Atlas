@@ -1,0 +1,12 @@
+// The published site (Cloudflare Workers, static files only: no code runs on
+// the server). Deployed from main by Cloudflare; see docs/hosting.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "atlas",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "none" },
+  "workers_dev": true,
+  // No public address for each version or branch.
+  "preview_urls": false,
+  "send_metrics": false
+}
