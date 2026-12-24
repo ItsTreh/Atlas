@@ -6,7 +6,7 @@
    here would notice.
 
    The engine is the judge. A clash is a SyntaxError raised before any of
-   the later script runs, so every script index.html loads is run here, in
+   the later script runs, so every script a page loads is run here, in
    order, in one shared context. A view script then fails as soon as it
    touches the page, which is expected and ignored; its declarations are
    made all the same, so the next script that repeats one is caught.
@@ -20,17 +20,20 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function pageScripts() {
-  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+/* The desktop page and the phone's: each has a scope of its own, and some scripts are in both. */
+const PAGES = ["index.html", "phone.html"];
+
+function pageScripts(page) {
+  const html = fs.readFileSync(path.join(ROOT, page), "utf8");
   return [...html.matchAll(/<script\s+src="(js\/[^"]+)"/g)].map(m => m[1]);
 }
 
-describe("the page's global scope", () => {
+describe.each(PAGES)("the global scope of %s", page => {
   test("every page script parses, and no two declare the same top-level name", () => {
     const quiet = () => {};
     const context = vm.createContext({ console: { log: quiet, warn: quiet, error: quiet, info: quiet } });
     const problems = [];
-    for (const file of pageScripts()) {
+    for (const file of pageScripts(page)) {
       const code = fs.readFileSync(path.join(ROOT, file), "utf8");
       try {
         vm.runInContext(code, context, { filename: file });
@@ -48,7 +51,7 @@ describe("the page's global scope", () => {
     const quiet = () => {};
     const context = vm.createContext({ console: { log: quiet, warn: quiet, error: quiet, info: quiet } });
     const owner = new Map(), problems = [];
-    for (const file of pageScripts()) {
+    for (const file of pageScripts(page)) {
       const before = new Map(Object.keys(context).map(k => [k, context[k]]));
       try { vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), context, { filename: file }); }
       catch { /* a view script stops at the page; what it declared stands */ }

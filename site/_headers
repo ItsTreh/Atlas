@@ -1,6 +1,6 @@
 # Sent with every file of the published site (Cloudflare reads this file; it
-# is not served). The page's own policy is in index.html, so it also holds from
-# disk; the two must agree (tests/site.test.js). frame-ancestors only works here.
+# is not served). The pages' own policy is in index.html and phone.html, so it also holds
+# from disk; all must agree (tests/site.test.js). frame-ancestors only works here.
 # These do not reach answers a Worker's code makes: a backend sets its own.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests

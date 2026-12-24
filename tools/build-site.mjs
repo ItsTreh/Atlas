@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FOLDERS = { css: [".css"], js: [".js"], fonts: [".woff2", ".txt"] };
-const FILES = { "index.html": "index.html", "LICENSE": "LICENSE.txt", "ASSETS-LICENSE.md": "ASSETS-LICENSE.txt", "site/_headers": "_headers" };
+const FILES = { "index.html": "index.html", "phone.html": "phone.html", "LICENSE": "LICENSE.txt", "ASSETS-LICENSE.md": "ASSETS-LICENSE.txt", "site/_headers": "_headers" };
 
 export function siteFiles(root = ROOT) {
   const files = Object.entries(FILES).map(([from, to]) => ({ from, to }));
