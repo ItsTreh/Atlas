@@ -166,12 +166,74 @@ const EVIDENCE = Object.freeze([
     certainty: "low",
     limits: "A narrative review of 24 studies. Recovery was mostly inferred from " +
             "performance, and the authors say the literature is not yet at a " +
-            "confidently prescriptive stage.",
+            "confidently prescriptive stage. Against its 24 hours: the chest was weaker " +
+            "for 72 hours after 8 hard bench press sets, and the biceps a day after 8 " +
+            "sets of curls (both read in abstract).",
     sources: [
       { label: "Sousa et al. 2024, Journal of Human Kinetics",
-        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11057610" }
+        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11057610" },
+      { label: "Chest and triceps after bench press, 2017, Muscle & Nerve",
+        url: "https://doi.org/10.1002/mus.25541" },
+      { label: "Biceps after rows or curls, 2015, Journal of Strength and Conditioning Research",
+        url: "https://doi.org/10.1519/JSC.0000000000000899" }
     ],
-    lastReviewed: "2026-10-08"
+    lastReviewed: "2026-12-23"
+  },
+  {
+    id: "days-in-a-row",
+    topic: "Training on days in a row",
+    finding: "Three sessions on days in a row gave the same strength and lean mass as " +
+             "three spread out, over 6 to 12 weeks.",
+    certainty: "low",
+    limits: "Three small trials of 30, 21 and 19 men. None measured the size of single " +
+            "muscles with ultrasound.",
+    sources: [
+      { label: "Three days in a row or spread, 2018, Frontiers in Physiology",
+        url: "https://doi.org/10.3389/fphys.2018.00725" },
+      { label: "The same question in trained men, 2018",
+        url: "https://doi.org/10.23736/S0022-4707.16.06660-3" },
+      { label: "24 or 72 hours between sessions, 2023",
+        url: "https://doi.org/10.1590/1980-0037.2023v25e85848" }
+    ],
+    lastReviewed: "2026-12-23"
+  },
+  {
+    id: "rest-day",
+    topic: "A day a week without lifting",
+    finding: "Six days a week grew no more than three with the same weekly sets. " +
+             "Experts advise at least one full rest day a week.",
+    certainty: "low",
+    limits: "No trial compares seven days with six and a rest day. The study the expert " +
+            "statement cites for the rest day was done in racehorses. Both frequency " +
+            "trials lasted six weeks.",
+    sources: [
+      { label: "Overtraining, joint statement, 2013, Medicine & Science in Sports & Exercise",
+        url: "https://doi.org/10.1249/MSS.0b013e318279a10a" },
+      { label: "3 or 6 days a week, strength, 2018",
+        url: "https://doi.org/10.1519/JSC.0000000000002414" },
+      { label: "3 or 6 days a week, size, 2019",
+        url: "https://doi.org/10.1519/JSC.0000000000002909" }
+    ],
+    lastReviewed: "2026-12-23"
+  },
+  {
+    id: "training-near-bed",
+    topic: "Training close to bedtime",
+    finding: "Evening exercise does not harm sleep in trials, except perhaps hard " +
+             "exercise ending an hour or less before bed.",
+    certainty: "low",
+    limits: "A study of 14,689 people wearing a tracker saw later and shorter sleep with " +
+            "later exercise, and none of it at four hours or more before bed. It cannot " +
+            "show cause and measures lifting poorly.",
+    sources: [
+      { label: "Evening exercise and sleep, review, 2019, Sports Medicine",
+        url: "https://doi.org/10.1007/s40279-018-1015-0" },
+      { label: "Evening exercise and sleep, network review, 2022",
+        url: "https://doi.org/10.2147/NSS.S388863" },
+      { label: "Evening exercise in 14,689 people, 2025, Nature Communications",
+        url: "https://doi.org/10.1038/s41467-025-58271-x" }
+    ],
+    lastReviewed: "2026-12-23"
   },
   {
     id: "indirect-set-counting",
@@ -454,7 +516,23 @@ const PLANNER_TABLES = Object.freeze({
   },
   recoveryDays: {
     at: "model.js, MUSCLE_SEED (rec)", origin: "heuristic", basedOn: ["recovery-between-sessions"],
-    note: "Whole days before a muscle is trained again: 2 for big muscles, 1 for small."
+    note: "Whole days before a muscle is trained again: 2 for every muscle, so a day " +
+          "between. No study found shows the small ones need less."
+  },
+  twoInARow: {
+    at: "routine.js, WeeklyRoutine.twoInARow", origin: "heuristic", basedOn: ["days-in-a-row"],
+    note: "With only two days to train on, one after the other, both are used and the " +
+          "day between gives way."
+  },
+  trainingDaysRange: {
+    at: "routine.js, TRAINING_DAYS_RANGE", origin: "safety", basedOn: ["rest-day", "frequency"],
+    note: "At most six training days, so one is always free of lifting. A careful rule, " +
+          "not a finding: seven days are not shown to be harmful."
+  },
+  bedtime: {
+    at: "scheduler.js, BED_WISH and BED_LEAST", origin: "heuristic", basedOn: ["training-near-bed"],
+    note: "Training aims to end two hours before bed and is never planned to end within " +
+          "one. The two is our choice, between the trials and the tracker study."
   },
   liftKinds: {
     at: "workouts.js, LIFT_KINDS", origin: "heuristic", basedOn: ["rest-interval"],
@@ -470,8 +548,10 @@ const PLANNER_TABLES = Object.freeze({
           "volume, it is not a finding."
   },
   schedulerScore: {
-    at: "scheduler.js, SCORE", origin: "optimization", basedOn: ["recovery-between-sessions"],
-    note: "Weights tuned against each other to place sessions; not taken from research."
+    at: "scheduler.js, SCORE", origin: "optimization", basedOn: ["recovery-between-sessions", "training-near-bed"],
+    note: "Weights tuned against each other to place sessions; not taken from research. " +
+          "Busy hours only make a day lose to a lighter one: no study gives a number of " +
+          "them past which one should not train."
   },
   setCredit: {
     at: "set-credit.js, SET_CREDIT", origin: "heuristic",

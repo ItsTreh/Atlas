@@ -59,15 +59,16 @@ describe("repeats that would come out empty or bare", () => {
   // The status gives dropped repeats as the reason for a shorter week, not
   // rest days between or twice a week (app.js reads `dropped`).
   test("a week shortened by dropped repeats reports them", () => {
-    for (const [muscles, program, split] of [[["abs", "calves"], null, "upper-lower"],
-                                             [["abs", "calves"], null, "full-body"],
-                                             [["biceps", "triceps", "forearms"], null, "upper-lower"],
-                                             [null, "upper", "push-pull-legs"]]) {
+    // Every muscle gets a day between its sessions, so one block repeats three times at most.
+    for (const [muscles, program, split, tried] of [[["abs", "calves"], null, "upper-lower", 3],
+                                                    [["abs", "calves"], null, "full-body", 3],
+                                                    [["biceps", "triceps", "forearms"], null, "upper-lower", 3],
+                                                    [null, "upper", "push-pull-legs", 6]]) {
       const { r, result } = week({ muscles, program, days: 6, split, level: "maintain" });
       const name = (program || muscles.join("+")) + " " + split;
       expect(result.reason, name).toBe("rest");
       expect(result.dropped, name).toBeGreaterThan(0);
-      expect(result.placed + result.dropped, name).toBe(6);
+      expect(result.placed + result.dropped, name).toBe(tried);
       expect(result.placed, name).toBe(r.sessions.length);
     }
   });

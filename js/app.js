@@ -81,8 +81,8 @@ function generateWeek() {
       break;
     case "partial":
       text = "Planned " + days(r.placed) + " of the " + days(r.requested) + " you asked for." +
-        mealNote + " The rest were left out: either no free day had a long enough " +
-        "gap, or every remaining muscle was still inside its recovery window.";
+        mealNote + " The rest were left out: on your free days, a muscle " +
+        "would have trained again without a day between.";
       kind = "warn";
       break;
     case "no-muscles":
@@ -92,14 +92,10 @@ function generateWeek() {
       text = "None of your target muscles have exercises in the database yet, so there " +
         "is nothing to schedule. Add a muscle such as Chest, Lats or Quads."; kind = "err";
       break;
-    case "no-room":
-      text = "No free gap is long enough for a " + routine.sessionMinutes + "-minute session. " +
-        "Clear some hours or shorten the session."; kind = "err";
-      break;
     case "no-blocks":
       text = routine.offDays.size === DayOfWeek.values.length
         ? "Every day is marked off. Turn a day back on and try again."
-        : "Every hour is blocked. Free some days or clear some hours and try again.";
+        : "No day has a free hour that ends an hour before bed. Give one back and try again.";
       kind = "err";
       break;
     default:

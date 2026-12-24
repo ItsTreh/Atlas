@@ -1,7 +1,9 @@
 /* ------------------------------ aggregate root ---------------------------- */
 
-/* Training days a week the user can ask for: one session a day at most. */
-const TRAINING_DAYS_RANGE = [1, 7];
+/* Training days a week the user can ask for: one session a day at most, and
+   one day always kept free of lifting. Experts advise a rest day, and 6 days
+   grew no more than 3 with the same sets (docs/schedule-research.md, section 5). */
+const TRAINING_DAYS_RANGE = [1, 6];
 
 /* ------------------------------- recovery -------------------------------- */
 
@@ -25,7 +27,7 @@ function loadedMuscles(block) {
 /**
  * The muscle that block `a` on `dayA` and block `b` on `dayB` would both
  * train before its recovery days have passed, or null. The one recovery
- * rule: the scheduler, its lookahead and moving a session all ask it.
+ * rule; ask it through WeeklyRoutine.clash, which knows the week's days.
  */
 function recoveryClash(a, dayA, b, dayB) {
   const gap = DayOfWeek.distance(dayA, dayB);
@@ -62,6 +64,7 @@ class WeeklyRoutine {
     this.sessionMinutes = 60;
     this.experience = null;         // an EXPERIENCE_LEVELS id once the user says
     this.preferredWindow = "evening";
+    this.bedHour = 23;              // one of BED_HOURS
     this.firstHour = FIRST_HOUR;
     this.lastHour = LAST_HOUR;
 
@@ -99,6 +102,11 @@ class WeeklyRoutine {
    *   days         the training days the plan uses (recovery and the free
    *                hours may leave fewer than asked for)
    *   askedDays    the training days asked for that are free
+   *   wanted       the training days asked for, free or not
+   *   room         how many of them the week has room for
+   *   heldBy       what holds it there: "recovery" (every muscle's day between),
+   *                "days" (too few days with a free hour), or null
+   *   cutDays      days whose longest gap is shorter than the session, which is cut to it
    *   unplaced     muscle ids no placed session carries (a split with more
    *                days than the week: Push · Pull · Legs over 2 days)
    */
@@ -140,7 +148,7 @@ class WeeklyRoutine {
   planKey(experience) {
     const sel = this.selection.snapshot();
     return [experience, this.maintainsOlder, this.split, this.sessionsPerWeek, this.sessionMinutes,
-      this.preferredWindow, [...this.offDays].sort(), sel.muscleIds, sel.priorities,
+      this.preferredWindow, this.bedHour, [...this.offDays].sort(), sel.muscleIds, sel.priorities,
       this.allSlots().filter(s => s.state === SlotState.BUSY).map(s => s.day + s.hour),
       this.nutrition.showMeals && this.nutrition.isValid() ? this.nutrition.mealHours : []];
   }
@@ -174,23 +182,26 @@ class WeeklyRoutine {
     const askedDays = Math.max(1, Math.min(this.sessionsPerWeek, this.availableDays().length));
     if (!muscles.length) {
       const fit = fitToTime(raw, muscles, priorities, askedDays, this.sessionMinutes);
-      return { fit: { ...fit, days: askedDays, askedDays }, blocks: [], placements: [], limit: null, dropped: 0 };
+      return { fit: { ...fit, days: askedDays, askedDays, room: askedDays, wanted: this.sessionsPerWeek, heldBy: null, cutDays: [] }, blocks: [], placements: [], limit: null, dropped: 0 };
     }
 
-    let fit, blocks, placements, limit, days = askedDays;
+    let fit, blocks, placements, limit, heldBy = null, days = askedDays;
     for (; days >= 1; days--) {
       fit = fitToTime(raw, muscles, priorities, days, this.sessionMinutes);
       blocks = this.split === "auto" ? this.distributedBlocks(fit.targets, days) : this.splitBlocks();
       ({ placements, limit } = new Scheduler(this.schedulingView(), blocks, this.blockUses(blocks.length))
-        .plan(this.sessionsPerWeek));
+        .plan(askedDays));
+      if (days === askedDays && limit === "recovery") heldBy = limit;
       if (this.split !== "auto" || blocks.every(b => placements.some(p => p.block === b))) break;
     }
     days = Math.max(1, days);
+    const room = this.split === "auto" ? days : heldBy ? placements.length : askedDays;
+    if (!heldBy && askedDays < this.sessionsPerWeek) heldBy = "days";
 
     // 4. Build on the placements and settle each target on what the week holds.
     const targets = new Map(fit.targets);
     const trial = () => {
-      const sessions = placements.map((p, i) => new WorkoutSession(i, p.day, p.start, p.block));
+      const sessions = placements.map((p, i) => new WorkoutSession(i, p.day, p.start, p.block, p.hours));
       return buildWeek(sessions, this.sessionMinutes, targets, priorities).sessions;
     };
     const credit = (sessions, id) => sessions.reduce((t, s) =>
@@ -242,12 +253,16 @@ class WeeklyRoutine {
     // A muscle with no day is reported as unplaced, not as lowered below its minimum.
     const belowMinimum = muscles.filter(m => carried(m.id) && targets.get(m.id) < this.plannedFloor(m)).map(m => m.id);
     const worked = week.reduce((t, s) => t + Math.max(0, s.workout.minutes - ESTIMATE.warmupMinutes), 0);
+    // A repeat taken out for having nothing to do: the sets already fit, so nothing holds the week back.
+    if (week.length < placements.length) heldBy = null;
     return {
       fit: { ...fit, targets, trimmed, belowMinimum, unplaced, meetsMinimums: !belowMinimum.length,
              fits: true, neededMinutes: worked,
              // The time of the sessions the week really has: a repeat taken out
              // for having nothing to do is not time the user can use.
-             capacityMinutes: week.length * usableMinutes(this.sessionMinutes), days, askedDays },
+             capacityMinutes: week.reduce((t, s) => t + usableMinutes(placements[s.id].cut ? s.limitOf(this.sessionMinutes) : this.sessionMinutes), 0),
+             days, askedDays, room, wanted: this.sessionsPerWeek, heldBy,
+             cutDays: DayOfWeek.values.filter(d => week.some(s => s.day === d && placements[s.id].cut)) },
       blocks,
       // Where the sessions that stay go, and what stopped the scheduler (generate() places these).
       placements: week.map(s => placements[s.id]), limit, dropped: placements.length - week.length
@@ -263,14 +278,15 @@ class WeeklyRoutine {
    * schedule again.
    */
   schedulingView() {
+    const twoInARow = this.twoInARow;               // asked thousands of times a plan, so read once
     const slots = new Map(this.allSlots().map(s => [s.day + "-" + s.hour, {
       day: s.day, hour: s.hour,
-      state: s.state === SlotState.BUSY ? SlotState.BUSY : SlotState.FREE,
-      isFree() { return this.state === SlotState.FREE; }
+      state: s.state === SlotState.BUSY ? SlotState.BUSY : SlotState.FREE
     }]));
     return {
-      preferredWindow: this.preferredWindow, nutrition: this.nutrition,
-      offDays: this.offDays, firstHour: this.firstHour, lastHour: this.lastHour,
+      preferredWindow: this.preferredWindow, bedHour: this.bedHour, nutrition: this.nutrition,
+      firstHour: this.firstHour, lastHour: this.lastHour,
+      canTrain: (day, hour) => this.canTrain(day, hour), clash: (...a) => twoInARow ? null : recoveryClash(...a),
       allSlots: () => [...slots.values()], slot: (day, hour) => slots.get(day + "-" + hour)
     };
   }
@@ -291,6 +307,7 @@ class WeeklyRoutine {
       sessionMinutes: this.sessionMinutes,
       experience: this.experience,
       preferredWindow: this.preferredWindow,
+      bedHour: this.bedHour,
       split: this.split,
       offDays: [...this.offDays],
       busy: this.allSlots().filter(s => s.state === SlotState.BUSY).map(s => [s.day, s.hour]),
@@ -337,12 +354,13 @@ class WeeklyRoutine {
     this.experience = EXPERIENCE_LEVELS.some(e => e.id === snap.experience) ? snap.experience : null;
     this.selection.restore(snap.selection && typeof snap.selection === "object" ? snap.selection : {});
     this.nutrition.restore(snap.nutrition || {});
-    const [lo, hi] = TRAINING_DAYS_RANGE;
-    if (Number.isInteger(snap.sessionsPerWeek) && snap.sessionsPerWeek >= lo && snap.sessionsPerWeek <= hi)
-      this.sessionsPerWeek = snap.sessionsPerWeek;
+    // Seven days could be asked for until 2026-12-23: a week saved with them gets the most there is now.
+    const [lo, hi] = TRAINING_DAYS_RANGE, asked = snap.sessionsPerWeek === 7 ? hi : snap.sessionsPerWeek;
+    if (Number.isInteger(asked) && asked >= lo && asked <= hi) this.sessionsPerWeek = asked;
     if (SESSION_LENGTH_OPTIONS.includes(snap.sessionMinutes)) this.sessionMinutes = snap.sessionMinutes;
     if (typeof snap.preferredWindow === "string" && Object.hasOwn(WINDOWS, snap.preferredWindow))
       this.preferredWindow = snap.preferredWindow;
+    if (BED_HOURS.includes(snap.bedHour)) this.bedHour = snap.bedHour;
     if (typeof snap.split === "string" && Object.hasOwn(SPLITS, snap.split)) this.split = snap.split;
     this.offDays = new Set(list(snap.offDays).filter(d => DayOfWeek.values.includes(d)));
     for (const entry of list(snap.busy))
@@ -383,8 +401,25 @@ class WeeklyRoutine {
     if (this.isDayFullyBusy(day))
       for (let h = this.firstHour; h <= this.lastHour; h++) this.clearSlot(day, h);
   }
-  /** Days with at least one hour that is not busy. */
-  availableDays() { return DayOfWeek.values.filter(d => !this.isDayUnavailable(d)); }
+  /** Whether the plan may put training on an hour: not busy, not a day off, and not in the last hour before bed. */
+  canTrain(day, hour) {
+    return !this.offDays.has(day) && this.slot(day, hour).state !== SlotState.BUSY && hour < this.bedHour - BED_LEAST;
+  }
+  /** Days with at least one hour to train in. */
+  availableDays() {
+    return DayOfWeek.values.filter(d => this.allSlots().some(s => s.day === d && this.canTrain(d, s.hour)));
+  }
+  /**
+   * recoveryClash for this week. With only two days to train on, one after
+   * the other (a free weekend), it gives way: both are used. Three small
+   * trials found days in a row as good as days spread out
+   * (docs/schedule-research.md, section 3).
+   */
+  get twoInARow() {
+    const days = this.availableDays();
+    return days.length === 2 && DayOfWeek.distance(...days) === 1;
+  }
+  clash(a, dayA, b, dayB) { return this.twoInARow ? null : recoveryClash(a, dayA, b, dayB); }
 
   /* ------------------------------- editing ------------------------------- */
 
@@ -415,7 +450,7 @@ class WeeklyRoutine {
     this.sessions = []; this.plannedMeals = []; this.nextId = 1;
     this.offDays.clear();
     this.sessionsPerWeek = 4; this.sessionMinutes = 60;
-    this.preferredWindow = "evening";
+    this.preferredWindow = "evening"; this.bedHour = 23;
     this.split = "auto";
   }
 
@@ -554,16 +589,16 @@ class WeeklyRoutine {
       reason: this.selectedMuscles().length ? "no-exercises" : "no-muscles" };
     if (requested < 1)       return { placed: 0, requested, meals: 0, reason: "no-sessions" };
 
-    if (!this.availableDays().length || !this.allSlots().some(s => s.isFree()))
+    if (!this.availableDays().length)
       return { placed: 0, requested, meals: 0, reason: "no-blocks" };
 
     // Where each session goes was worked out with the targets (weekPlan, which
     // asks the Scheduler, scheduler.js): Generate places that week, it does not
     // plan another, so what the page showed beforehand is what it gets.
     const plan = this.weekPlan(this.experience || DEFAULT_EXPERIENCE);
-    let { limit } = plan;
+    let limit = plan.fit.heldBy === "recovery" ? "recovery" : plan.limit;
     for (const p of plan.placements) {
-      const session = new WorkoutSession(this.nextId++, p.day, p.start, p.block);
+      const session = new WorkoutSession(this.nextId++, p.day, p.start, p.block, p.hours);
       for (let h = session.startHour; h < session.endHour(); h++)
         this.slot(p.day, h).assignTo(session);
       this.sessions.push(session);
@@ -580,13 +615,13 @@ class WeeklyRoutine {
     const withDay = new Set(this.sessions.map(s => s.block));
     this.leftOut = blocks.filter(b => !withDay.has(b));
     this.plannedFor = new Set(blocks.flatMap(b => b.muscles.map(m => m.id)));
-    if (dropped && placed + dropped >= Math.min(requested, this.availableDays().length)) limit = "enough";
+    if (dropped) limit = "enough";       // the sets already fit in the sessions that stay
 
     const meals = this.nutrition.showMeals && this.nutrition.isValid()
       ? this.placeMeals() : 0;
 
     const free = this.availableDays().length;
-    const reason = placed === 0 ? (limit === "space" ? "no-room" : "no-valid-combination")
+    const reason = placed === 0 ? "no-valid-combination"
                  : placed >= requested ? "ok"
                  : placed >= free ? "days"
                  : limit === "enough" ? "rest" : "partial";
@@ -623,6 +658,29 @@ class WeeklyRoutine {
     const fits = trial.generate().placed > this.sessions.length;
     this.extraDayCache = { key, fits };
     return fits;
+  }
+
+  /**
+   * The day that would let one more session in, tried on copies like
+   * extraDayFits(), or null: { day, off }, a day off to bring back (`off`)
+   * or a busy one to free an hour on. Asked only while a note is open.
+   */
+  dayThatHelps() {
+    const key = JSON.stringify(this.planKey(this.experience));
+    if (this.helpCache && this.helpCache.key === key) return this.helpCache.help;
+    const level = this.experience || DEFAULT_EXPERIENCE, now = this.weekPlan(level).placements.length;
+    const open = this.availableDays();
+    let help = null;
+    if (now < this.sessionsPerWeek) for (const day of DayOfWeek.values.filter(d => !open.includes(d))) {
+      const trial = new WeeklyRoutine(), off = this.offDays.has(day);
+      trial.restore({ ...this.snapshot(), hadPlan: false });
+      trial.offDays.delete(day);
+      // An hour in the middle of what is left before bed; a day off with hours of its own needs none.
+      if (!trial.availableDays().includes(day)) { if (off) continue; trial.clearSlot(day, Math.min(18, this.bedHour - 3)); }
+      if (trial.weekPlan(level).placements.length > now) { help = { day, off }; break; }
+    }
+    this.helpCache = { key, help };
+    return help;
   }
 
   /**
@@ -702,12 +760,13 @@ class WeeklyRoutine {
    * again before its recovery days have passed.
    */
   moveBlocker(session, day) {
+    if (day === session.day) return null;          // another hour of its own day changes no recovery
     const others = this.sessions.filter(s => s !== session);
     if (this.isDayUnavailable(day)) return { kind: "off" };
     if (others.some(s => s.day === day)) return { kind: "taken" };
     if (!this.startsFor(session, day).length) return { kind: "no-room" };
     for (const other of others) {
-      const muscle = recoveryClash(session.block, day, other.block, other.day);
+      const muscle = this.clash(session.block, day, other.block, other.day);
       if (muscle) return { kind: "recovery", muscle, other };
     }
     return null;
