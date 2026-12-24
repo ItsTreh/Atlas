@@ -14,6 +14,8 @@ const byWeekOrder = (a, b) =>
 const nameList = names => names.length < 2 ? names.join("")
   : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
 const fmtSets = n => (n % 1 ? n.toFixed(1) : String(n));
+/** "3–5", or "4" when both ends are the same. */
+const range = (lo, hi) => lo === hi ? String(lo) : lo + "–" + hi;
 
 /** A session's short name: its split day ("Upper"), else the families it trains ("Push + Pull"). */
 function blockName(block) {
@@ -74,7 +76,7 @@ function volumeNote(sessions, v = routine.weeklyVolume()) {
       someNames(v.short.map(r => r.muscle.name + " (" + fmtSets(r.sets) + " of " + r.need + " sets)")) + ".");
   const e = v.estimate;
   if (e && sessions.length < e.sessions.low)
-    parts.push("Your targets usually take " + e.sessions.low + "–" + e.sessions.high + " sessions of " +
+    parts.push("Your targets usually take " + range(e.sessions.low, e.sessions.high) + " sessions of " +
       e.sessionMinutes + " min a week; this plan has " + sessions.length + ".");
   // Only the ways out this week really has: a day more is tried on a copy
   // (extraDayFits), and a longer session needs a longer option to pick.

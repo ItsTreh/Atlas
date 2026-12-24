@@ -396,6 +396,14 @@ let renderWeek;
       for (const m of W.meals[ui.day] || []) this.along(c, this.p[D.indexOf(ui.day)], m.name, V(m.hour + .5) + .016, 18, C.faint, -30);
       c.globalAlpha = 1;
     },
+    /** Everything a frame is drawn from: the same key, the same picture, and the canvas is left as it is. The line only while it stands, the arcs only once they show; the line's places finer, as each is worth up to hundreds of px. */
+    key() {
+      const b = this.big, line = this.rise * 1.4 - .1 >= .01, arcs = this.p.some(p => p.al >= .01), day = ui.step === 2;
+      return frameKey(this.theme, fit, stage.clientWidth, stage.clientHeight, devicePixelRatio, document.fonts && document.fonts.status, ui.step, typeof figure === "object" && figure.moves, this.fig, this.grow, this.roA,
+        this.grow > 0 && [ui.hoverEx, day && entriesOf(W.byDay[ui.day]).map(e => [e.exercise.id, e.muscleId, e.sets])],
+        line && [b.sa, b.told, b.fams, b.name, this.ha, this.tags, [this.rise, b.off, b.s0, b.s1, this.sw, this.e0, this.e1, this.hx, ...b.wire.w].map(v => v * 100)],
+        arcs && [this.lead, D.map(d => [isOff(d), H.runs(routine, d), (W.meals[d] || []).map(m => [m.hour, m.name])]), this.p.map(p => ({ ...p, v: 0, x: 0 }))], day && ui.day);
+    },
     draw() { const c = this.canvas(); this.stripes(c); this.shadow(c); this.large(c); for (const p of this.p) this.lane(c, p); this.hours(c); },
 
     /* ------------------------------- the hand ------------------------------- */
@@ -742,18 +750,19 @@ let renderWeek;
   });
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true;
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
   function loop(now) {
     raf = 0;
     if (!live()) { if (!leftAt) leftAt = now; if (now - leftAt > 900) { leftAt = 0; last = 0; S.ws = ""; return; } } else leftAt = 0;
     raf = requestAnimationFrame(loop);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
-    if (refit) { refit = false; fitPlate(); }
-    try { S.palette(); S.frame(dt); S.draw(); if (live() && !Stages.narrow) S.film(); }
+    if (refit) { refit = false; drawn = ""; fitPlate(); }
+    try { S.palette(); S.frame(dt); const k = S.key(); if (k !== drawn) { drawn = k; S.draw(); } if (live() && !Stages.narrow) S.film(); }
     catch (err) { if (!loop.err) { loop.err = 1; console.warn("Week plan: " + err.message + " " + err.stack); } }
   }
   addEventListener("resize", () => { refit = true; if (live()) paint(); });
+  cv.addEventListener("contextrestored", () => { drawn = ""; });   // given back empty
   new ResizeObserver(() => { refit = true; }).observe(sec);
 
   /* The camera a change of stage travels to; filmAt moves its end onto the stripes' figure as it goes. */
