@@ -277,8 +277,7 @@ const EVIDENCE = Object.freeze([
              "Neither grew the hamstrings more than negligibly; hip thrusts grew the quads " +
              "and adductors less.",
     certainty: "low",
-    limits: "One trial, untrained adults. The catalogue has no barbell hip thrust, so only " +
-            "the squat side is used.",
+    limits: "One trial, untrained adults.",
     sources: [
       { label: "Plotkin et al. 2023, Frontiers in Physiology",
         url: "https://doi.org/10.3389/fphys.2023.1279170" }
@@ -347,15 +346,44 @@ const EVIDENCE = Object.freeze([
   {
     id: "hip-extension-hamstrings",
     topic: "Hip extension work for the hamstrings",
-    finding: "A 45-degree hip extension grew the long head of the biceps femoris more " +
-             "than Nordic curls did.",
+    finding: "A 45-degree hip extension grew all four hamstring muscles, and the long head " +
+             "of the biceps femoris more than Nordic curls did.",
     certainty: "low",
-    limits: "One trial, read in abstract only.",
+    limits: "One trial, 30 active men, read in part. It has a 2019 correction we could not open.",
     sources: [
       { label: "Bourne et al. 2017, British Journal of Sports Medicine",
         url: "https://doi.org/10.1136/bjsports-2016-096130" }
     ],
-    lastReviewed: "2026-10-29"
+    lastReviewed: "2026-12-24"
+  },
+  {
+    id: "progressive-overload-growth",
+    topic: "Adding weight over time",
+    finding: "Beginners who kept adding weight grew the triceps more in 8 weeks than those " +
+             "who did not (+21% against +11%). In a 12-week trial on the thigh the gap only " +
+             "opened in the last weeks.",
+    certainty: "low",
+    limits: "Two small trials, read in abstract. Training without adding weight still worked.",
+    sources: [
+      { label: "Kassiano et al. 2026, Medicine & Science in Sports & Exercise",
+        url: "https://doi.org/10.1249/MSS.0000000000003968" },
+      { label: "Ferrari et al. 2026, International Journal of Sports Medicine",
+        url: "https://doi.org/10.1055/a-2980-6473" }
+    ],
+    lastReviewed: "2026-12-24"
+  },
+  {
+    id: "novice-exercises",
+    topic: "Exercises for beginners",
+    finding: "Seventeen trainers and therapists rated 77 exercises: most machine exercises " +
+             "were easy to learn, most dumbbell and barbell-like ones harder.",
+    certainty: "low",
+    limits: "Expert opinion, not a trial. Leg curls and barbell lifts were not on their list.",
+    sources: [
+      { label: "Kompf et al. 2025, American Journal of Lifestyle Medicine",
+        url: "https://doi.org/10.1177/15598276221115662" }
+    ],
+    lastReviewed: "2026-12-24"
   },
   {
     id: "leg-curl-hamstrings",
@@ -401,17 +429,27 @@ const PLANNER_CONFIG = Object.freeze({
   },
   secondaryCredit: {
     group: "workout", value: 0.5, origin: "heuristic", basedOn: ["indirect-set-counting"],
-    note: "A set where the muscle only assists counts as half. The sources disagree " +
+    note: "A set where the muscle clearly helps counts as half. The sources disagree " +
           "(see the finding), so this value must stay easy to change."
+  },
+  minorCredit: {
+    group: "workout", value: 0.25, origin: "heuristic", basedOn: ["indirect-set-counting"],
+    note: "A set where the muscle helps a little counts as a quarter. An estimate: no " +
+          "trial gives the number (docs/exercise-research.md, section 3)."
   },
   repeatDemotion: {
     group: "workout", value: 1, origin: "optimization", basedOn: [],
-    note: "Tier steps an exercise drops once used this week, so equal-tier " +
-          "alternatives rotate in."
+    note: "Steps (CHOICE_STEPS) an exercise drops once used this week, so the next " +
+          "good one joins it."
+  },
+  partDemotion: {
+    group: "workout", value: 2, origin: "heuristic", basedOn: ["leg-press-regional-growth"],
+    note: "Steps an exercise drops while the week still misses another part of the muscle " +
+          "(MUSCLE_PARTS), so that part is trained first."
   },
   offDayDemotion: {
     group: "workout", value: 1, origin: "optimization", basedOn: ["recovery-between-sessions"],
-    note: "Tier steps for an exercise that also works a muscle trained on another " +
+    note: "Steps for an exercise that also works a muscle trained on another " +
           "day, so that muscle is not quietly trained the day before its own session."
   },
   workSetMinutes: {
@@ -559,14 +597,17 @@ const PLANNER_TABLES = Object.freeze({
               "press-triceps-growth", "pull-biceps-growth", "calf-raise-knee-angle",
               "hip-extension-hamstrings", "leg-curl-hamstrings"],
     note: "How much a set of an exercise counts for each muscle, for the exercises whose " +
-          "growth was measured; unmeasured variants keep the flat default. The measured " +
+          "growth was measured; the others keep their step in the catalogue. The measured " +
           "ratios are rounded to 1, 0.5, 0.25 or 0, a scale ATLAS chose; each row carries " +
-          "its own tier. Not yet read by the planner."
+          "its own tier."
   },
-  exerciseTiers: {
-    at: "exercises.js, EXERCISE_RATINGS", origin: "heuristic", basedOn: [],
-    note: "Tier lists copied as supplied to the project. Their source is not " +
-          "documented, and six muscles have none."
+  exerciseGrades: {
+    at: "exercises.js, EXERCISE_GRADES and EXERCISE_STARTERS", origin: "heuristic",
+    basedOn: ["progressive-overload-growth", "novice-exercises", "leg-press-regional-growth",
+              "leg-curl-hamstrings", "calf-raise-knee-angle"],
+    note: "Hidden grades from 0 to 3 on growth, range, focus, loading and ease, and the " +
+          "exercises a new user starts with. ATLAS's judgement, built on trials where there " +
+          "are any (docs/exercise-research.md, section 5). Never shown on the page."
   }
 });
 

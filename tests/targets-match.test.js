@@ -179,16 +179,17 @@ describe("overshoot: deliberate fails, incidental is allowed (review of #70)", (
   });
 
   test("a lift that would take a muscle past its target ranks below an alternative that would not", () => {
-    const hamstrings = app.MUSCLE_BY_ID.get("hamstrings");
-    const pick = glutesSoFar => {
-      const builder = new app.WorkoutBuilder([], 60, new Map([["hamstrings", 6], ["glutes", 3]]));
-      builder.setsThisWeek.set("glutes", glutesSoFar);
-      return builder.bestFor(hamstrings, new app.TrainingBlock([hamstrings]), new app.Workout([hamstrings], []));
+    // Glutes, as their first exercise trains another muscle too (the hamstrings' first is a leg curl).
+    const glutes = app.MUSCLE_BY_ID.get("glutes");
+    const pick = quadsSoFar => {
+      const builder = new app.WorkoutBuilder([], 60, new Map([["glutes", 6], ["quads", 3]]));
+      builder.setsThisWeek.set("quads", quadsSoFar);
+      return builder.bestFor(glutes, new app.TrainingBlock([glutes]), new app.Workout([glutes], []));
     };
-    const first = pick(0);                         // glutes still short: the best hamstring lift, whatever it credits
-    const spared = pick(3);                        // glutes at their target
-    expect(first.primary).toContain("glutes");     // Romanian deadlift: trains the glutes too
-    expect(spared.primary).not.toContain("glutes");
+    const first = pick(0);                         // quads still short: the best glute lift, whatever it credits
+    const spared = pick(3);                        // quads at their target
+    expect(first.primary).toContain("quads");      // leg press: trains the quads too
+    expect(spared.primary).not.toContain("quads");
   });
 });
 

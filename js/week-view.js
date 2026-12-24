@@ -515,6 +515,8 @@ let renderWeek;
     Object.assign(el.style, { left: clamp(WX + COL * (i + .5), 48 + half, 1392 - half) + "px", top: (806 - size * .92) + "px", fontSize: size.toFixed(1) + "px", color: "var(--" + x.fams[0] + ")", opacity: under > 760 ? 0 : 1 }); el.textContent = name;
   }
 
+  /* The line under the days: what can be done here, or the note of the exercise pointed at. */
+  const dayTell = () => { const e = ui.hoverEx >= 0 && W.byDay[ui.day] && W.byDay[ui.day].session.workout, en = e && e.entries[ui.hoverEx]; return en && en.exercise.note || "Slide the hour, or press another day. Press a stripe for another exercise."; };
   function dayHtml() {
     const d = ui.day, x = W.byDay[d], s = x.session, to = ui.moveHover !== d && ui.moveHover, why = to ? whyNot(s, to) : null, n = routine.nutrition;
     const sign = (v, glyph, label) => '<button type="button" class="sign-btn" data-act="hour" data-v="' + v + '" aria-label="' + label + '">' + signGlyph(glyph) + '</button>';
@@ -526,7 +528,7 @@ let renderWeek;
     return bands + '<div class="ln-what">' + eyebrow(DayOfWeek.name[d]) + '<h1 class="ln-title" id="plan-title" tabindex="-1" style="font-size:' + Math.min(80, 1200 / x.name.length).toFixed(0) + 'px">' + esc(x.name) + '</h1><p class="ln-sub">' + (s.workout ? s.workout.sets : 0) + " hard sets, about " + sessionMinutes(s) + ' minutes by estimate.</p></div>' +
       '<div class="ln-when"><p class="ln-clock">at ' + HOUR_WORDS[x.start] + '.</p><p class="ln-turn">' + sign(-1, "earlier", "An hour earlier") + '<span>' + HH(x.start) + " to " + HH(x.end) + '</span>' + sign(1, "later", "An hour later") + '</p></div>' +
       '<div class="ln-move"><p class="ln-days">' + D.map(t => { const w = whyNot(s, t); return '<button type="button" data-act="to" data-d="' + t + '"' + (t === d ? ' aria-current="true"' : w ? ' aria-disabled="true"' : "") + ' aria-label="' + DayOfWeek.name[t] + (w ? ": " + w.toLowerCase() : "") + '">' + DayOfWeek.label[t] + '</button>'; }).join("") + '</p>' +
-        '<p class="ln-tell"' + (why ? " data-warn" : "") + '>' + (why ? DayOfWeek.name[to] + ": " + why.toLowerCase() + "." : to ? "Move it to " + DayOfWeek.name[to] + ", " + HH(startOn(s, to)) + "." : "Slide the hour, or press another day. Press a stripe for another exercise.") + '</p>' +
+        '<p class="ln-tell"' + (why ? " data-warn" : "") + '>' + (why ? DayOfWeek.name[to] + ": " + why.toLowerCase() + "." : to ? "Move it to " + DayOfWeek.name[to] + ", " + HH(startOn(s, to)) + "." : esc(dayTell())) + '</p>' +
         '<p class="ln-acts">' + link("Back to the week", "go", ' data-k="1"') + link("Remove this session", "remove") + (n.isValid() ? link(n.showMeals ? "Hide the meals" : "Show the meals", "meals") : "") + '</p></div>';
   }
 
@@ -622,8 +624,8 @@ let renderWeek;
     else if (act === "to" && s && d !== ui.day && !whyNot(s, d)) { routine.moveSession(s, d); saveRoutine(routine); turnTo(2, d); announce("Moved to " + DayOfWeek.name[d]); }
     else if (act === "remove" && s) { routine.removeSession(s); ui.dirty = true; saveRoutine(routine); turnTo(1); }
     else if (act === "swap" && s) {
-      const w = s.workout, en = w.entries[Number(b.dataset.j)], pool = exercisesFor(en.muscleId).filter(q => q === en.exercise || !w.has(q)), next = pool[(pool.indexOf(en.exercise) + 1) % pool.length];
-      if (next && next !== en.exercise) { const was = en.exercise.name; w.replace(en, next); render(); announce(was + " swapped for " + next.name); }
+      const w = s.workout, en = w.entries[Number(b.dataset.j)], pool = swapsFor(en.muscleId).filter(q => q === en.exercise || !w.has(q)), next = pool[(pool.indexOf(en.exercise) + 1) % pool.length];
+      if (next && next !== en.exercise) { const was = en.exercise.name; w.replace(en, next); render(); announce(was + " swapped for " + next.name + (next.note ? ". " + next.note : "")); }
     }
   }
   ro.addEventListener("click", click); foot.addEventListener("click", click);
@@ -682,7 +684,7 @@ let renderWeek;
     const opt = at('[data-act="pick"]'), col = at(".ln-col"), band = at(".ln-band"), move = at('[data-act="to"]'), v = opt && opt.dataset.v, key = opt && opt.dataset.k;
     if ((ui.preview ? ui.preview.key + ui.preview.value : "") !== (opt ? key + v : "")) { ui.preview = opt ? { key, value: TERMS[key].options.find(o => String(o[0]) === v)[0] } : null; paint(); }
     if (ui.step === 1 && !S.carry) { ui.front = col ? col.dataset.d : null; const d = col && W.byDay[col.dataset.d] ? col.dataset.d : null; if (d !== ui.hoverDay) { ui.hoverDay = d; light(); dayWord(); } }
-    if (ui.step === 2) { const j = band ? +band.dataset.j : -1, m = move ? move.dataset.d : null; if (j !== ui.hoverEx) { ui.hoverEx = j; light(); } if (m !== ui.moveHover) { ui.moveHover = m; paint(); } }
+    if (ui.step === 2) { const j = band ? +band.dataset.j : -1, m = move ? move.dataset.d : null; if (j !== ui.hoverEx) { ui.hoverEx = j; light(); const p = ro.querySelector(".ln-tell"); if (p && !ui.moveHover) p.textContent = dayTell(); } if (m !== ui.moveHover) { ui.moveHover = m; paint(); } }
   };
   for (const t of ["pointerover", "pointerout", "focusin", "focusout"]) ro.addEventListener(t, point);
 
