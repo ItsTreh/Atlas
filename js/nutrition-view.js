@@ -371,11 +371,13 @@
     young: "A small cut, as you are still growing. Talk it over with a parent or a doctor.",
     older: "A small cut: losing weight costs muscle and bone too."
   };
+  /* The one thing about sleep with some evidence behind it (docs/stages-research.md, section 4). */
+  const SLEEP = "Sleep enough too: in two small studies, less of the weight lost on short sleep was fat.";
   /* Which of Measure's facts the marble stands in for. */
-  const standIns = ({ cm, age }) => [cm === null && "height", age === null && "age"].filter(Boolean).join(" and ");
+  const standIns = n => andList([!n.weightMeasured && n.weightKg === RESTING_BURN.marble.kg && "weight", n.body.cm === null && "height", n.body.age === null && "age"].filter(Boolean));
   /* What the day comes to at the answer pointed at, or the one given. */
   function moveHtml(n) {
-    const k = ui.hoverMove || n.activity, own = !n.burnIsEstimate && !ui.hoverMove, { burn, range } = n.estimateFor(k), lent = standIns(n.body);
+    const k = ui.hoverMove || n.activity, own = !n.burnIsEstimate && !ui.hoverMove, { burn, range } = n.estimateFor(k), lent = standIns(n);
     const how = own ? "Your own number.<br>Pick an answer to use the estimate instead." : "What you burn" + (n.load.kcalPerDay || n.sportHours ? " with your " + [n.load.kcalPerDay && "workouts", n.sportHours && "sport"].filter(Boolean).join(" and ") : "") + ", by estimate.<br>" +
       (range ? "About 2 in 3 people like you: " + range.map(fmtK).join(" to ") + "." : lent ? "The marble’s " + lent + (lent.includes(" ") ? " stand in. " : " stands in. ") + link("Give yours", "measure", ' aria-label="Give your ' + lent + '"') : "Midway between male and female.");
     return head("Your day", "How much do you <em>move?</em>") +
@@ -386,7 +388,7 @@
       '<p class="nr-line">' + how + '</p></div>';
   }
   function sumHtml(n) {
-    const est = n.burnIsEstimate, range = n.burnRange, lent = standIns(n.body), row = (l, h, v) => '<div class="nr-row"><span class="nr-row-n">' + l + '</span><span class="nr-row-h">' + h + '</span><span class="nr-row-v">' + v + '</span></div>';
+    const est = n.burnIsEstimate, range = n.burnRange, lent = standIns(n), row = (l, h, v) => '<div class="nr-row"><span class="nr-row-n">' + l + '</span><span class="nr-row-h">' + h + '</span><span class="nr-row-v">' + v + '</span></div>';
     return head("The sum", "How it’s worked <em>out.</em>") + '<div class="nr-sum">' +
       (est ? row("Your day", link(esc(ACTIVITY_LEVELS[n.activity].label), "go", ' data-k="' + MOVE + '" title="Change how much you move"') + " " + (lent ? "with the marble’s " + lent : n.body.sex === null || n.body.sex === "unspecified" ? "midway between male and female" : "from your four facts"), fmtK(n.baseBurn)) +
         row("Training", n.load.sessionsPerWeek ? n.load.sessionsPerWeek + " sessions, over 7 days" : "none planned yet", "+" + fmtK(n.load.kcalPerDay)) +
@@ -406,7 +408,7 @@
     return head("Optional", "What are you eating <em>for?</em>") +
       '<div class="nr-goals" role="radiogroup" aria-label="Eating for">' + Object.entries(GOALS).map(([k, g]) => choice("goal", k, esc(g.label), k === n.goal, '<span class="nr-pick-v">' + (k === "lose" && n.cut.why ? "not offered" : PCT(n.figures(k).adjust)) + '</span>')).join("") + '</div>' +
       '<div class="nr-val"><span class="nr-num' + (ui.hoverGoal && ui.hoverGoal !== n.goal ? " is-if" : "") + '">' + fmtK(f.kcal) + '</span><span class="nr-unit">kcal a day</span></div>' +
-      '<p class="nr-line">' + how + " " + f.protein + ' g of protein.</p>' +
+      '<p class="nr-line">' + how + " " + f.protein + ' g of protein.' + (gk === "lose" && !cut.why ? " " + SLEEP : "") + '</p>' +
       '<p class="nr-hint">Pull the arch wider, or in.</p><p class="nr-acts">' + link("How it’s worked out", "sum") + (cut.why === "facts" ? link("Give your height and age", "measure") : "") + '</p>';
   }
   const weekday = n => DayOfWeek.name[DayOfWeek.values[n.day]], daySigns = n => signs("day", "The day before", "The day after");
@@ -419,7 +421,7 @@
       : '<div class="nr-time"><span>' + (ui.open === "first" ? "First" : "Last") + ' meal</span>' + signs("time", "Earlier", "Later") + '</div>';
     return head("Meals", "When do you <em>eat?</em>") +
       '<p class="nr-say">' + word("meals", WORDS[n.mealsPerDay]) + " meals, from " + word("first", HH(h[0])) + " to " + word("last", HH(h[h.length - 1])) + ", eating " + word("diet", esc(DIETS[n.diet].label.toLowerCase())) + ", leaving out " + word("out", !out.length ? (without ? "nothing else" : "nothing") : out.length > 2 ? NUMBER_WORDS[out.length].toLowerCase() + " foods" : andList(out.map(k => LEAVE_OUT[k].toLowerCase()))) + ", " + word("days", n.eachDay ? "different" : "the same") + " every day.</p>" + box +
-      '<p class="nr-line">' + (ui.open === "out" ? (without ? DIETS[n.diet].label + " is already without " + without + ". " : "") + "Read the packet too: ATLAS knows the usual food, not your brand." : ui.open === "meals" ? suits.length > 1 ? WORDS[suits[0]] + " or " + WORDS[suits[1]].toLowerCase() + " meals both suit " + fmtK(n.kcal) + " kcal: take the one that fits your day. Research finds no best number." : "ATLAS suggests " + WORDS[suits[0]].toLowerCase() + (suits[0] > (n.goal === "gain" ? 4 : 3) ? ", so no plate gets too large. " : n.goal === "gain" ? ", so the protein is easier to reach. " : ". ") + "Research finds no best number: the whole day counts most."
+      '<p class="nr-line">' + (n.latestMeal < LAST_HOUR && (n.heldByBed || (ui.open === "last" && h[h.length - 1] === n.latestMeal)) ? "The Week plan has you in bed at " + HH(n.bed()) + ", so the last meal is at " + HH(n.latestMeal) + ". " : "") + (ui.open === "out" ? (without ? DIETS[n.diet].label + " is already without " + without + ". " : "") + "Read the packet too: ATLAS knows the usual food, not your brand." : ui.open === "meals" ? suits.length > 1 ? WORDS[suits[0]] + " or " + WORDS[suits[1]].toLowerCase() + " meals both suit " + fmtK(n.kcal) + " kcal: take the one that fits your day. Research finds no best number." : "ATLAS suggests " + WORDS[suits[0]].toLowerCase() + (suits[0] > (n.goal === "gain" ? 4 : 3) ? ", so no plate gets too large. " : n.goal === "gain" ? ", so the protein is easier to reach. " : ". ") + "Research finds no best number: the whole day counts most."
         : ui.open === "days" ? (n.eachDay ? "A day of dishes for each weekday, each one yours to change." : "One day of dishes, to shop for once and repeat.") + " In a 2026 study of 112 people losing weight, those who repeated foods more lost more. That is a link, not proof." : "") + '</p>' +
       '<p class="nr-hint">Slide an arch to move its meal.</p>' +
       '<p class="nr-care">The dishes are examples for healthy people. If you have a medical condition, a food allergy or an eating disorder, are pregnant, or take insulin or other medicine that food affects, plan meals with your doctor or a dietitian.</p>';
@@ -496,14 +498,17 @@
 
   /* -------------------------------- changes --------------------------------- */
   function change(fn) {
-    fn(nutrition());
+    fn(nutrition()); nutrition().answered = true;
     if (ui.step > lastStep()) { ui.step = lastStep(); Stages.remember(); }
     // Saved once drawn: the plan keeps the dishes it came to as well.
     render(); saveRoutine(routine); Stages.paintFooter();
   }
+  /* Walking on through the stage takes its numbers up; "Skip, training only" puts them down (inWeek). */
+  const takeUp = (yes = true) => { if (nutrition().answered !== yes) { nutrition().answered = yes; saveRoutine(routine); } };
   const say = () => { const n = nutrition(); if (n.isValid()) announce("Estimate: " + fmtK(n.kcal) + " kcal and " + n.protein + " g protein a day"); };
   function go(s) {
     s = clamp(s, firstStep(), lastStep()); if (s === ui.step) return;
+    if (s > ui.step) takeUp();
     Object.assign(ui, { step: s, sum: false, make: false, powder: false, hoverGoal: null, hoverMove: null, food: -1, note: "" });
     R.stepT = R.swapT = R.clock; R.here = R.still; R.roA = R.still ? 1 : 0; R.hover = null; R.drag = null; R.hi = 0; ro.style.opacity = R.roA; pad.style.cursor = "default";
     const t = ro.querySelector(".nr-total"); if (t) t.textContent = "0";
@@ -535,7 +540,7 @@
     else if (a === "make") { ui.make = !ui.make; ui.food = -1; render(); }
     else if (a === "mealkcal") change(n => { n.mealKcal = !n.showsMealKcal; });
     else if (a === "newday") { seen = {}; change(n => n.anotherDay()); announce("Another day: " + andList(dishes(nutrition()).filter(m => m.idea).map(m => m.idea.name))); }
-    else if (a.startsWith("time-")) change(n => n.setWindow(n.firstMeal + (ui.open === "first" ? more : 0), n.lastMeal + (ui.open === "last" ? more : 0)));
+    else if (a.startsWith("time-")) change(n => ui.open === "last" ? n.setWindow(n.firstMeal, Math.min(n.latestMeal, Math.min(n.lastMeal, n.latestMeal) + more)) : n.setWindow(n.firstMeal + more, n.lastMeal));
     else if (a.startsWith("hour-")) change(n => n.moveMeal(i, n.hours[i] + more));
     else if (a === "idea") {
       const n = nutrition(), was = dishes(n), had = seen[i] = seen[i] || new Set(), list = n.otherDishes(i);
@@ -632,7 +637,8 @@
       const name = t => t < firstStep() ? "Measure" : t === MOVE ? "Your day" : t === 0 ? "The goal" : t === 1 ? "Meals" : t >= end ? "The day" : ms[t - 2].name;
       return { back: name(s - 1), skip: s <= 0 && !empty ? (Stages.narrow ? "Skip" : "Skip, training only") : "", next: s >= end ? "Week plan" : name(s + 1), hint: s >= end ? "" : "or scroll", nextDisabled: s >= end && empty };
     },
-    onNext() { if (ui.step < lastStep()) { go(ui.step + 1); return true; } },
+    onNext() { if (ui.step < lastStep()) { go(ui.step + 1); return true; } takeUp(); },
+    onSkip() { takeUp(false); },
     onBack() { if (ui.step > firstStep()) { go(ui.step - 1); return true; } }
   });
 })();

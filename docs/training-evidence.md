@@ -307,13 +307,13 @@ Every number is a starting policy that adapts to the user's logs. It replaces th
 | Focus | 12 / 14 | 6 / 6 |
 | Ceiling | 18 | 6 |
 
-The accessory floors for Normal and Focus equal their targets [D]: no accessory range was proposed. When a week is short, `fitToTime` trims Normal, then Focus, to their floors; if that is not enough, Normal, then Focus, then Maintain go lower, never below the Maintain floor. The full shrink order (Normal toward 6, a Focus limit, a physical-set budget) is step 5.
+The accessory floors for Normal and Focus equal their targets [D]: no accessory range was proposed. When a week is short, `fitToTime` trims Normal, then Focus, to their floors; if that is not enough, Normal, then Focus, then Maintain go lower, never below the Maintain floor. A Focus muscle that misses its own floor is also planned as Normal and as Maintain, and the plan that serves the Focus muscles best is kept (`computeWeekPlan`; `stages-research.md`, section 6). The full shrink order (Normal toward 6, a Focus limit, a physical-set budget) is step 5.
 
 ### Status, age and diet
 
 - **Status** changes start and ramp, never the ceiling [A for "no status curve", D for numbers]. With no logs, everyone starts at the defaults. With 2–3 weeks of logs: Normal = logged FHS clamped to 8–12; Focus = logged × 1.2 clamped to 12–18 (Scarpelli [B]; Barsuhn set baselines the same way). Novices get the same targets; what changes is exercise choice (stable machines first) and the effort cue.
 - **Age** [D on B/C]: under 50 no change. 50–64: Normal starts at 8, ramp at most +1 FHS per 3 weeks. 65+: Normal starts at 6–8 (Radaelli). From 60: Maintain floor 4, spread over **2 exposures a week** (Spiering; Bickel).
-- **Diet** [D on A/B, links to Nutrition]: in a calorie deficit, never demote a muscle from Normal to Maintain on the user's behalf (Roth 2022/2023); raise Maintain muscles to 5–6 and show "keep the weight and the effort" (Van Vossel, novices only).
+- **Diet** [D on A/B, links to Nutrition]: in a calorie deficit, never demote a muscle from Normal to Maintain on the user's behalf (Roth 2022/2023). The sets stay the same for every priority: an earlier idea here, raising Maintain to 5–6, was dropped on 2026-12-24 because no trial tests it (`stages-research.md`, section 3).
 - **No sex modifier** [A].
 
 ### Set-credit table

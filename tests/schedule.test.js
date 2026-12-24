@@ -5,6 +5,13 @@ import { loadApp, generatedWeek } from "./load-app.js";
 const app = loadApp();
 const { DayOfWeek, SlotState } = app;
 
+/* A routine whose user answered Nutrition, so its week has meals. */
+function newWeek() {
+  const r = new app.WeeklyRoutine();
+  r.nutrition.answered = true;
+  return r;
+}
+
 /* Every hour a session covers, as "DAY-hour". */
 const sessionHours = routine => routine.sessions.flatMap(s =>
   Array.from({ length: s.durationHours }, (_, i) => s.day + "-" + (s.startHour + i)));
@@ -78,7 +85,7 @@ const worked = s => s.block.muscles.filter(m => !s.block.riders.has(m));
 describe("the final plan", () => {
   test("a day marked unavailable never gets a session", () => {
     for (const program of ["full-body", "upper", "push", "legs"]) {
-      const routine = new app.WeeklyRoutine();
+      const routine = newWeek();
       routine.selection.applyProgram(app.PROGRAM_BY_ID.get(program));
       routine.sessionsPerWeek = 5;
       routine.setDayUnavailable("MON", true);
@@ -91,7 +98,7 @@ describe("the final plan", () => {
   });
 
   test("a day off keeps its meals and the hours painted on it", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     for (let h = 9; h < 12; h++) routine.markBusy("MON", h);     // a morning of work
     routine.setDayUnavailable("MON", true);
@@ -229,7 +236,7 @@ describe("the final plan", () => {
 
   test("an early pick never costs a later session", () => {
     // Placing the best spot first used to leave pull with no legal day here.
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     routine.sessionsPerWeek = 5;
     routine.setDayUnavailable("MON", true);
@@ -238,7 +245,7 @@ describe("the final plan", () => {
   });
 
   test("asking for more days than are free says so", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     routine.sessionsPerWeek = 6;
     for (const d of ["TUE", "THU", "SAT"]) routine.setDayUnavailable(d, true);
@@ -347,7 +354,7 @@ describe("the calendar research (docs/schedule-research.md)", () => {
   test("training ends two hours before bed where it can, and always one", () => {
     for (const bed of [21, 22, 23, 24]) {
       const plan = busy => {
-        const r = new app.WeeklyRoutine();
+        const r = newWeek();
         r.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
         r.bedHour = bed;
         for (const [d, h] of busy) r.markBusy(d, h);
@@ -458,7 +465,7 @@ describe("weekly volume against the estimate", () => {
 
 describe("splits the user chooses", () => {
   const week = (program, split, sessions, minutes, off = []) => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get(program));
     Object.assign(routine, { split, sessionsPerWeek: sessions, sessionMinutes: minutes });
     for (const d of off) routine.setDayUnavailable(d, true);
@@ -479,7 +486,7 @@ describe("splits the user chooses", () => {
   test("Upper · Lower from Monday to Thursday reaches every minimum when the sessions hold it", () => {
     // 16 muscles on Normal in four 90-minute sessions do not hold every floor
     // (the fit note says so); on Maintain they do.
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     for (const m of routine.selection.muscles()) routine.selection.setPriority(m.id, "maintain");
     Object.assign(routine, { split: "upper-lower", sessionsPerWeek: 4, sessionMinutes: 90 });
@@ -559,7 +566,7 @@ describe("splits the user chooses", () => {
 
   test("the split is kept when the plan is saved and restored", () => {
     const { routine } = week("upper", "push-pull-legs", 3, 60);
-    const again = new app.WeeklyRoutine();
+    const again = newWeek();
     again.restore(JSON.parse(JSON.stringify(routine.snapshot())));
     expect(again.split).toBe("push-pull-legs");
     expect(again.sessions.map(s => s.block.name).sort())
@@ -576,7 +583,7 @@ describe("found in the 2026-10-22 sweep", () => {
   // call, 2026-10-22): a working day still has its lunch. These two tests
   // replace ones that moved a meal off a busy hour or named it as missed.
   test("a meal keeps its usual hour on a busy day, and the hour stays busy", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     busyDays(routine, 9, 17);                         // "Weekdays 9-5"
     routine.generate();
@@ -613,7 +620,7 @@ describe("found in the 2026-10-22 sweep", () => {
   });
 
   test("a session over a meal's hour moves that day's meal to the nearest hour", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     routine.sessionMinutes = 90;                      // two hours on the grid
     const lunch = routine.nutrition.meals.find(m => m.name === "Lunch").hour;
@@ -633,7 +640,7 @@ describe("found in the 2026-10-22 sweep", () => {
   });
 
   test("a session keeps three hours from a full plate where the week allows, and a snack asks for none", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     routine.preferredWindow = "any";
     routine.nutrition.setMealCount(4);
@@ -647,7 +654,7 @@ describe("found in the 2026-10-22 sweep", () => {
   });
 
   test("a full plate still loses to the time the user asked for", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     routine.sessionMinutes = 60;
     const lunch = routine.nutrition.meals.find(m => m.name === "Lunch").hour;
@@ -660,7 +667,7 @@ describe("found in the 2026-10-22 sweep", () => {
   });
 
   test("a full plate moved by a session goes after it, not just before it", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
     routine.sessionMinutes = 60;
     const lunch = routine.nutrition.meals.find(m => m.name === "Lunch").hour;
@@ -673,7 +680,7 @@ describe("found in the 2026-10-22 sweep", () => {
   });
 
   test("meals on one day keep their order", () => {
-    const routine = new app.WeeklyRoutine();
+    const routine = newWeek();
     routine.selection.applyProgram(app.PROGRAM_BY_ID.get("upper"));
     routine.nutrition.setMealCount(6);
     busyDays(routine, 9, 13);
@@ -686,7 +693,7 @@ describe("found in the 2026-10-22 sweep", () => {
 
   test("the diet counts the days Generate will place, before it and after", () => {
     for (const split of ["upper-lower", "push-pull-legs", "full-body", "auto"]) {
-      const routine = new app.WeeklyRoutine();
+      const routine = newWeek();
       routine.selection.applyProgram(app.PROGRAM_BY_ID.get("upper"));
       routine.split = split; routine.sessionsPerWeek = 5;
       const before = routine.plannedSessions();

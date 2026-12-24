@@ -28,7 +28,7 @@ function week({ program, split, experience, days, minutes, focusFirst, busy = fa
   if (focusFirst) r.selection.setPriority(r.selection.muscles()[0].id, "focus");
   for (const [id, level] of Object.entries(priorities)) r.selection.setPriority(id, level);
   Object.assign(r, { experience, sessionsPerWeek: days, sessionMinutes: minutes, split, preferredWindow: "evening" });
-  r.nutrition.showMeals = true;                 // meals on: their hours push a session within the evening
+  r.nutrition.answered = true;                 // meals on: their hours push a session within the evening
   if (busy) busyUntil18(r);
   const fit = r.weekFit();            // read before Generate: what the page shows
   const plan = r.weekPlan(experience);          // the week the page worked out before Generate

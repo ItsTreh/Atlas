@@ -11,7 +11,7 @@ function week({ muscles, program, days, minutes = 60, split = "auto", experience
   if (program) r.selection.applyProgram(app.PROGRAM_BY_ID.get(program));
   for (const id of muscles || []) r.selection.set(id, true);
   Object.assign(r, { experience, sessionsPerWeek: days, sessionMinutes: minutes, split, preferredWindow: "evening" });
-  r.nutrition.showMeals = true;
+  r.nutrition.answered = true;
   return { r, result: r.generate() };
 }
 const inWeek = (a, b) => app.DayOfWeek.indexOf(a.day) - app.DayOfWeek.indexOf(b.day) || a.startHour - b.startHour;

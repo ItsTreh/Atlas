@@ -572,6 +572,17 @@ const PLANNER_TABLES = Object.freeze({
     note: "Training aims to end two hours before bed and is never planned to end within " +
           "one. The two is our choice, between the trials and the tracker study."
   },
+  mealBeforeBed: {
+    at: "nutrition.js, MEAL_BEFORE_BED", origin: "heuristic", basedOn: [],
+    note: "The last meal is planned at least an hour before the bedtime given on the Week " +
+          "plan, so the two answers cannot clash. The hour is our choice, not a finding."
+  },
+  focusCompared: {
+    at: "routine.js, computeWeekPlan", origin: "heuristic", basedOn: ["weekly-volume"],
+    note: "When a Focus muscle misses its Focus floor, the week is also planned with it as " +
+          "Normal and as Maintain, and the plan that serves the Focus muscles best is kept. " +
+          "A set or more over Normal is what counts as Focus doing something."
+  },
   liftKinds: {
     at: "workouts.js, LIFT_KINDS", origin: "heuristic", basedOn: ["rest-interval"],
     note: "Repetition and rest ranges for compound and isolation lifts. Compatible " +

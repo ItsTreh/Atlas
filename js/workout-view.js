@@ -89,6 +89,21 @@ function volumeNote(sessions, v = routine.weeklyVolume()) {
   return (removed ? parts.shift() + " " : "") + "Below what your targets usually need. " + parts.join(" ");
 }
 
+/**
+ * That Focus gives a muscle no more than Normal would in a week this short
+ * (fit.focusStuck), or "". Whole, it adds the one change that was tried and
+ * makes room (focusHelp). Plain text; the caller escapes it.
+ */
+function focusNote(fit, whole = true) {
+  const stuck = fit ? fit.focusStuck : [];
+  if (!stuck.length) return "";
+  const names = someNames(stuck.map(id => MUSCLE_BY_ID.get(id).name));
+  if (!whole) return "No room yet for Focus on " + names + " (estimate).";
+  const help = routine.focusHelp();
+  return "Focus on " + names + " adds nothing here (estimate): this week has no room to give " + (stuck.length === 1 ? "it" : "them") + " more sets than Normal would. " +
+    (help ? (help.days ? "Training " + NUMBER_WORDS[help.days].toLowerCase() + " days" : "Sessions of " + help.minutes + " minutes") + " would make room." : "Fewer muscles would leave more time for " + (stuck.length === 1 ? "it." : "them."));
+}
+
 /** Every gap the generated week has, as plain sentences, for the notes under its summary. */
 function weekGaps() {
   const sessions = [...routine.sessions].sort(byWeekOrder);
@@ -101,6 +116,7 @@ function weekGaps() {
   const leftIds = new Set((routine.leftOut || []).flatMap(b => b.muscles.map(m => m.id)));
   const missing = v.unplanned.filter(m => !leftIds.has(m.id) && routine.plannedFor.has(m.id)).map(m => m.name);
   return [
+    focusNote(routine.weekPlan(routine.experience || DEFAULT_EXPERIENCE).fit),
     leftOutText(),
     missing.length ? "Not trained this week: " + nameList(missing) + " — " +
       (missing.length === 1 ? "its session was" : "their sessions were") + " removed. Go back to your hours and build the week again to fit " +

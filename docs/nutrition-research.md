@@ -37,7 +37,7 @@ This was a targeted search, not a systematic review. Many papers were read only 
 | Measure | Height, weight, age, sex | All four, in the burn. Weight and height in the protein. Age and height also decide whether a cut is offered. |
 | Measure's burn at rest | Calories at rest | Only as the lowest anyone is told to eat. The burn itself comes from the same four facts directly. |
 
-And onward, to the Week plan: the meal times, as today. **Eating less should not change the sets.** In a cut, strength gains were not clearly affected [9], and trained men on 5 or 3 sets an exercise kept the same lean mass. [10]
+And onward, to the Week plan: the meal times, none later than an hour before bed, and only once Nutrition has been answered (`stages-research.md`). **Eating less should not change the sets.** In a cut, strength gains were not clearly affected [9], and trained men on 5 or 3 sets an exercise kept the same lean mass. [10]
 
 ## 2. How much a person burns
 
@@ -74,7 +74,7 @@ And onward, to the Week plan: the meal times, as today. **Eating less should not
   - No study was found that tests this one rate against measured burn.
 - **People judge their own activity badly.** Those who said "light" and "moderate" did not differ when measured. [11] The guideline says no reliable tool exists. [1] A level is worth about 200 kcal for a young man, more than four hours of lifting. So the question is in plain sight, as Nutrition's first step, with minutes in it.
 
-**Our choices:** a missing height or age uses the marble's and says so; "Not said" takes the midpoint; an unanswered activity counts as low active; a higher level never gives a lower number (the raw equations do that for some short, light men).
+**Our choices:** a missing weight, height or age uses the marble's and says so; "Not said" takes the midpoint; an unanswered activity counts as low active; a higher level never gives a lower number (the raw equations do that for some short, light men).
 
 ## 3. How much to eat for the goal
 
