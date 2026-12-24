@@ -172,7 +172,7 @@
       if (!this.prints) {
         if (!move) { this.walked = 0; return; }
         this.prints = WALK.lay().map((p, i) => ({ ...p, i, a: 0 }));
-        // The foot the figure stands on. The procedural figure's is elsewhere.
+        // The foot the figure stands on; none without the sculpture.
         if (typeof ANATOMY_MODEL_MALE_BODY === "object" && typeof MARBLE_SOLE === "object") { const S = MARBLE_SOLE; this.prints.push({ i: -1, left: true, x: S.at[0], z: S.at[1], hx: S.along[0], hz: S.along[1], deep: 1.1, wear: 0, a: 0 }); }
       }
       if (move !== this.move) { this.before = this.move ? WALK.prints[this.move] : 0; this.move = move; this.moveT = this.clock; }

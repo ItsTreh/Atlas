@@ -46,7 +46,7 @@ under **Seen in passing** and don't investigate it.
 
 | Files | Owner |
 |---|---|
-| `js/anatomy-sculpture.js`, `js/anatomy-cartography.js`, `js/anatomy-model*.js` (generated: change the source, rebuild), `tools/anatomy/`, `assets/anatomy/` (never edit the `.blend` or the paint) | `anatomy-implementation` |
+| `js/anatomy-sculpture.js`, `js/anatomy-cartography.js`, `js/anatomy-model-male-body.js` (generated: change the source, rebuild), `tools/anatomy/`, `assets/anatomy/` (never edit the `.blend` or the paint) | `anatomy-implementation` |
 | `js/anatomy-regions.js`, `js/anatomy.js`, `js/anatomy-stage.js`, `js/selection.js`, `js/programs.js`, `js/model.js` (muscles) | `anatomy` |
 | `js/exercises.js`, `js/workouts.js`, `js/estimate.js`, `js/evidence.js`, `js/distribution.js`, `js/workout-view.js` | `training` |
 | `js/nutrition.js`, `js/foods.js`, `js/nutrition-rainbow.js`, `js/nutrition-walk.js`, `js/soft-ground.js`, `js/nutrition-view.js` | `nutrition` |
@@ -68,8 +68,7 @@ to that view's owner.
   `executablePath` = the binary under
   `~/Library/Caches/ms-playwright/chromium-*/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/`,
   with `args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']` so
-  WebGL2 works headless. `--disable-webgl` gives the SVG fallback;
-  `?anatomy=procedural` gives the procedural figure.
+  WebGL2 works headless. `--disable-webgl` gives the SVG fallback.
 - Each agent launches its own browser with a fresh context, so sweeps don't
   share `localStorage` (`atlas.routine.v1`). Test persistence on purpose,
   with your own context.

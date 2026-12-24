@@ -11,8 +11,7 @@ A restrained digital anatomical sculpture, between classical sculpture, a museum
 
 ## What exists
 
-- **Male_Body** is the visible body: `assets/anatomy/Male_Body.blend`, regions painted by the user → `tools/anatomy/authored/male_body.py` (Blender) → `male-body.glb` → `tools/anatomy/build-authored.mjs` → `js/anatomy-model-male-body.js` (about 8 MB, a classic script, generated: change the source and rebuild). The pipeline and the paint key are in `CLAUDE.md`.
-- **The procedural figure** (`tools/anatomy/sculpture.mjs` → `build.mjs` → `js/anatomy-model.js`) is the fallback, also shown with `?anatomy=procedural`.
+- **Male_Body** is the visible body: `assets/anatomy/Male_Body.blend`, regions painted by the user → `tools/anatomy/authored/male_body.py` (Blender) → `male-body.glb` → `tools/anatomy/build-authored.mjs` → `js/anatomy-model-male-body.js` (about 1.3 MB, a classic script, generated: change the source and rebuild; `js/anatomy-decode.js` unpacks it). The pipeline and the paint key are in `CLAUDE.md`.
 - **One WebGL2 renderer**, `js/anatomy-sculpture.js`: a perspective camera moving between named shots (`SCULPTURE_SHOTS`, `SCULPTURE_MOBILE`, `SCULPTURE_MOVE`), Front/Back and a ±25° drag orbit (`SCULPTURE_TURN`), an offscreen region buffer for picking (16-bit region ids), per-region data in a data texture, and context-loss recovery (`SCULPTURE_RESTORE_MS`, then `onFail()` to the SVG figure).
 - **The cartography** (`js/anatomy-cartography.js`, `docs/cartography.md`) draws hover and selection as surface traces. `setDetailMode` is the hook for the future zoom. Its look is still being designed: change it only when asked.
 - **Untouched by rendering work:** `ANATOMY_REGIONS`, `MuscleSelection`, the `.hit` checkboxes and the SVG fallback.
@@ -35,7 +34,7 @@ A restrained digital anatomical sculpture, between classical sculpture, a museum
 - the cartography on hover, selection, program preview and session highlight, in both themes: traces on the surface, no z-fighting, no leaks across creases, no stale traces;
 - picking after a resize, a theme change, a stage round trip and a context restore;
 - context loss, restored and not, and the fallback taking over with the state intact;
-- cost: load of the 8 MB model from `file://`, time to first frame, frame time during a move and while hovering, memory after many stage round trips.
+- cost: load from `file://` and over a simulated 10 Mbit/s connection (`docs/performance-log.md`), time to first frame, frame time during a move and while hovering, memory after many stage round trips.
 
 ## Before visual work
 

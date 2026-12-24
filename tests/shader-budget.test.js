@@ -50,13 +50,12 @@ describe("sculpture shader uniform budget", () => {
   });
 
   const empty = { count: 0, stride: 12, data: new Float32Array(0) };
-  for (const [label, model] of [["Male_Body", app.ANATOMY_MODEL_MALE_BODY], ["procedural", app.ANATOMY_MODEL]]) {
-    test(`${label}: the data texture fits WebGL2's minimum texture size`, () => {
-      const guides = app.buildAnatomyFlowGuides(model, empty).origins.length / 4;
-      expect(Math.max(model.regions.length, guides)).toBeLessThanOrEqual(MIN_TEXTURE_SIZE);
-      expect(Object.keys(app.SCULPTURE_DATA_ROWS).length).toBeLessThanOrEqual(MIN_TEXTURE_SIZE);
-    });
-  }
+  test("the data texture fits WebGL2's minimum texture size", () => {
+    const model = app.ANATOMY_MODEL_MALE_BODY;
+    const guides = app.buildAnatomyFlowGuides(model, empty).origins.length / 4;
+    expect(Math.max(model.regions.length, guides)).toBeLessThanOrEqual(MIN_TEXTURE_SIZE);
+    expect(Object.keys(app.SCULPTURE_DATA_ROWS).length).toBeLessThanOrEqual(MIN_TEXTURE_SIZE);
+  });
 
   test("the counter sees every uniform", () => {
     expect(uniformVectors("uniform vec4 a[N], b;\nuniform mat3 c; // uniform vec4 d;", { N: 3 })).toBe(7);

@@ -20,7 +20,7 @@
    moves only when the stage changes, then settles; nothing drifts while the
    user works.
 
-   What it draws: ANATOMY_MODEL (or the model it is given), once, through a
+   What it draws: the model it is given (`opts.model`), once, through a
    narrow perspective lens (20°), so the figure reads as a sculpture seen
    from across a gallery rather than a scene. Light is soft and follows the
    viewer. It draws only when something changes (selection, pointer, size,
@@ -153,14 +153,6 @@ const SCULPTURE_REGION_LIMIT = 65535;
 
 /** The region at byte `o` of a pick buffer read back as RGBA, or -1 for none. */
 const pickedRegion = (pixels, o) => pixels[o] + pixels[o + 1] * 256 - 1;
-
-/** A model's base64 buffer as bytes: by the browser's own decoder where it has one (Uint8Array.fromBase64, several times faster), else through atob. */
-function sculptureBytes(data) {
-  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(data);
-  const text = atob(data), bytes = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-  return bytes;
-}
 
 /* How far from a seam, in cm, the group seam distance is measured; past it
    a vertex keeps its region's own (never nearer). The focus edge fades out
@@ -347,8 +339,8 @@ function sameMuscleSet(a, b) {
 }
 
 class AnatomySculpture {
-  /** True when this browser can draw the sculpture (ANATOMY_MODEL, or `model`). */
-  static supported(model = typeof ANATOMY_MODEL === "object" ? ANATOMY_MODEL : null) {
+  /** True when this browser can draw the sculpture (`model`). */
+  static supported(model) {
     if (!model || typeof WebGL2RenderingContext !== "function") return false;
     const gl = document.createElement("canvas").getContext("webgl2");
     if (!gl) return false;
@@ -362,8 +354,7 @@ class AnatomySculpture {
    *                      focused, and with null when it is left
    * @param opts.onTurn   called with the view id ("front", "back") and
    *                      whether a drag has turned the body off it
-   * @param opts.model    the model to draw, in the ANATOMY_MODEL shape;
-   *                      ANATOMY_MODEL when left out
+   * @param opts.model    the model to draw, as build-authored.mjs writes it
    * @param opts.shot     the shot to open on (SCULPTURE_SHOTS, or "targets")
    * @param opts.detailMode opt in to exact-region hover for a detailed view
    */
@@ -373,7 +364,7 @@ class AnatomySculpture {
     this.onHover = opts.onHover || (() => {});
     this.onFail = opts.onFail || (() => {});
     this.onTurn = opts.onTurn || (() => {});
-    this.model = opts.model || ANATOMY_MODEL;
+    this.model = opts.model;
     // Region index → app muscle id, or null where the region is not selectable.
     this.muscleOf = this.model.regions.map(name => ANATOMY_REGIONS[name] || null);
     this.isForm = this.model.kinds.map(kind => kind === "form");
@@ -481,7 +472,7 @@ class AnatomySculpture {
 
   initGL() {
     const gl = this.gl, m = this.model;
-    const bytes = sculptureBytes(m.data);
+    const bytes = anatomyModelBytes(m);
     const vertexBytes = m.vertexCount * m.vertexBytes;
 
     this.vao = gl.createVertexArray();

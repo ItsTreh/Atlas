@@ -6,17 +6,18 @@
    Reads the manifest, the glTF it names (exported from the .blend by its
    importer, tools/anatomy/authored/male_body.py) and nothing else: no shapes
    are generated here. Writes a classic script (js/anatomy-model-male-body.js)
-   in the ANATOMY_MODEL shape the renderer already reads, so the page still
+   in the shape the renderer reads, so the page still
    opens straight from disk.
 
      asset material name ─► manifest region ─► ATLAS region name ─►
      ANATOMY_REGIONS ─► app muscle id
 
    Steps: read the primitives (one per region) → check every region against
-   the manifest and ANATOMY_REGIONS → simplify, keeping region borders →
+   the manifest and ANATOMY_REGIONS → simplify, keeping region borders and
+   the shading →
    seam distances (mesh.mjs) → ray-cast occlusion (occlusion.mjs) → bind the
-   landmarks to triangles → region anchors → pack, with the states as morph
-   deltas.
+   landmarks to triangles → region anchors → pack (js/anatomy-decode.js
+   unpacks it, checked here byte for byte), with the states as morph deltas.
 
    Fails loudly on: an unknown region or landmark, a region the asset lacks,
    a region with too few triangles, a manifest region pointing at an ATLAS
@@ -32,14 +33,14 @@ import path from "node:path";
 import vm from "node:vm";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { MeshoptSimplifier, MeshoptEncoder } from "meshoptimizer";
+import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from "meshoptimizer";
 import { readGlb, readAccessor, worldMatrices, transform } from "./glb.mjs";
 import { bakeOcclusion, closestOnTriangle, OCCLUSION } from "./occlusion.mjs";
 import { seamDistances } from "./mesh.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const SEAM_CAP = 3;                 // cm, as in the procedural build
-const VERTEX_BYTES = 14;            // the renderer's vertex format (see js/anatomy-model.js)
+const SEAM_CAP = 3;                 // cm
+const VERTEX_BYTES = 14;            // the renderer's vertex format (see the header written below)
 const STRUCTURES = new Set(["muscle", "bone", "tendon", "cut", "form"]);
 const SIDES = new Set(["left", "right", "midline"]);     // a region's side, where the manifest gives one
 
@@ -59,8 +60,7 @@ const outPath = path.resolve(ROOT, opt("--out") || manifest.output);
 
 /** ANATOMY_REGIONS and the muscle catalogue, from the app's own files. */
 function atlasTables() {
-  const ctx = vm.createContext({ console: { ...console, error: m => fail(m) },
-                                 ANATOMY_MODEL: { regions: [], kinds: [] } });
+  const ctx = vm.createContext({ console: { ...console, error: m => fail(m) } });
   for (const f of ["js/model.js", "js/anatomy-regions.js"])
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   return vm.runInContext("({ regions: ANATOMY_REGIONS, muscles: MUSCLE_BY_ID })", ctx);
@@ -179,10 +179,13 @@ let sources = Uint16Array.from(S);
 let indices = Uint32Array.from(idx), states = morphs.map(m => Float32Array.from(m, v => v || 0));
 await MeshoptSimplifier.ready;
 await MeshoptEncoder.ready;
+await MeshoptDecoder.ready;
 if (manifest.targetTriangles && indices.length / 3 > manifest.targetTriangles) {
   // Region borders are mesh borders (their vertices are copied per region), so locking the border keeps them.
-  const [simplified] = MeshoptSimplifier.simplify(indices, positions, 3, manifest.targetTriangles * 3,
-                                                   manifest.simplifyError, ["LockBorder"]);
+  // The normals count too (normalWeight): by position alone, faces merged across a soft shade show as small facets.
+  const w = manifest.normalWeight;
+  const [simplified] = MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, normals, 3, [w, w, w], null,
+                                                                manifest.targetTriangles * 3, manifest.simplifyError, ["LockBorder"]);
   indices = simplified;
 }
 const [remap, unique] = MeshoptEncoder.reorderMesh(indices, true, false);
@@ -193,6 +196,8 @@ const pick = (arr, k) => { const o = new Float32Array(unique * k);
 positions = pick(positions, 3); normals = pick(normals, 3); states = states.map(s => pick(s, 3));
 regions = Uint8Array.from(source, s => regions[s]);
 sources = Uint16Array.from(source, s => sources[s]);
+// The index codec may start a triangle at another of its corners: take its order now, so all that follows agrees with it.
+indices = decodedIndices(MeshoptEncoder.encodeIndexBuffer(asBytes(indices), indices.length, 4), indices.length);
 log("simplified: " + unique + " vertices, " + indices.length / 3 + " triangles");
 
 const triCount = indices.length / 3;
@@ -376,6 +381,15 @@ const bytes = new Uint8Array(vbuf.byteLength + ibuf.byteLength);
 bytes.set(new Uint8Array(vbuf), 0);
 bytes.set(new Uint8Array(ibuf.buffer, ibuf.byteOffset, ibuf.byteLength), vbuf.byteLength);
 
+// Packed for the download: the codec takes vertices in fours of bytes, so each is padded.
+const PACKED_STRIDE = Math.ceil(VERTEX_BYTES / 4) * 4;
+const padded = new Uint8Array(unique * PACKED_STRIDE);
+for (let v = 0; v < unique; v++) padded.set(bytes.subarray(v * VERTEX_BYTES, (v + 1) * VERTEX_BYTES), v * PACKED_STRIDE);
+const base64 = b => Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("base64");
+const packed = { stride: PACKED_STRIDE,
+                 vertices: base64(MeshoptEncoder.encodeVertexBuffer(padded, unique, PACKED_STRIDE)),
+                 indices: base64(MeshoptEncoder.encodeIndexBuffer(asBytes(Uint32Array.from(indices)), indices.length, 4)) };
+
 const packedStates = morphNames.map((name, j) => {
   const d = states[j];
   let max = 0; for (const x of d) max = Math.max(max, Math.abs(x));
@@ -389,7 +403,7 @@ const round = a => a.map(v => Math.round(v * 1000) / 1000);
 const sided = manifest.regions.some(r => r.side);         // regions authored per side: name their sources
 const model = {
   version: manifest.asset + "@" + manifest.version + "+" + sha256.slice(0, 12),
-  source: { asset: manifest.source, glb: path.relative(ROOT, glbPath), sha256, manifest: path.relative(ROOT, manifestPath) },
+  source: { asset: manifest.source, glb: inRepo(glbPath), sha256, manifest: inRepo(manifestPath) },
   bounds: { min: round(bmin), max: round(bmax) },
   regions: emitted.map(e => e.name),
   kinds: emitted.map(e => e.kind),
@@ -399,16 +413,22 @@ const model = {
   vertexBytes: VERTEX_BYTES,
   wideIndices: wide,
   seamMax: SEAM_CAP,
-  data: Buffer.from(bytes).toString("base64"),
+  packed,
   landmarks,
   regionAnchors,
   ...(sided ? { regionSources: Object.fromEntries(emitted.map(e => [e.name, e.sources])) } : {}),
   morphs: packedStates
 };
+{ // What the page unpacks must be what was packed, to the byte.
+  const ctx = vm.createContext({ atob });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/anatomy-decode.js"), "utf8"), ctx);
+  if (!Buffer.from(vm.runInContext("anatomyModelBytes", ctx)(model)).equals(Buffer.from(bytes)))
+    fail("js/anatomy-decode.js does not give back the packed geometry");
+}
 const name = manifest.global;
 const js = `/* ===========================================================================
    The ATLAS authored anatomy (${manifest.asset}) — GENERATED by
-   tools/anatomy/build-authored.mjs from ${path.relative(ROOT, glbPath)}
+   tools/anatomy/build-authored.mjs from ${inRepo(glbPath)}
    (sha256 ${sha256.slice(0, 16)}…). Do not edit by hand: edit
    ${manifest.source} in Blender, export it (${manifest.importer})
    and run \`npm run build:anatomy-authored\`.
@@ -416,8 +436,8 @@ const js = `/* =================================================================
    ${unique} vertices, ${indices.length / 3} triangles, ${emitted.length} regions. Centimetres,
    y up, +x the figure's left, +z its front.
 
-   The same shape as ANATOMY_MODEL (js/anatomy-model.js): \`data\` is the
-   vertex buffer then the index buffer (${wide ? "uint32" : "uint16"}), 14 bytes a vertex —
+   \`packed\` is the geometry, unpacked by anatomyModelBytes (js/anatomy-decode.js)
+   to the vertex buffer then the index buffer (${wide ? "uint32" : "uint16"}), 14 bytes a vertex —
    position 3×uint16 over bounds, normal 2×int16 octahedral, region's low
    byte, occlusion uint8, seam uint8, region's high byte (0 below 256
    regions). Every triangle lies in one region.
@@ -436,10 +456,18 @@ const js = `/* =================================================================
 const ${name} = Object.freeze(${JSON.stringify(model)});
 `;
 fs.writeFileSync(outPath, js);
-log("wrote " + path.relative(ROOT, outPath) + " (" + (js.length / 1024).toFixed(0) + " KB; raw " +
+log("wrote " + path.relative(ROOT, outPath) + " (" + (js.length / 1024).toFixed(0) + " KB; unpacked " +
     (bytes.length / 1024).toFixed(0) + " KB mesh + " +
     (packedStates.reduce((s, m) => s + m.data.length * 3 / 4, 0) / 1024).toFixed(0) + " KB states)");
 
+/** A path inside the repo, with forward slashes on every system. */
+function inRepo(p) { return path.relative(ROOT, p).split(path.sep).join("/"); }
+function asBytes(a) { return new Uint8Array(a.buffer, a.byteOffset, a.byteLength); }
+function decodedIndices(encoded, count) {
+  const out = new Uint32Array(count);
+  MeshoptDecoder.decodeIndexBuffer(asBytes(out), count, 4, encoded);
+  return out;
+}
 function octEncode(x, y, z) {
   const s = Math.abs(x) + Math.abs(y) + Math.abs(z);
   let ox = x / s, oy = y / s;

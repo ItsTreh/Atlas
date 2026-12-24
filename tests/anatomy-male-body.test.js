@@ -42,7 +42,7 @@ const QUADRICEPS = ["rectus-femoris", "vastus-medialis", "vastus-lateralis"];
 const margin = r => ZERO_MARGIN.has(r.atlasRegion) ? 0 : 3;
 const glbBytes = fs.readFileSync(path.join(ROOT, manifest.glb));
 
-const bytes = Buffer.from(MODEL.data, "base64");
+const bytes = Buffer.from(app.anatomyModelBytes(MODEL));
 const vertexBytes = MODEL.vertexCount * MODEL.vertexBytes;
 const indices = new Uint32Array(bytes.buffer.slice(bytes.byteOffset + vertexBytes, bytes.byteOffset + bytes.length));
 const regionOf = v => bytes[v * MODEL.vertexBytes + 10];

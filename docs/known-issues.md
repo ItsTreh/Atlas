@@ -9,8 +9,18 @@ When a run fixes an item, it moves it to **Fixed** with the PR number.
 Anything that is a design or product decision is never fixed by the run:
 it stays here and is flagged in the PR for you to decide.
 
+Before measuring speed, read *Method* and *What a run should raise, not
+skip* in `docs/performance-log.md`: load is measured over a simulated
+10 Mbit/s connection as well as from disk, and a big gain that changes the
+looks a little is brought to Tred, not dropped.
+
 ## Open
 
+- **First visit on the web: the screen is empty until every script has
+  arrived** (2026-12-24). About 1.9 s at 10 Mbit/s, longer on a slow phone
+  connection. The ATLAS title could show at once and the sculpture fade in
+  when it is ready. How that looks is a design call: Tred decides it before
+  it is built.
 - **Refine on the body: "The front" and "The back" only click on parts of
   their text** (Tred, 2026-12-13). On Targets, in the Refine step, the two
   side buttons (`.rf-f` in `js/targets-muscles.js`) don't react across their

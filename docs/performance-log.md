@@ -46,9 +46,42 @@ do, so a later run can rebuild them.
   model times `sculptureGroupSeams` and `buildAnatomyCartography` (first
   call and median of 9) and hashes their output, which must not change.
 
+- **Load over a network** (every run, beside the `file://` load). ATLAS is
+  going on the web, and a page opened from disk hides the one cost a
+  visitor feels most: the download. Serve the repo over `http://localhost`
+  with brotli (quality 9 or so, no cache; `file://` can't be throttled) at
+  **10 Mbit/s**, by CDP `Network.emulateNetworkConditions` or a server that
+  paces its writes. Record the compressed size of all files and of the
+  largest three, DOMContentLoaded, and how long the screen stays empty.
+  Judge every file by its compressed size: a file that costs nothing from
+  disk can still cost every visitor seconds.
+- **Looks, when a change can't be pixel-identical** (a lighter mesh, a
+  smaller texture). "0 pixels differ" rejects it unseen, so measure how
+  different it is instead: two `AnatomySculpture` renderers in one page, one
+  with each model, camera set straight from `SCULPTURE_SHOTS` (`cur`, no
+  tween, drag, light or flow time), at pixel ratio 2, every shot × both
+  themes × nothing and all 16 muscles lit. Draw the old model twice first:
+  that pair must differ by 0. Report the share of body pixels over 4 and
+  over 12 levels, the 8 × 8 blocks whose mean shade moves by more than 5,
+  the share of the region buffer that changed, and crops of the worst spots
+  side by side.
+
 Absolute numbers are SwiftShader's (a software GPU): every frame of the
 sculpture is GPU-bound at about 8–10 fps there, so frame times say more
 about a very slow machine than about a real one.
+
+## What a run should raise, not skip
+
+- **A big gain at a tiny visual cost is Tred's to decide.** Don't make it and
+  don't drop it: put the numbers and the side-by-side crops in the PR, and a
+  line in `docs/known-issues.md`. A strict "identical to `main`" rule once
+  hid the largest gain there was (2026-12-24 below).
+- **Question the inputs, not only the code**: how many triangles, how the
+  data is packed, what is downloaded and never used, and any setting that
+  turns an optimization off. `targetTriangles` sat at 0, "keep everything",
+  from September to 24 December.
+- **"Dropped, don't retry" holds only for how it was measured.** If the way
+  ATLAS is delivered or measured changes, those ideas are open again.
 
 ## Baseline (main at b16b04e, 2026-12-14)
 
@@ -68,6 +101,54 @@ about a very slow machine than about a real one.
 | `sculptureGroupSeams` / `buildAnatomyCartography` first call | ~100 ms / ~50 ms |
 
 ## Entries
+
+### 2026-12-24 · a lighter sculpture, packed for the web (with Tred, not a nightly run)
+
+Found by loading ATLAS as a visitor would, at 10 Mbit/s with brotli, before
+its first release: the screen stayed blank for about 5 s. Every earlier run
+had measured from `file://`, where 8 MB cost almost nothing.
+
+| Measure | Before | After |
+|---|---|---|
+| Sculpture's script, on disk / compressed | 8.5 MB / 3.5 MB | 1.3 MB / 0.91 MB |
+| All scripts and styles, compressed | 4.4 MB | 1.3 MB |
+| Sculpture downloaded, at 10 Mbit/s | 4.7 s | 1.4 s |
+| DOMContentLoaded, at 10 Mbit/s | 5.1 s | 1.9 s |
+| Triangles / vertices | 322,702 / 179,585 | 150,000 / 86,882 |
+| Geometry unpacked in memory | 6.1 MB | 2.9 MB |
+| One draw, 1440 × 900 at pixel ratio 2 (RTX 3060 Ti, median of 40) | 1.4 ms | 0.8 ms |
+
+One load each, on Tred's PC. Unpacking the geometry costs 12–24 ms (Node).
+No weaker device has been measured yet.
+
+Kept:
+- **The procedural figure deleted** (Tred's call): 0.45 MB compressed that no
+  visitor ever saw. The 2026-12-14 run had dropped the idea as "no
+  measurable change", true only from disk.
+- **The geometry packed** by meshoptimizer's codecs, unpacked in the page by
+  `js/anatomy-decode.js`. Lossless: the build and
+  `tests/anatomy-decode.test.js` check every byte. Raw geometry as base64
+  hardly compresses, so on its own this halves the download.
+- **150,000 triangles** (`targetTriangles`), region borders locked. The
+  simplifier also weighs the normals (`normalWeight`): by position alone, at
+  the same count, small facets showed beside the spine.
+
+Looks, over 216 frames (all 54 shots, both themes, nothing and everything
+lit), against the full mesh: 0.62 % of the body's pixels over 4 levels,
+0.17 % over 12, 203 blocks with a shifted shade in all the frames together
+(1,763 by position alone), 0.14 % of the region buffer changed. No
+difference seen in the worst spots enlarged, or by Tred.
+
+Tried and dropped:
+- 100,000 triangles: the rhomboid falls below the build's `minTriangles`
+  (100) for a region. Don't lower that limit to fit.
+- 200,000 triangles: 126 shifted blocks instead of 196 on the same
+  measure, for about 0.25 MB more. Not worth it.
+
+Ideas not tried yet:
+- The page still draws nothing until its last script has arrived (1.9 s at
+  10 Mbit/s): `docs/known-issues.md`.
+- A lighter mesh again on phones. Measure a real phone first.
 
 ### 2026-12-21 · nightly run (PR "Nightly break-and-fix 2026-12-21")
 
@@ -211,7 +292,8 @@ Tried and dropped (no gain, don't retry):
   segment maths dominates, not the lookups).
 - `sculptureGroupSeams`: skipping a seam whose bounding box lies farther
   off than the nearest so far: same output, no faster.
-- Leaving out `js/anatomy-model.js` (the procedural figure, 770 KB) when
+- (Overturned 2026-12-24: it was measured from disk only.) Leaving out
+  `js/anatomy-model.js` (the procedural figure, 770 KB) when
   the sculpture loads: no measurable change in any load time, only 770 KB
   less read; not worth a second loading path for the fallback.
 

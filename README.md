@@ -164,7 +164,6 @@ It's designed for desktop first. The phone design of Targets is finished ([`docs
 |---|---|
 | `index.html?start=off` | Skips the opening |
 | `index.html?start=carved` | A chosen opening: `cinematic`, `torso`, `carved`, `detail` or `monument` |
-| `index.html?anatomy=procedural` | The procedural figure that came before the sculpture |
 
 <details>
 <summary>Tests</summary>
@@ -197,11 +196,11 @@ assets/anatomy/Male_Body.blend         sculpted, and painted by hand in Blender:
   ▼  tools/anatomy/authored/male_body.py   cuts the mesh along the painted borders
 assets/anatomy/male-body.glb           one primitive per region
   ▼  tools/anatomy/build-authored.mjs
-js/anatomy-model-male-body.js          what the page loads
+js/anatomy-model-male-body.js          what the page loads: 150,000 triangles, packed
   ▼  js/anatomy-regions.js             region → one of the 16 muscle groups, or nothing
 ```
 
-Every training muscle is painted, so the sculpture selects all 16 groups. Some painted muscles that no program trains, such as those of the shin, are drawn but not selectable. The renderer is WebGL2 with a matte marble material. Without WebGL2, an SVG figure takes over. If the sculpture's file is missing, the procedural figure (`npm run build:anatomy`) stands in. A rigged copy, `Male_Body_rigged.blend` (59 bones), is being prepared for posing, and the app doesn't use it yet ([`docs/male-body-rig.md`](docs/male-body-rig.md)).
+Every training muscle is painted, so the sculpture selects all 16 groups. Some painted muscles that no program trains, such as those of the shin, are drawn but not selectable. The renderer is WebGL2 with a matte marble material. Without WebGL2, or if the sculpture's file is missing, an SVG figure takes over. A rigged copy, `Male_Body_rigged.blend` (59 bones), is being prepared for posing, and the app doesn't use it yet ([`docs/male-body-rig.md`](docs/male-body-rig.md)).
 
 </details>
 
@@ -237,8 +236,8 @@ js/                      ── data and logic: no page code, all tested ──
   storage.js             saves your inputs in the browser, and restores them
 
                          ── the figure ──
-  anatomy-load.js        loads the sculpture, unless ?anatomy=procedural
-  anatomy-model*.js      the procedural figure and the sculpture (generated)
+  anatomy-model-male-body.js  the sculpture, packed (generated)
+  anatomy-decode.js      unpacks it (meshoptimizer's codecs, MIT)
   anatomy-regions.js     region → app muscle
   anatomy-sculpture.js   the WebGL2 renderer, its camera shots and the lamp
   anatomy-cartography.js the surface samples the traces flow along
@@ -339,6 +338,6 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 
 The code is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version for others, including as a website, you must offer them its source.
 
-The Male_Body sculpture is **not** under the AGPL: it is all rights reserved. That covers its `.blend` files (including the rigged one), the paint image and its colour key, the `.glb`, the manifest and `js/anatomy-model-male-body.js`; [ASSETS-LICENSE.md](ASSETS-LICENSE.md) lists them. Without the sculpture, ATLAS falls back to the procedural figure, which is AGPL like the rest of the code. The clips in `.github/readme/` show the sculpture and are all rights reserved with it.
+The Male_Body sculpture is **not** under the AGPL: it is all rights reserved. That covers its `.blend` files (including the rigged one), the paint image and its colour key, the `.glb`, the manifest and `js/anatomy-model-male-body.js`; [ASSETS-LICENSE.md](ASSETS-LICENSE.md) lists them. Without the sculpture, ATLAS falls back to the SVG figure, which is AGPL like the rest of the code. The clips in `.github/readme/` show the sculpture and are all rights reserved with it.
 
 Cormorant Garamond is © the Cormorant Project Authors, under the [SIL Open Font License 1.1](fonts/cormorant-garamond/OFL.txt).
