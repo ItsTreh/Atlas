@@ -183,6 +183,8 @@ The [Vitest](https://vitest.dev) suites run the app's own files unchanged, loadi
 
 ## How it's built
 
+The published site is these same files on Cloudflare: [docs/hosting.md](docs/hosting.md).
+
 Plain HTML, CSS and JavaScript, loaded as classic scripts in dependency order, with no framework, bundler or modules. That's why it opens from `file://`. The data stays apart from the UI: views read and write one shared state (`routine`, and `routine.selection` for the targets), and nothing keeps its own copy.
 
 <details>
