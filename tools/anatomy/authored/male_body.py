@@ -23,7 +23,7 @@ however large or thin the faces. Small islands are absorbed. Faces no paint
 names are "body".
 
   1. align   the figure faces -y in Blender, as the glTF export expects;
-             scaled so floor-to-neck-cut matches the procedural figure
+             scaled so floor-to-neck-cut is NECK_CUT
              (157.5 cm), centred on the midline, its chest centred front
              to back
   2. regions the painted regions, cut along their borders; the rest body
@@ -46,7 +46,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 SOURCE = os.environ.get("ATLAS_MALE_BODY_SOURCE", os.path.join(ROOT, "assets", "anatomy", "Male_Body.blend"))
 OBJECT = "male-body"
 TARGET = int(os.environ.get("ATLAS_TARGET_TRIANGLES", "0"))     # 0: keep every triangle
-NECK_CUT = 157.5            # the procedural figure's neck cut, cm
+NECK_CUT = 157.5            # floor to neck cut, cm
 STONE = "atlas-stone"       # the sculpture's own material, exported as body
 BODY = "body"
 PAINT = os.path.join(ROOT, "assets", "anatomy", "Male_Body.paint.json")
@@ -236,7 +236,7 @@ def painted(me):
 
 
 def align(me):
-    """Step 1, in place: the figure scaled to the procedural one and centred.
+    """Step 1, in place: the figure scaled to NECK_CUT and centred.
     Returns the scale."""
     co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
     z0 = co[:, 2].min()

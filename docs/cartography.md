@@ -168,6 +168,6 @@ or build step is needed for any of this.
 
 In a browser, check both themes; hover over time; the still selected state;
 keyboard and reduced motion; Front/Back and the drag; narrow layouts; program
-and session previews; context restoration; both fallbacks (`?anatomy=procedural`
-and no WebGL). There should be no WebGL errors, and continuous drawing should
+and session previews; context restoration; the SVG fallback
+(no WebGL). There should be no WebGL errors, and continuous drawing should
 stop when pointer exploration ends or the document is hidden.

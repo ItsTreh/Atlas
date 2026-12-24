@@ -1,7 +1,7 @@
 /* ===========================================================================
    Anatomy regions → the app's muscles.
 
-   The sculpture (js/anatomy-model.js) is made of anatomical regions with
+   The sculpture (js/anatomy-model-male-body.js) is made of anatomical regions with
    stable names — "pectoralis-major", "vastus-medialis"… — and knows
    nothing about the app. This table is the one bridge between the two: it
    says which of the app's muscles (MUSCLES, model.js) each region belongs
@@ -13,17 +13,15 @@
      the renderer draws for each region
 
    null marks a region that is drawn but not selectable: the app has no
-   training muscle for it (the neck, the shin, the lower soleus).
+   training muscle for it (the shin, the lower soleus).
    The form — the armature under the muscles, hands, feet, bone and tendon — is the region "body" and
    is never selectable.
 
    To make a muscle selectable in finer detail later, give it its own id in
    MUSCLES and point its regions at it; the model does not change.
 
-   A group region stands for several anatomical ones where a sculpture does
-   not separate them: the procedural figure's adductor group is one region
-   ("adductors"). On Male_Body the thigh and calf muscles are painted muscle
-   by muscle.
+   Male_Body is painted muscle by muscle. Where a sculpture did not separate
+   some muscles, one group region could stand for them.
    ========================================================================= */
 
 const ANATOMY_REGIONS = Object.freeze({
@@ -57,8 +55,6 @@ const ANATOMY_REGIONS = Object.freeze({
   "extensor-pollicis-brevis": "forearms",
   // An elbow extensor, but it lies on the forearm and reads as part of it.
   "anconeus":             "forearms",
-  "forearm-flexors":      "forearms",
-  "forearm-extensors":    "forearms",
   "rectus-femoris":       "quads",
   "vastus-lateralis":     "quads",
   "vastus-medialis":      "quads",
@@ -71,9 +67,7 @@ const ANATOMY_REGIONS = Object.freeze({
   // nerve, trained by Romanian deadlifts and deep squats.
   "adductor-magnus":      "hamstrings",
   "gluteus-maximus":      "glutes",
-  "gluteus-medius":       "glutes",
   "tensor-fasciae-latae": "glutes",
-  "adductors":            "adductors",
   "gracilis":             "adductors",
   "pectineus":            "adductors",
   "adductor-longus":      "adductors",
@@ -90,7 +84,6 @@ const ANATOMY_REGIONS = Object.freeze({
   // (like the serratus below).
   "tibialis-anterior":    null,
   "extensor-digitorum-longus": null,
-  "fibularis":            "calves",
   "rectus-abdominis":     "abs",
   "external-oblique":     "obliques",
   // It moves the shoulder blade forward and turns it up, so overhead presses
@@ -98,8 +91,7 @@ const ANATOMY_REGIONS = Object.freeze({
   "serratus-anterior":    "shoulders",
   "erector-spinae":       "lower-back",
   // The main hip flexor, trained by leg raises, which the app counts as Abs.
-  "iliopsoas":            "abs",
-  "sternocleidomastoid":  null
+  "iliopsoas":            "abs"
 });
 
 /* Catch a mismatch at load: a region pointing at a muscle that does not
@@ -111,7 +103,7 @@ const ANATOMY_REGIONS = Object.freeze({
 })();
 
 /**
- * Checks a model in the ANATOMY_MODEL shape against the table: every
+ * Checks a model against the table: every
  * region it calls a muscle must be listed. A model may hold only some of
  * the listed regions, and "form" regions (bone, tendon, a cut) of its own.
  */
@@ -121,4 +113,3 @@ function validateAnatomyModel(model) {
       console.error("Anatomy region " + region + " is not in ANATOMY_REGIONS");
   });
 }
-if (typeof ANATOMY_MODEL === "object") validateAnatomyModel(ANATOMY_MODEL);

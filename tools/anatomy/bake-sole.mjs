@@ -17,10 +17,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const W = 112, H = 208, PER_CM = 5, SLOPE = 1.7, MOST = 12;
 const ANKLE = 9, GROUND = 2.5, REACH = 40;   // cm, cm, px
 
-const context = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(ROOT, "js/anatomy-model-male-body.js"), "utf8"), context);
+const context = vm.createContext({ atob });
+for (const f of ["js/anatomy-decode.js", "js/anatomy-model-male-body.js"])
+  vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), context);
 const M = vm.runInContext("ANATOMY_MODEL_MALE_BODY", context);
-const bytes = Buffer.from(M.data, "base64"), VERTEX = 14, lo = M.bounds.min, hi = M.bounds.max;
+const bytes = Buffer.from(vm.runInContext("anatomyModelBytes", context)(M)), VERTEX = 14, lo = M.bounds.min, hi = M.bounds.max;
 const place = new Float32Array(M.vertexCount * 3);
 for (let i = 0; i < M.vertexCount; i++)
   for (let k = 0; k < 3; k++) place[i * 3 + k] = lo[k] + bytes.readUInt16LE(i * VERTEX + k * 2) / 65535 * (hi[k] - lo[k]);

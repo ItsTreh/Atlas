@@ -23,7 +23,8 @@ const VIEW_FILES = new Set([
   "anatomy.js", "anatomy-sculpture.js", "anatomy-stage.js", "render.js", "stages.js", "targets.js",
   "targets-muscles.js", "targets-train.js", "flow-front.js",
   "workout-view.js", "measure-view.js", "soft-ground.js", "nutrition-view.js", "week-view.js", "start.js", "app.js",
-  "boot.js", "anatomy-load.js"
+  "boot.js",
+  "anatomy-model-male-body.js"    // over 1 MB of geometry: a test that needs it names it in `extra`
 ]);
 
 /* The globals tests can use. Adding a name here is all it takes to expose one. */
@@ -44,7 +45,7 @@ const EXPORTS = [
   "WORKOUT", "WorkoutBuilder", "Workout", "LIFT_KINDS", "COMPOUND_MOVEMENTS",
   "WeeklyRoutine", "Scheduler", "TRAINING_DAYS_RANGE", "SPLITS",
   "BodyMeasure", "MEASURE_LIMITS", "RESTING_BURN", "restingBurn", "feetInches",
-  "ANATOMY_MODEL", "ANATOMY_REGIONS", "isReload", "RELOAD_GAP_MS", "forgetJourney", "JOURNEY_KEYS"
+  "ANATOMY_REGIONS", "anatomyModelBytes", "base64Bytes", "isReload", "RELOAD_GAP_MS", "forgetJourney", "JOURNEY_KEYS"
 ];
 
 /** The logic scripts, in index.html order. */
@@ -65,7 +66,7 @@ export function logicScripts() {
 export function loadApp({ extra = [], exports = [], globals = {} } = {}) {
   const errors = [];
   const context = vm.createContext({
-    ...globals,
+    atob, ...globals,
     console: { ...console, error: (...args) => errors.push(args.join(" ")) }
   });
   for (const src of [...logicScripts(), ...extra]) {

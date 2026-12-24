@@ -17,7 +17,7 @@
    with a `preview(ids)` method; it fills `mount` itself, follows the
    selection on its own, and sizes itself to the mount (see
    .anatomy-viewport in the CSS). The stage hands every renderer the same
-   `model` (the anatomy, in the ANATOMY_MODEL shape); a renderer that draws
+   `model` (the anatomy, as build-authored.mjs writes it); a renderer that draws
    its own figure ignores it. A renderer may have a static
    `supported(model)`; the stage mounts the first one that is supported and
    starts without an error. A renderer that stops being able to draw later
@@ -38,7 +38,7 @@
 class AnatomyStage {
   /**
    * @param root            the .anatomy-stage element
-   * @param opts.model      the anatomy to draw; ANATOMY_MODEL when left out
+   * @param opts.model      the anatomy to draw; null when there is none
    * @param opts.renderers  renderer classes in order of preference
    * @param opts.onHover    called with a Muscle when one is pointed at or
    *                        focused, and with null when it is left
@@ -46,7 +46,7 @@ class AnatomyStage {
    *                        is turned to, and whether a drag has turned it off
    * @param opts.onChange   called when a different renderer takes over
    */
-  constructor(root, selection, { model = typeof ANATOMY_MODEL === "object" ? ANATOMY_MODEL : null,
+  constructor(root, selection, { model = null,
                                  renderers = [AnatomySculpture, AnatomyFigure], onHover, onTurn, onChange } = {}) {
     this.root = root;
     this.mount = root.querySelector("[data-anatomy-mount]");

@@ -13,7 +13,7 @@ One sculpture runs through all four, its camera moving between stages (`docs/red
 
 ## Hard constraints
 
-- **The page opens straight from disk (`file://`).** It uses plain HTML, CSS and JS as classic scripts, with no framework, bundler, modules or server. Generated models are classic scripts too (`js/anatomy-model*.js`). Never break this.
+- **The page opens straight from disk (`file://`).** It uses plain HTML, CSS and JS as classic scripts, with no framework, bundler, modules or server. The generated model is a classic script too (`js/anatomy-model-male-body.js`). Never break this.
 - **The data stays apart from the UI.** Views read and write shared state (`routine`, `routine.selection`). `MuscleSelection` (`js/selection.js`) is the one source of truth for targets, so nothing keeps its own copy.
 - **Every calorie, protein or progress figure is labelled an estimate** and shows how it was worked out. The app never promises a physique by a date.
 - **Never loosen size, triangle or region tests silently.** If a test has to change, say so and explain why.
@@ -23,7 +23,6 @@ One sculpture runs through all four, its camera moving between stages (`docs/red
 
 ```sh
 npm test                                   # Vitest: logic and anatomy model tests
-npm run build:anatomy                      # procedural figure → js/anatomy-model.js
 npm run build:anatomy-authored assets/anatomy/male-body.manifest.json
                                            # male-body.glb → js/anatomy-model-male-body.js
 npm run build:sole                         # the sculpture's left sole → js/marble-sole.js (Nutrition's
@@ -31,8 +30,6 @@ npm run build:sole                         # the sculpture's left sole → js/ma
 ```
 
 Blender 5.2.2 is **not on PATH**, so use `/Applications/Blender.app/Contents/MacOS/Blender`. Run it headless with `-b --factory-startup --python <script>`, and set `PYTHONDONTWRITEBYTECODE=1` so no `__pycache__` lands in the repo.
-
-The page shows the Male_Body sculpture. To see the procedural figure it replaced, open `index.html?anatomy=procedural`.
 
 ## Anatomy pipeline (Male_Body)
 
@@ -43,13 +40,15 @@ assets/anatomy/Male_Body.blend      the sculpture; hand-edited, the source of tr
   ▼  tools/anatomy/authored/male_body.py   (Blender; only READS the .blend)
 assets/anatomy/male-body.glb        one primitive per region
   ▼  tools/anatomy/build-authored.mjs + male-body.manifest.json
-js/anatomy-model-male-body.js       what the page loads
+js/anatomy-model-male-body.js       what the page loads, packed; js/anatomy-decode.js unpacks it
   ▼  js/anatomy-regions.js          region id → app muscle id (16 muscles, model.js)
 ```
 
 **Every region is painted.** The user paints in Blender's Texture Paint into `Male_Body.paint.png` (on the UV map `Paint`; the model's own `UVMap` is unused), one colour per region, and `Male_Body.paint.json` maps each hex colour to a region id. Several colours may map to one region, so a touch-up in another shade must be keyed. Faces no paint names are `body`. At export, `male_body.py` reads borders straight from the image and cuts the mesh along them, so a border runs where the brush went (details in its docstring). It stops with an error if the image or the UV map is missing.
 
 The regions painted so far are listed at the start of each session by a SessionStart hook (`tools/claude/session-context.sh`, which reads `Male_Body.paint.json`), so they're never written down here.
+
+**The build lightens the mesh** to `targetTriangles` in the manifest (150,000 of the sculpture's 322,702; the user's call, 2026-12-24), keeping every region border and weighing the shading. ATLAS is going on the web, so judge any file the page loads by its compressed size, not by how it opens from disk (`docs/performance-log.md`).
 
 **Adding a painted muscle:**
 1. The user paints, saves the image (Image > Save; Ctrl+S saves only the .blend), then gives the colour and the muscle. Check the colour as stored in the image, since Blender's picker can show a different hex.
@@ -65,7 +64,7 @@ The regions painted so far are listed at the start of each session by a SessionS
 ## Anatomy rules (from the user)
 
 - **Anatomical accuracy is the basis.** Every clickable area selects the muscle actually under it. Where there's no muscle (bone, tendon, the kneecap, the point of the elbow), nothing is selectable. Decide borders by anatomy, not by what a user might expect to click. Explain surface anatomy that isn't obvious instead of quietly "fixing" it against the anatomy.
-- **Keep region ids stable**, and keep group regions where a sculpture shows one mass (the procedural figure's `adductors`). Male_Body paints its muscles one by one and selects all 16 app muscles. The adductor magnus selects Hamstrings: its visible rear part is the "fourth hamstring". Finer sub-regions may sit under them later.
+- **Keep region ids stable**, and keep group regions where a sculpture shows one mass. Male_Body paints its muscles one by one and selects all 16 app muscles. The adductor magnus selects Hamstrings: its visible rear part is the "fourth hamstring". Finer sub-regions may sit under them later.
 - **The user prefers one muscle, one change.** Every muscle is painted; polishing the borders is what's left, still one muscle at a time.
 - **The serratus anterior selects Shoulders and the iliopsoas Abs** (the user's call, 2026-10-13). The serratus moves the shoulder blade forward and up, trained by presses and push-ups, so not Obliques; the iliopsoas is the hip flexor, trained by leg raises. Painted muscles no program trains stay drawn but not selectable (`null`): the tibialis anterior, extensor digitorum longus, flexor digitorum longus and the lower soleus (`soleus-lower`). Calves is the gastrocnemius and upper soleus only. The zoom plan is in `docs/anatomy-levels.md`.
 
@@ -88,7 +87,7 @@ In progress: **the maths of Targets, based on scientific research.** `docs/train
 6. **Connect it to Build Your Week.** The generated plan uses the new targets and counts; changing a priority makes a meaningful, predictable difference. Deliverable: working end-to-end behaviour within the existing schedule constraints.
 7. **Show useful feedback.** Whether each muscle's planned volume is below, within or above its range, with indirect credit marked as an estimate. Deliverable: a restrained UI addition, not a dashboard.
 
-**The anatomy architecture is hybrid.** An authored Blender mesh is the visible body. The existing renderer (`js/anatomy-sculpture.js`), picking, region table, `MuscleSelection`, accessibility layer and SVG fallback all stay. The procedural figure stays as the fallback (if the sculpture's file fails to load, or with `?anatomy=procedural`).
+**The anatomy architecture is hybrid.** An authored Blender mesh is the visible body. The existing renderer (`js/anatomy-sculpture.js`), picking, region table, `MuscleSelection`, accessibility layer and SVG fallback all stay. The SVG figure is the only fallback (no WebGL2, or the sculpture's file fails to load); the procedural figure was deleted at the user's request (2026-12-24).
 
 **Future plans, not to build yet:**
 - zooming into a muscle group reveals finer selectable parts (e.g. the heads of the chest). The cartography's detail mode is the hook for it.

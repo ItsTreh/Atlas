@@ -1,16 +1,14 @@
 /* ===========================================================================
    Ambient occlusion for an authored mesh, by ray casting (no dependencies).
 
-   The procedural build bakes occlusion from its distance field; an authored
-   mesh has no field, so each vertex instead casts rays over its hemisphere
-   and measures how soon they hit the sculpture:
+   Each vertex casts rays over its hemisphere and measures how soon they hit
+   the sculpture:
 
      near   rays stopped within NEAR cm   — creases, grooves between muscles
      far    rays stopped within FAR cm    — hollows: the armpit, under the arm
 
    occlusion = (1 − NEAR_WEIGHT · near) · (1 − FAR_WEIGHT · far), 1 = open.
-   The weights are tuned so the authored figure and the procedural one sit
-   in the same tonal range under the renderer's light.
+   The weights are tuned by eye under the renderer's light.
    ========================================================================= */
 
 export const OCCLUSION = { rays: 64, near: 2.2, far: 12, nearWeight: 0.85, farWeight: 0.7, lift: 0.02 };

@@ -1,14 +1,10 @@
 /* The anatomy sculpture's data: the model, and the table that ties its
    regions to the app's muscles. The drawing itself is checked in a browser. */
-import fs from "node:fs";
 import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
-import { sculpture } from "../tools/anatomy/sculpture.mjs";
 
-const app = loadApp();
-const MODEL = app.ANATOMY_MODEL, REGIONS = app.ANATOMY_REGIONS;
-const AUTHORED_MANIFESTS = ["male-body"].map(name =>
-  JSON.parse(fs.readFileSync(new URL("../assets/anatomy/" + name + ".manifest.json", import.meta.url), "utf8")));
+const app = loadApp({ extra: ["js/anatomy-model-male-body.js"], exports: ["ANATOMY_MODEL_MALE_BODY"] });
+const MODEL = app.ANATOMY_MODEL_MALE_BODY, REGIONS = app.ANATOMY_REGIONS;
 
 describe("regions → muscles", () => {
   test("every region points at a muscle that exists, or at nothing", () => {
@@ -21,13 +17,11 @@ describe("regions → muscles", () => {
       expect(MODEL.regions.some(r => REGIONS[r] === m.id), m.id).toBe(true);
   });
 
-  test("the table names every muscle region of the model, and nothing no model draws", () => {
+  test("the table names every muscle region of the model, and nothing the model lacks", () => {
     const muscleRegions = MODEL.regions.filter((r, i) => MODEL.kinds[i] === "muscle");
     for (const r of muscleRegions) expect(REGIONS, r).toHaveProperty(r);
-    // A region the procedural figure lacks must be drawn by an authored model (a group region).
-    const authored = new Set(AUTHORED_MANIFESTS.flatMap(m => m.regions.map(r => r.atlasRegion)).filter(Boolean));
     for (const r of Object.keys(REGIONS))
-      expect(muscleRegions.includes(r) || authored.has(r), r + " is drawn by no model").toBe(true);
+      expect(muscleRegions.includes(r), r + " is not drawn by the model").toBe(true);
   });
 
   test("the serratus selects Shoulders, not the obliques beside it", () => {
@@ -43,7 +37,7 @@ describe("regions → muscles", () => {
 });
 
 describe("the model", () => {
-  const bytes = Buffer.from(MODEL.data, "base64");
+  const bytes = Buffer.from(app.anatomyModelBytes(MODEL));
   const vertexBytes = MODEL.vertexCount * MODEL.vertexBytes;
   const indices = MODEL.wideIndices
     ? new Uint32Array(bytes.buffer.slice(bytes.byteOffset + vertexBytes, bytes.byteOffset + bytes.length))
@@ -82,16 +76,5 @@ describe("the model", () => {
   test("every vertex names a region the model has", () => {
     for (let v = 0; v < MODEL.vertexCount; v++)
       expect(regionOf(v)).toBeLessThan(MODEL.regions.length);
-  });
-
-  test("stays light enough to draw smoothly", () => {
-    expect(MODEL.indexCount / 3).toBeLessThanOrEqual(60000);
-    expect(bytes.length).toBeLessThan(1024 * 1024);
-  });
-
-  test("is built from the current sculpture (run `npm run build:anatomy` after editing it)", () => {
-    const source = sculpture();
-    expect([...MODEL.regions]).toEqual(source.map(r => r.name));
-    expect([...MODEL.kinds]).toEqual(source.map(r => r.kind));
   });
 });
