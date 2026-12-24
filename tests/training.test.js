@@ -1,4 +1,4 @@
-/* Workouts: selected muscles become practical, tier-led, non-redundant sessions. */
+/* Workouts: selected muscles become practical, well-chosen, non-redundant sessions. */
 import { describe, expect, test } from "vitest";
 import { loadApp, generatedWeek } from "./load-app.js";
 
@@ -31,11 +31,11 @@ describe.each(PROGRAMS)("%s", program => {
 });
 
 describe("priorities", () => {
-  test("the best tier comes first", () => {
+  test("the starting exercise comes first", () => {
     const { routine } = generatedWeek(app, { program: "push", sessions: 2 });
     const chestDay = routine.sessions.find(s => s.block.muscles.some(m => m.id === "chest"));
     const chest = chestDay.workout.entriesFor("chest");
-    expect(chest[0].exercise.name).toBe("Machine Chest Press");   // the only S+
+    expect(chest[0].exercise.name).toBe("Machine Chest Press");
   });
 
   test("not every exercise for a muscle is used", () => {
@@ -55,6 +55,75 @@ describe("priorities", () => {
     const { routine } = generatedWeek(app, { program: "chest-triceps", sessions: 2 });
     const chestDay = routine.sessions.find(s => s.workout.entriesFor("chest").length);
     expect(chestDay.workout.assistedSets("triceps")).toBeGreaterThan(0);
+  });
+});
+
+describe("every part of a muscle (MUSCLE_PARTS)", () => {
+  const names = r => r.sessions.flatMap(s => s.workout.entries.map(e => e.exercise));
+  const trained = (r, id) => app.MUSCLE_PARTS[id].filter(p => names(r).some(e =>
+    e.trainsPrimarily(id) && p.movements.includes(e.movement))).map(p => p.part);
+
+  test("a week with room trains all of them", () => {
+    for (const [program, id, parts] of [
+      ["push", "shoulders", ["side", "rear"]], ["shoulders-arms", "shoulders", ["side", "rear", "front"]],
+      ["legs", "quads", ["outer muscles", "rectus femoris"]], ["legs", "hamstrings", ["knee", "hip"]],
+      ["shoulders-arms", "forearms", ["inside", "outside"]], ["pull", "traps", ["upper", "middle and lower"]]])
+      for (const sessions of [3, 4, 5]) {
+        const { routine } = generatedWeek(app, { program, sessions, minutes: 75 });
+        expect(trained(routine, id), program + " " + id + " " + sessions).toEqual(expect.arrayContaining(parts));
+      }
+  });
+
+  test("quads with room for one exercise get a press or squat, not only a leg extension", () => {
+    for (const program of ["lower", "legs", "full-body"]) for (const sessions of [2, 3, 4]) {
+      const { routine } = generatedWeek(app, { program, sessions, minutes: 45 });
+      const got = trained(routine, "quads");
+      // Unless the glutes, which every press and squat also trains, have had their week's sets.
+      const glutes = routine.weeklyVolume().rows.find(x => x.muscle.id === "glutes").sets;
+      if (got.length && glutes < routine.plannedWeeklySets().get("glutes"))
+        expect(got, program + " " + sessions).toContain("outer muscles");
+    }
+  });
+
+  test("the chest's presses are the front of the shoulder: no overhead press goes before the side and rear", () => {
+    const { routine } = generatedWeek(app, { program: "push", sessions: 2, minutes: 60 });
+    expect(names(routine).some(e => e.movement === "overhead-press")).toBe(false);
+  });
+});
+
+describe("a session already in the week", () => {
+  test("its sets are counted once when an exercise is added to it", () => {
+    const { routine } = generatedWeek(app, { program: "upper", sessions: 3, minutes: 60 });
+    const builder = new app.WorkoutBuilder(routine.sessions, 60, routine.plannedWeeklySets());
+    builder.build();
+    for (const s of builder.sessions) for (const id of builder.targets.keys())
+      expect(builder.creditSoFar(id, s.workout)).toBeCloseTo(builder.weekCredit(id), 6);
+  });
+});
+
+describe("what the plan never picks by itself", () => {
+  test("an exercise tested and found to do little stays a swap", () => {
+    for (const program of PROGRAMS) for (const sessions of [2, 4, 6]) {
+      const { routine } = generatedWeek(app, { program, sessions, minutes: 90 });
+      for (const s of routine.sessions) for (const e of s.workout.entries)
+        expect(app.choiceStep(e.exercise, e.muscleId), e.exercise.name).toBeLessThan(app.CHOICE_STEPS.swapOnly);
+    }
+  });
+});
+
+describe("exercises with sets of their own length", () => {
+  test("a side plank is counted in seconds", () => {
+    const w = new app.Workout([], []);
+    w.add("obliques", app.EXERCISE_BY_NAME.get("Side Plank"));
+    w.add("obliques", app.EXERCISE_BY_NAME.get("Cable Woodchop"));
+    expect(w.entries.map(e => e.reps)).toEqual(["20–40 s", "10–15"]);
+  });
+
+  test("a bodyweight squat takes more repetitions than a loaded one", () => {
+    const w = new app.Workout([], []);
+    w.add("quads", app.EXERCISE_BY_NAME.get("Bodyweight Squat"));
+    w.add("glutes", app.EXERCISE_BY_NAME.get("45-Degree Leg Press"));
+    expect(w.entries.map(e => e.reps)).toEqual(["15–30", "6–10"]);
   });
 });
 

@@ -37,7 +37,7 @@ under **Seen in passing** and don't investigate it.
 | `ui-ux` | How it looks and reads: both themes, every breakpoint, alignment, type, overflow, motion quality. | Behaviour |
 | `anatomy` | Does every point of the body select the muscle under it, in every view and renderer, and stay in sync with the selection and the programs? | Rendering quality |
 | `anatomy-implementation` | Rendering: camera shots, transitions of the sculpture, cartography, picking buffer, context loss, frame cost, load time. | Which muscle a region should be |
-| `training` | Are the workouts right: exercise choice, tiers, sets, minutes, movements, edits? | Placement in the week |
+| `training` | Are the workouts right: exercise choice, sets, minutes, movements, edits? | Placement in the week |
 | `nutrition` | Are the figures right and honest: calories, protein, meals, ideas, units, floor? | The view's look |
 | `schedule` | Is the week right: busy hours, days off, recovery, frequency, moves, meals on the grid, stale warning? | Exercise choice |
 | `architect` | Code health: duplicated state, logic in views, globals, dead code, docs that no longer match the code. Cost outside the renderer: redraws, generation, startup, memory. Readiness for stored user data. | Runtime bugs; the sculpture's frame cost (`anatomy-implementation`) |

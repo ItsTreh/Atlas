@@ -8,9 +8,12 @@
    file's "Set-credit table"; so far only its rows backed by measured growth
    are here. A row applies to the exercise that was measured: a variant nobody
    measured keeps the flat default, even when it shares the movement (the
-   user's rule, 2026-10-30). The flat default is 1 for a primary muscle,
-   PLANNER_CONFIG.secondaryCredit for an assisting one. What is held at the
-   default for want of evidence is listed under "Evidence wanted" in that file.
+   user's rule, 2026-10-30). The default is the exercise's step in the
+   catalogue (docs/exercise-research.md, section 3): 1 for a muscle it trains
+   fully, PLANNER_CONFIG.secondaryCredit for half, PLANNER_CONFIG.minorCredit
+   for a little. Those steps are ATLAS's estimates, by movement. What is held
+   at the default for want of evidence is listed under "Evidence wanted" in
+   docs/training-evidence.md.
 
    A credit of 0 is one of two things, and the row says which (`zero`):
      measured     growth was measured and the muscle did not change
@@ -22,7 +25,7 @@
                   now (squat → Adductors takes the flat default, the user's
                   call, 2026-10-30); the check stays for a real case.
 
-   Not read by the planner yet: Workout still counts the flat default.
+   The planner counts every set through setCredit() (workouts.js).
    ========================================================================= */
 
 const CREDIT_STEPS = Object.freeze([1, 0.5, 0.25, 0]);
@@ -42,7 +45,7 @@ const SET_CREDIT = Object.freeze([
   { exercises: ["1-Arm Dumbbell Row"], muscle: "biceps", credit: 0.5, tier: "B",
     basedOn: ["pull-biceps-growth"],
     how: "One-arm dumbbell rows grew the elbow flexors 0.47 as much as curls; rounded to 0.5." },
-  { exercises: ["Wide-Grip Lat Pulldown"], muscle: "biceps", credit: 0.5, tier: "B+D",
+  { exercises: ["Lat Pulldown"], muscle: "biceps", credit: 0.5, tier: "B+D",
     basedOn: ["pull-biceps-growth"],
     how: "Wide-grip pulldowns grew the elbow flexors about as much as curls, but rows gave " +
          "0.47 in another trial; held at the lower end until the trials agree, ATLAS's choice." },
@@ -67,11 +70,14 @@ const SET_CREDIT = Object.freeze([
          "keeps the flat default (the user's decisions, 2026-10-29 and 2026-10-30)." },
 
   // hips
-  { exercises: ["45-Degree Back Extension"], muscle: "hamstrings", credit: 0.5, tier: "B+D",
+  { exercises: ["Barbell Hip Thrust"], muscle: "glutes", credit: 1, tier: "B",
+    basedOn: ["squat-vs-hip-thrust"],
+    how: "Barbell hip thrusts grew the glutes about as much as back squats." },
+  { exercises: ["45-Degree Back Extension"], muscle: "hamstrings", credit: 1, tier: "B",
     basedOn: ["hip-extension-hamstrings"],
-    how: "A 45-degree hip extension grew the biceps femoris long head more than Nordic " +
-         "curls, in one trial read in abstract only; held at the flat 0.5 until it is read " +
-         "in full and replicated (the user's call, 2026-10-30)." },
+    how: "A 45-degree hip extension grew all four hamstring muscles, the biceps femoris long " +
+         "head more than Nordic curls did. It was held at 0.5 until the trial had been read " +
+         "further (docs/exercise-research.md, 2026-12-24)." },
 
   // single joint
   { exercises: ["Leg Extension"], muscle: "quads", credit: 1, tier: "B",
@@ -96,17 +102,20 @@ const SET_CREDIT_INDEX = new Map();      // "exercise name|muscle" → row
 
 /**
  * What one set of `exercise` counts for `muscleId`: { credit, tier, how, row }.
- * A row in SET_CREDIT wins; otherwise the flat default, with no tier: 1 for a
- * primary muscle, secondaryCredit for an assisting one, 0 for any other.
+ * A row in SET_CREDIT wins; otherwise the exercise's step in the catalogue,
+ * with no tier: 1, secondaryCredit, minorCredit, or 0 for any other muscle.
  */
 function setCredit(exercise, muscleId) {
   const row = SET_CREDIT_INDEX.get(exercise.name + "|" + muscleId);
   if (row) return { credit: row.credit, tier: row.tier, how: row.how, row };
   if (exercise.trainsPrimarily(muscleId))
-    return { credit: 1, tier: null, how: "Flat default for the muscle it mainly trains.", row: null };
-  if (exercise.assists(muscleId))
+    return { credit: 1, tier: null, how: "A full set for the muscle it mainly trains.", row: null };
+  if (exercise.secondary.includes(muscleId))
     return { credit: configValue("secondaryCredit"), tier: null,
-             how: "Flat default for an assisting muscle, not yet reviewed.", row: null };
+             how: "ATLAS's estimate for a muscle it helps train: about half.", row: null };
+  if (exercise.minor.includes(muscleId))
+    return { credit: configValue("minorCredit"), tier: null,
+             how: "ATLAS's estimate for a muscle it helps train: a little.", row: null };
   return { credit: 0, tier: null, how: "", row: null };
 }
 

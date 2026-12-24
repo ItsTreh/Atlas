@@ -249,9 +249,10 @@ describe("the final plan", () => {
 
   test("spare days become rest days instead of repeating a focus", () => {
     // The plan adds a session to a muscle only while each session keeps four or more
-    // sets: Push has four worthwhile days whatever number is asked for (4 to 7).
+    // sets: Push has three worthwhile days whatever number is asked for (4 to 7). It was
+    // four until 2026-12-24, when the fourth held two sets of triceps and nothing else.
     const { routine, result } = generatedWeek(app, { program: "push", sessions: 6 });
-    expect(routine.sessions.length).toBe(4);
+    expect(routine.sessions.length).toBe(3);
     expect(result.reason).toBe("rest");
     expect(routine.nutrition.load.sessionsPerWeek).toBe(routine.sessions.length);
   });

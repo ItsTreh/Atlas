@@ -487,7 +487,7 @@ side. There are three screens, one at a time:
   - move the session to another day (days it can't go to are listed with
     the reason: day off, has a session, no free time, a muscle still
     recovering) or another time;
-  - swap an exercise (grouped by tier, flagged when it repeats a
+  - swap an exercise (flagged when it repeats a
     movement), add one, remove one, *Restore suggestions*, *Remove
     session*;
   - the muscles with direct and assisting sets;
