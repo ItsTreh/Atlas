@@ -5,3 +5,8 @@ node_modules/
 .vscode/
 # Python bytecode (Blender scripts)
 __pycache__/
+# The published site (npm run build:site) and Cloudflare's own files
+dist/
+.wrangler/
+.dev.vars*
+.env*
