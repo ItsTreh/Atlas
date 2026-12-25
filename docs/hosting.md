@@ -13,7 +13,12 @@ into. Cloudflare builds and publishes it whenever `main` changes.
 
 - `tools/build-site.mjs` gathers the site into `dist/` from a short list. The
   sculpture's sources, tests and notes never go online.
-- `site/_headers` holds the security headers; `wrangler.jsonc` the rest.
+  There, every script, style and font is named after its contents
+  (`js/app.6fa819d9bf.js`), and nothing else about it changes, so a browser keeps
+  it for good and a second visit downloads only what a release changed. The pages
+  themselves are asked for on every visit.
+- `site/_headers` holds the security headers and those keeping times;
+  `wrangler.jsonc` the rest.
 - To try it as Cloudflare serves it: `npm run build:site`, `npx wrangler dev`.
 
 ## Who can open it
