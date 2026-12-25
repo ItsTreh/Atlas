@@ -285,7 +285,7 @@ let renderWeek;
       figure.setDim(this.fig);
       // Where the ghost word stands: between the legs.
       const tall = 157 * P.CM, Y = py => (fit.oy + k * py) / fit.vh, at = [((fit.ox + k * P.AXIS) / fit.vw).toFixed(4), Y(P.FEET - tall * .5).toFixed(4), Y(P.FEET - tall * .155).toFixed(4), (186 * k / fit.vw * 100).toFixed(3) + "vw"];
-      if (at.join() !== this.ws) { this.ws = at.join(); ["--gx", "--gy", "--gyl", "--gs"].forEach((n, j) => Stages.root.style.setProperty(n, at[j])); }
+      if (at.join() !== this.ws) { this.ws = at.join(); setGround({ "--gx": at[0], "--gy": at[1], "--gyl": at[2], "--gs": at[3] }); }
     },
 
     /* ------------------------------- the drawing ------------------------------- */

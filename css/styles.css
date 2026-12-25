@@ -1093,6 +1093,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .ds :is(button, .cb-mix) { pointer-events: auto; }
 /* Depth: each line drifts at its own pace as the page moves, so a section
    gathers as it arrives and comes apart as it leaves. */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
 .ds [data-r] { --r: 0; translate: 0 calc(var(--p, 0) * var(--r) * 1px); }
 .ds [data-r="0"] { --r: 30; } .ds [data-r="1"] { --r: 70; } .ds [data-r="2"] { --r: 120; } .ds [data-r="3"] { --r: 170; }
 
