@@ -297,7 +297,7 @@ Focus = (() => {
   /* --------------------------------- moving --------------------------------- */
   function move(key, to, ms, done) {
     const now = { t, c, enter }[key];
-    run = { key, from: now, to, ms: reduce ? 1 : ms, at: 0, done };
+    run = { key, from: now, to, ms: reduce ? 1 : ms, at: 0, done, sent: key !== "t" && now !== 3 && to !== 3 };
   }
   function step(d) {                        // sideways: another program
     if (sec === "yours") return Portraits.nudge(d);
@@ -355,7 +355,7 @@ Focus = (() => {
     if (due) ring();                        // the sculpture had nothing new to draw
     if (run) {
       run.at += dt * 1000;
-      const k = clamp(run.at / run.ms, 0, 1), v = lerp(run.from, run.to, run.key === "t" ? out(k) : k);
+      const k = clamp(run.at / run.ms, 0, 1), v = lerp(run.from, run.to, run.key === "t" ? out(k) : run.sent ? 1 - (1 - k) ** 2 : k);      // sent by a finger, it leaves at once
       if (run.key === "t") t = v; else if (run.key === "c") c = v; else enter = v;
       if (k >= 1) { const d = run.done; run = null; if (d) { d(); return; } }
     }

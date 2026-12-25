@@ -83,6 +83,9 @@ them: every number comes from the app's own `routine`, `bodyMeasure` and planner
   climb the body, and fall away behind it.
 - Colours and type are the desktop's (`css/styles.css`).
 - Every number of sets has "≈" and comes from `weeklyTarget`.
+- **A swipe turns the page under the finger**, once it has gone 40 px, on How ATLAS
+  works, Programs, Make it yours and the summary. Nothing springs back first, and the
+  camera leaves at speed. A screen that goes on by itself still sets off gently.
 - **A quick flick up or down always turns the page**, even when it begins on a
   shape that is itself pulled up and down. A slower drag takes the shape.
 - **A number stands on its shape, large**, and is what you pull. Touch it to
