@@ -379,7 +379,7 @@ Line = (() => {
   const weekHtml = () => '<div class="rm-flow"><h1 class="rm-t wl-title" data-fit="64"></h1><p class="nu-small wl-sum"></p></div>';
   function weekSay() {
     const g = routine.sessions, sets = g.reduce((a, s) => a + (s.workout ? s.workout.sets : 0), 0), often = { 1: "once", 2: "twice", 3: "three times" }, times = [...new Set(routine.weeklyVolume().rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b), hrs = Math.round(g.reduce((a, s) => a + minutesOf(s), 0) / 30) / 2;
-    return '<b class="wl-big">' + NUMBER_WORDS[g.length] + (g.length === 1 ? " session " : " sessions ") + wordsOf("win") + ", " + hoursIn(hrs) + " and " + sets + " hard sets.</b> " +
+    return '<b class="wl-big">' + NUMBER_WORDS[g.length] + (g.length === 1 ? " session" : " sessions") + (routine.keepsWindow() ? " " + wordsOf("win") : "") + ", " + hoursIn(hrs) + " and " + sets + " hard sets.</b> " +
       (times.length ? "Each muscle " + times.map(o => often[o] || low(o) + " times").join(", ").replace(/, ([^,]*)$/, " or $1") + " a week" + (food.inWeek ? ", on " + fmt(food.kcal) + " kcal and " + food.protein + " g of protein a day" : "") + ", by estimate. " : "") +
       (notes().length ? "Some targets fall short. " + act("notes", "Why") + " " : "") + (used.carry ? "" : "<em>Touch a day to read it, or carry its colour to another.</em>");
   }

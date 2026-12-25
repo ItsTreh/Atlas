@@ -492,7 +492,7 @@ let renderWeek;
   function weekHtml() {
     const g = [...routine.sessions].sort(byWeekOrder), n = routine.nutrition, sets = g.reduce((t, s) => t + (s.workout ? s.workout.sets : 0), 0);
     const times = [...new Set(routine.weeklyVolume().rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b), often = { 1: "once", 2: "twice", 3: "three times" };
-    const sub = NUMBER_WORDS[g.length] + (g.length === 1 ? " session " : " sessions ") + termWords("win", routine.preferredWindow) + (times.length ? ", each muscle " + times.map(t => often[t] || NUMBER_WORDS[t].toLowerCase() + " times").join(", ").replace(/, ([^,]*)$/, " or $1") + " a week." : ".");
+    const sub = NUMBER_WORDS[g.length] + (g.length === 1 ? " session" : " sessions") + (routine.keepsWindow() ? " " + termWords("win", routine.preferredWindow) : "") + (times.length ? ", each muscle " + times.map(t => often[t] || NUMBER_WORDS[t].toLowerCase() + " times").join(", ").replace(/, ([^,]*)$/, " or $1") + " a week." : ".");
     const hrs = Math.round(g.reduce((t, s) => t + sessionMinutes(s), 0) / 30) / 2, stats = [[hrs, hrs === 1 ? "hour" : "hours"], [sets, "hard sets"]];
     if (n.inWeek) stats.push([thousands(n.kcal), "kcal a day"], [n.protein + " g", "protein a day"]);
     const gaps = weekGaps().filter(Boolean), notes = gaps.length ? gaps : ui.status && ui.status.kind === "warn" ? [ui.status.text] : [];

@@ -714,4 +714,22 @@ describe("found in the 2026-10-22 sweep", () => {
       expect(before).toBe(routine.sessions.length);
     }
   });
+
+  test("the week is said to be in the part of the day asked for only when it is", () => {
+    const routine = newWeek();
+    routine.selection.applyProgram(app.PROGRAM_BY_ID.get("full-body"));
+    routine.preferredWindow = "evening";
+    routine.generate();
+    expect(routine.keepsWindow()).toBe(true);
+    // Moved to the morning by hand, or put there because the evenings are busy.
+    const s = routine.sessions[0];
+    expect(routine.moveSession(s, s.day, 9)).toBeTruthy();
+    expect(routine.keepsWindow()).toBe(false);
+    busyDays(routine, 14, 24);
+    routine.generate();
+    expect(routine.sessions.length).toBeGreaterThan(0);
+    expect(routine.keepsWindow()).toBe(false);
+    routine.preferredWindow = "any";
+    expect(routine.keepsWindow()).toBe(true);
+  });
 });

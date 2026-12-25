@@ -737,6 +737,13 @@ class WeeklyRoutine {
     return help;
   }
 
+  /** Whether every session starts in the part of the day asked for: busy hours, or
+   *  the user, may have put one elsewhere, and then the week isn't said to be there. */
+  keepsWindow() {
+    const { from, to } = WINDOWS[this.preferredWindow];
+    return this.sessions.every(s => s.startHour >= from && s.startHour < to);
+  }
+
   /**
    * How the week measures up to what the chosen muscles usually need
    * (estimate.js). For each chosen muscle with exercises: its weekly sets,
