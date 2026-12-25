@@ -761,7 +761,7 @@ selection.onChange(renderTargets);
 selection.onChange(() => {
   const empty = selection.isEmpty();
   // The first muscle chosen opens Training focus: the way on, now live, says so.
-  if (flow.wasEmpty && !empty && document.readyState !== "loading") {
+  if (flow.wasEmpty && !empty && "booted" in document.documentElement.dataset) {
     const next = $("foot-next");
     next.classList.remove("fresh"); void next.offsetWidth; next.classList.add("fresh");
   }
@@ -778,7 +778,7 @@ selection.onChange(() => {
   const added = names([...now].filter(id => !announcedIds.has(id)));
   const removed = names([...announcedIds].filter(id => !now.has(id)));
   announcedIds = now;
-  if (document.readyState === "loading") return;     // restoring a saved selection, not a change
+  if (!("booted" in document.documentElement.dataset)) return;     // restoring a saved selection, not a change
   if (!added.length && !removed.length) return;
   const list = l => l.length > 3 ? l.length + " muscle groups" : l.join(", ");
   announce([added.length ? list(added) + " added" : "", removed.length ? list(removed) + " removed" : "",

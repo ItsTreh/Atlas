@@ -18,6 +18,14 @@ describe("the published site", () => {
     for (const f of [...page, ...fonts]) expect(published, f).toContain(f);
   });
 
+  test.each(Object.keys(PAGES))("downloads %s's scripts side by side, not one after another", file => {
+    // Chrome looks no further ahead than a Content-Security-Policy written in the page, so a script
+    // without `defer` holds back the download of every one after it: 40 round trips in a row.
+    const tags = [...read(file).matchAll(/<script\b[^>]*>/g)].map(m => m[0]);
+    expect(tags.length).toBeGreaterThan(20);
+    expect(tags.filter(t => !/\sdefer>$/.test(t))).toEqual(['<script src="js/boot.js">']);   // it sends a phone across before anything heavy loads
+  });
+
   test("leaves out the sculpture's sources, the tests and the notes", () => {
     for (const f of published) expect(f).toMatch(/^(index\.html|phone\.html|LICENSE\.txt|ASSETS-LICENSE\.txt|_headers|css\/|js\/|fonts\/)/);
     expect(published.filter(f => /\.(blend|glb|png|json|mjs|md)$/.test(f))).toEqual([]);
