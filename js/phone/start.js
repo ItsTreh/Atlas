@@ -75,7 +75,7 @@ Start = (() => {
     home = [...n.data].map((_, i) => { r.setStart(n, i); r.setEnd(n, i + 1); return { x: r.getBoundingClientRect().left, base: top - shift + BASE * k, size: k }; });
   }
   function build(which) {
-    clear(); told = false;
+    clear(); told = false; stood = cutBy = "";
     name = which; S = SETS[name];
     readHome();
     say.innerHTML = '<h1 class="visually-hidden">ATLAS</h1><p>A weekly training planner.</p><p><i>' + S.cue + "</i></p>";
@@ -95,9 +95,11 @@ Start = (() => {
   /* ---------------------------------- each frame --------------------------------- */
   const out = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
   /* The letters: from where they stand to the header, one a little after the other. */
+  let stood = "";                                         // what the letters were last placed by: while it is the same, so are they
   function letters() {
     const neck = name === "carried" && sculpt.axis ? sculpt.axisPoint(1) : null;
     if (neck && p < .002 && !intro) letters.neck = neck.y;
+    const key = [name, p, neck && neck.y, letters.neck, W(), H()].join(); if (key === stood) return; stood = key;
     els.forEach((l, i) => {
       const h = home[i], late = name === "carried" ? .06 + (i > 1) * .05 : i * .022, k = ease(clamp((p - late) / (.98 - late), 0, 1)), size = l.size * u() * Math.pow(h.size / (l.size * u()), k);
       let x = X(l.x), base = Y(l.base);
@@ -107,8 +109,9 @@ Start = (() => {
     });
   }
   /* The ground with the word cut out of it, and the way through: into the L, until there is no ground left. */
+  let cutBy = "";
   function cutOut() {
-    const w = W(), h = H(), dpr = Math.min(2, devicePixelRatio || 1);
+    const w = W(), h = H(), dpr = Math.min(2, devicePixelRatio || 1), key = [p, w, h, dpr].join(); if (key === cutBy) return; cutBy = key;
     if (veil.width !== Math.round(w * dpr) || veil.height !== Math.round(h * dpr)) { veil.width = Math.round(w * dpr); veil.height = Math.round(h * dpr); }
     vg.setTransform(dpr, 0, 0, dpr, 0, 0); vg.globalCompositeOperation = "source-over"; vg.clearRect(0, 0, w, h);
     const e = ease(clamp(p / .8, 0, 1)), z = Math.exp(4.5 * e), a = clamp(1 - (p - .5) / .08, 0, 1);      // its edges have left the screen before the last of it goes

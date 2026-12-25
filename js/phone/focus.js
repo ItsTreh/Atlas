@@ -88,21 +88,26 @@ Focus = (() => {
   let t = idx, c = 0, enter = 0, run = null;     // run: { from, to, t, ms, key } of the number moving
   let from = null, shown = -1, pointed = null, said = "";
   const SECS = ["programs", "yours", "chosen", "work"], near = () => clamp(1 - Math.abs(c - 1), 0, 1);
-  const W = () => innerWidth, H = () => innerHeight;
+  const W = () => view.w, H = () => view.h;
 
   /* Each name as large as its longest line allows, standing on the bands. */
+  let fitFor = "";
+  const fits = () => { const by = [W(), H(), document.fonts.status].join(); if (by !== fitFor) { fitFor = by; nameEls.forEach(el => { el.fits = false; }); } };
+  function fitName(el) {
+    el.style.fontSize = "100px";
+    const w = Math.max(...[...el.children].map(s => s.offsetWidth)), n = el.children.length, beside = level(el);
+    el.style.fontSize = Math.min(100 * (W() - 44) / w, beside ? 100 * (W() - 90) / beside.offsetWidth : 1e3, H() * (n > 1 ? .145 : .25)).toFixed(1) + "px";
+    void el.offsetWidth; el.fits = true;
+  }
   function fitNames() {
-    for (const el of nameEls) {
-      el.style.fontSize = "100px";
-      const w = Math.max(...[...el.children].map(s => s.offsetWidth)), n = el.children.length, beside = level(el);
-      el.style.fontSize = Math.min(100 * (W() - 44) / w, beside ? 100 * (W() - 90) / beside.offsetWidth : 1e3, H() * (n > 1 ? .145 : .25)).toFixed(1) + "px";
-    }
+    fits(); for (const el of nameEls) if (!el.fits) fitName(el);
     /* The next program's name stands at the edge beside this one, pale and cut off by it: there is more that way. */
+    tallest = nameEls.map(el => el.offsetHeight); placedBy = "";
     peekAt = nameEls.map(el => { const s = level(el); return s ? clamp(s.offsetWidth + 22, W() - 136, W() - 68) : W(); });
   }
   /* The line of a name that the next name's first line stands level with: both stand on the same ground, and one line alone is as tall as two. */
   const level = el => { const q = nameEls[nameEls.indexOf(el) + 1], l = [...el.children]; return q && (q.children.length > 1 && l.length > 1 ? l[0] : l.reduce((a, b) => b.offsetWidth > a.offsetWidth ? b : a)); };
-  let peekAt = [], turned = false;
+  let peekAt = [], tallest = [], placedBy = "", turned = false;
   const across = document.createElement("p"); across.className = "rm-across"; across.textContent = "Swipe across"; across.style.opacity = 0; phone.appendChild(across);
 
   /* How wide each family's band is: part of it the same for all, so its names
@@ -123,7 +128,7 @@ Focus = (() => {
   const ruler = document.createElement("canvas").getContext("2d");
   const emsOf = new Map();
   const ems = s => { if (!emsOf.has(s)) { ruler.font = '500 100px "Cormorant Garamond"'; emsOf.set(s, ruler.measureText(s).width / 100); } return emsOf.get(s); };
-  document.fonts.ready.then(() => emsOf.clear());
+  document.fonts.ready.then(() => { emsOf.clear(); drawnAs = ""; due = active; });
   const GAP = .52;
   function setLines(words, band, length) {
     const w = words.map(ems), tot = (i, j) => w.slice(i, j).reduce((s, v) => s + v, 0) + (j - i - 1) * GAP;
@@ -164,7 +169,8 @@ Focus = (() => {
   const nb = s => s.replace(" ", "\u00a0");
   function mark(id, P, left, w) { let j = 1; for (; j < P.length; j++) { const s = Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]); if (left < s) break; left -= s; } const q = P[Math.min(j, P.length - 1)]; marksAt.push({ id, x: q[0], y: q[1], w }); }
 
-  let wide = [0, 0, 0, 0], due = false;
+  let wide = [0, 0, 0, 0], due = false, drawnAs = "", drawnFrom = 0;
+  const banded = () => wide.some(v => v >= .3);          // there is colour to be seen
   function paint(dt) {
     const a = clamp(Math.floor(t), 0, N - 1), b = Math.min(N - 1, a + 1), k = t - a, w = W(), pe = ease(clamp(c, 0, 1)), ce = ease(clamp(c - 1, 0, 1));
     const far = t < 0 ? -t : t > N - 1 ? t - N + 1 : 0;                   // past either end the bands give a little
@@ -173,7 +179,8 @@ Focus = (() => {
     wide = FAMS.map((f, j) => { const v = c > 1 ? C0[j] * ce : lerp(A0[j], B0[j], clamp(k, 0, 1)) * (1 - pe);
       return v * out(enter * 1.7 - (v > .5 ? i++ : i) * .16) * (1 - far * .5) * (1 - .6 * dip()); });
     due = true;
-    nameEls.forEach((el, j) => {
+    const by = [t, c, enter].join(), stay = by === placedBy; placedBy = by;
+    if (!stay) nameEls.forEach((el, j) => {
       const d = j - t, ad = Math.abs(d);
       const off = d < -1.02 || d > 1.98; el.style.visibility = off || c > .6 ? "hidden" : "";
       if (off) return; const x = d <= 0 ? d * w * 1.02 : d <= 1 ? lerp(0, peekAt[j - 1], d) : lerp(peekAt[j - 1], w, d - 1);
@@ -188,7 +195,7 @@ Focus = (() => {
     wordsEl.style.translate = off ? (-off * w * .8).toFixed(1) + "px 0" : ""; wordsEl.style.opacity = off ? clamp(1.12 - Math.abs(off) * 2.6, 0, 1).toFixed(3) : "";
     Portraits.paint(dt, near(), sec === "chosen");
     paintSum();
-    { const n = clamp(Math.round(t), 0, N - 1), q = nameEls[n + 1]; if (q) across.style.top = (NAME * H() - q.offsetHeight - 24).toFixed(0) + "px"; across.style.opacity = (out(enter * 1.5) * clamp(1 - c * 3, 0, 1) * (turned || !q ? 0 : 1)).toFixed(3); }
+    { const n = clamp(Math.round(t), 0, N - 1), q = nameEls[n + 1]; if (q) across.style.top = (NAME * H() - tallest[n + 1] - 24).toFixed(0) + "px"; across.style.opacity = (out(enter * 1.5) * clamp(1 - c * 3, 0, 1) * (turned || !q ? 0 : 1)).toFixed(3); }
     ticks.style.opacity = (out(enter * 1.5) * clamp(1 - c * 3, 0, 1)).toFixed(3);
 
     const n = clamp(Math.round(t), 0, N - 1);
@@ -201,6 +208,11 @@ Focus = (() => {
   const floorNow = () => lerp(lerp(ground(0), ground(1), ease(clamp(c, 0, 1))), ground(2), ease(clamp(c - 1, 0, 1))) + ease(clamp((c - 2) * 1.2, 0, 1)) * H() * .95;      // going on, they run out by the foot of the screen
   function ring() {
     due = false;
+    const some = banded() || c > 0 && c < 1 || c > 1 && c < 2;
+    if (Echo.canvas.hidden === some) { Echo.canvas.hidden = !some; letters.style.display = some ? "" : "none"; }      // nothing there is not worth a layer
+    if (!some) return;
+    if (Echo.read(floorNow())) drawnFrom++;
+    const as = [drawnFrom, floorNow(), wide, t, c, enter, pointed, idx, selection.size, W(), H()].join(); if (as === drawnAs) return; drawnAs = as;      // as they were
     const pe = ease(clamp(c, 0, 1)), ce = ease(clamp(c - 1, 0, 1)), o = [];
     const base = floorNow(), top = lerp(NAME * H() + 14, .5 * H(), ce);
     const under = name => /[gjpqy]/.test(name.split(" ").pop()) ? 22 : 0;                 // clear of a "g" or "y" in the big name
@@ -222,7 +234,9 @@ Focus = (() => {
     letters.innerHTML = o.join("");
   }
   const onFrame0 = sculpt.onFrame;
-  sculpt.onFrame = () => { onFrame0(); if (active) { if (c !== 1) Echo.read(sculpt.canvas, floorNow()); ring(); } };      // no bands stand on Make it yours
+  sculpt.onFrame = () => { onFrame0(); if (active) ring(); };
+  addEventListener("visibilitychange", () => { drawnAs = ""; due = active; });
+  Echo.canvas.addEventListener("webglcontextrestored", () => { drawnAs = ""; due = active; });
 
   /* The body shows the program in view in its families' hues; a name touched
      shows its own muscle, or its family. */
@@ -265,11 +279,18 @@ Focus = (() => {
   }
   const amp = s => s.replace("&", "&amp;");
   const tell = id => Portraits.say(selection, id);
-  /* The sentence as large as the room over the figure allows. */
-  function fitSentence() {
-    const h1 = wordsEl.querySelector("h1"), room = H() * .3;
-    let px = W() * .235;
-    do h1.style.fontSize = (px -= 1) + "px"; while (px > 30 && (h1.scrollWidth > h1.clientWidth || h1.offsetHeight > room));
+  /* The sentence as large as the room over the figure allows, and the size it came to, kept. */
+  const sizes = new Map(), sentenceKey = () => [sentence(selection.muscles()), W(), H(), document.fonts.status].join();
+  const fitSentence = () => { const h1 = wordsEl.querySelector("h1"); h1.style.fontSize = sizeOf(sentence(selection.muscles())); };
+  function sizeOf(s) {
+    const key = sentenceKey(); if (sizes.has(key)) return sizes.get(key);
+    const box = document.createElement("div"), room = H() * .3; box.className = "words fx-say body-r"; box.style.visibility = "hidden"; box.innerHTML = "<h1>" + s + "</h1>"; phone.append(box);
+    const h1 = box.firstChild;
+    const px = n => W() * .235 - n, big = n => { h1.style.fontSize = px(n) + "px"; return px(n) > 30 && (h1.scrollWidth > h1.clientWidth || h1.offsetHeight > room); };
+    let lo = 1, hi = Math.max(1, Math.ceil(px(0) - 30));      // a pixel at a time, found by halves
+    while (lo < hi) { const n = lo + hi >> 1; big(n) ? lo = n + 1 : hi = n; }
+    big(lo); box.remove(); sizes.set(key, h1.style.fontSize);
+    return h1.style.fontSize;
   }
   const hush = () => { said = ""; wordsEl.classList.add("out"); };
 
@@ -361,6 +382,7 @@ Focus = (() => {
     if (enter < 1) curCam = mix(from, curCam, ease(enter));
     // a phone narrower for its height than 390 × 844 stands further back, so the names stay clear
     film({ ...curCam, d: curCam.d * lerp(1, narrow(), enter * (1 - near())) }, near() * .55);
+    if (c !== 1) Outline.ask();      // no bands stand on Make it yours
   }
   const narrow = () => Math.max(1, H() / W() / (844 / 390));
   let strung = false, sunk = false, pullBack = 0, away = false;
@@ -397,6 +419,18 @@ Focus = (() => {
     if (!b || sec !== "yours" || run) return;
     b.dataset.act ? ACTS[b.dataset.act]() : toggle(b.dataset.id);
   });
+
+  /* For the screen after this one (readyNext, method.js): before Programs its names, before Make it yours
+     the names there, before What you have chosen its sentence, before Training focus its muscles, before Measure its ring. */
+  function ready() {
+    if (!active) { fits(); const el = nameEls.find(e => !e.fits); if (!el) return false; root.hidden = false; fitName(el); root.hidden = true; return true; }
+    if (run || enter < 1) return false;
+    if (sec === "programs") return Portraits.ahead();
+    if (sec === "yours") return !selection.isEmpty() && !sizes.has(sentenceKey()) && (sizeOf(sentence(selection.muscles())), true);
+    if (sec === "chosen") return Work.ahead(selection.muscles());
+    if (sec === "work") return Work.state.end && Work.state.still > 3 && Ring.before();      // on the week, which is only read: what comes next has the whole plan in it
+    return false;
+  }
 
   /* ---------------------------------- touch --------------------------------- */
   function unpoint() { if (pointed) { pointed = null; light(); } }
@@ -464,6 +498,6 @@ Focus = (() => {
     return best && [best.p[0] - min[0] - ext[0] / 2, best.p[1], best.p[2]];
   }
   addEventListener("resize", () => { if (active) { fitNames(); Portraits.fit(); if (sec === "work") Work.fit(); } });
-  return { open, go, step, frame, touch, toggle, under, park, resume, past() { this.show("work"); Work.el.hidden = false; Work.start(selection.muscles()); Work.settle(); Work.frame(.016, 1); Work.el.hidden = true; park(); }, get idle() { return idle; }, set idle(v) { idle = v; }, get active() { return active; }, get state() { return { sec, t, c, enter, busy: !!run }; },
+  return { open, go, step, frame, ready, touch, toggle, under, park, resume, past() { this.show("work"); Work.el.hidden = false; Work.start(selection.muscles()); Work.settle(); Work.frame(.016, 1); Work.el.hidden = true; park(); }, get idle() { return idle; }, set idle(v) { idle = v; }, get active() { return active; }, get state() { return { sec, t, c, enter, busy: !!run }; },
            show(s) { if (!active) open(); run = null; enter = 1; t = idx; sec = s; c = SECS.indexOf(sec); unpoint(); if (selection.isEmpty()) selection.applyProgram(PROGRAMS[idx]); if (sec !== "programs") started = idx; tell(); Portraits.start(); strung = false; Threads.clear(); said = ""; shown = -1; } };
 })();

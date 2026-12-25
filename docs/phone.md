@@ -52,8 +52,18 @@ them: every number comes from the app's own `routine`, `bodyMeasure` and planner
 - **Letters in motion are pictures.** Redrawing real type at a new angle every
   frame was the slowest thing here. While letters move, `scene.js` draws pictures
   of them, and goes back to real type after three still frames.
-- **The footprints' ground is prepared early**, on Measure, once the picture has
-  been still for a moment. Otherwise it cost a jolt on the way into Nutrition.
+- **What stands still is not drawn.** From Measure on, `scene.js` stops drawing a
+  few seconds after the last movement and any touch wakes it (`tick`, `wake`,
+  `stir`). Something that moves must call `stir()`, or it will freeze. Before that,
+  the marble is redrawn only when the camera has moved it by a quarter of a pixel
+  (`filmAs`), and the slow current in its lines runs at about 30 a second.
+- **The next screen is made ready while this one stands still** (`readyNext` in
+  `method.js`, each room's `ready()`): its words are laid out once out of sight, its
+  letters' pictures and the footprints' ground are made, and its week and dishes
+  are worked out. A swipe that comes sooner does the same work then.
+- **The last eight weeks planned are remembered** (`scene.js`), by the planner's own
+  key. While a finger is on a dial the screen shows the week as last planned, and
+  its own 0.3 seconds after the finger pauses (`lend`, `settle`).
 - **Hidden controls.** Each screen lists its sliders and buttons in `hands()`;
   they are real ones, out of sight, for a keyboard or a screen reader. The
   title's last word is underlined while one has the focus.
@@ -236,31 +246,40 @@ turning into the line, the strings parting under the finger.
 ## Not there yet
 
 - **The dark theme**, and the desktop lamp's "Begin again". The phone is light only.
-- **Speed on a phone.** The user felt it stutter on theirs (2026-12-24, in the
-  prototype). See below.
+- **Speed on a real phone.** The user felt it stutter on theirs (2026-12-24, in the
+  prototype). It has been made faster since (below), but not tried on a phone again.
+- On 320 × 568 the tour's fourth screen has its last line on the label below it.
 - On 360 × 640 the last line under a few programs runs off the foot of the screen.
 - A screen reader itself has not been tried.
 - Vibration on a change does nothing on an iPhone.
 
 ## Speed
 
-Frames a second on a computer with the processor slowed four times, on a
-390 × 844 screen at two dots a pixel. **This says little about a phone's
-graphics chip**, which was not measured.
+Every screen was gone through on 2026-12-24, on a computer with the processor
+slowed four times, 390 × 844 at three dots a pixel (the screen refreshes 165 times
+a second). **This says little about a phone's graphics chip**, which was not
+measured.
 
-| Where | Frames a second |
-|---|---|
-| Start screens | 153–166 |
-| Measure | 139–166 |
-| Nutrition | 121–166 |
-| Week plan | 98–166, and 81 while a string comes near |
-| Targets: Programs | 36, and 52 while changing program |
-| Targets: into What you have chosen | 50 |
-| Targets: the rest | 79–166 |
+| Where | Before | After |
+|---|---|---|
+| Programs, standing still | 41 frames a second | 149 |
+| Programs, swiping | 41 | 71 |
+| What you have chosen, standing still | 61 | 159 |
+| Marble draws a frame, opening and tour, still | 1 to 2 | under 0.1; 1.5 on Define your focus, whose camera moves |
+| Measure, Nutrition, Week plan, still | Everything redrawn every frame | Nothing, after 3 to 5 seconds |
+| Page's own longest pause, into Measure | 627 ms | about 40 |
+| The same, into Nutrition | 417 | about 50 |
+| The same, into the first meal | 223 | about 35 |
+| The same, into the week | 240 to 340 | about 50 |
+| Each notch of a dial that changes the week | 140 to 290 | under 40 |
 
-Programs reads the marble's outline again every frame, although the camera only
-sways (`Echo.read`). Preparing the footprints' ground takes about half a second
-at that speed, once, while Measure stands still.
+- **The work has moved, not gone.** Planning a week or a day's dishes still takes
+  100 to 430 ms at that speed, now while the screen stands still or once the finger
+  has paused. A touch that lands exactly then waits for it.
+- The first time a screen is drawn, the browser prepares its graphics programs,
+  which can cost one pause (up to about 0.27 s here). It does not come back.
+- The stripes follow the marble's outline more exactly than they did, by up to
+  about a pixel. The words on the busy hours come in at their final place.
 
 ## Testing it
 

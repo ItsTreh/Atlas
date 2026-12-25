@@ -53,3 +53,27 @@ describe("the threads in the sculpture's shader", () => {
     expect(compiled(app.SCULPTURE_PICK)).toBe(app.SCULPTURE_PICK);
   });
 });
+
+describe("what the phone takes from the rest of the app", () => {
+  const sculpture = read("js/anatomy-sculpture.js"), routine = read("js/routine.js"), nutrition = read("js/nutrition.js"), phone = f => read("js/phone/" + f);
+  test("the sculpture still has the parts method.js replaces or reads to draw it less often", () => {
+    expect(sculpture).toMatch(/const SCULPTURE_BREATH_MS\b/);
+    for (const name of ["placeHitsSoon", "paced", "drawnAt", "vao", "indexType"]) {
+      expect(sculpture, name).toMatch(new RegExp("\\b" + name + "\\b"));
+      expect(phone("method.js"), name).toMatch(new RegExp("\\bsculpt\\." + name + "\\b"));
+    }
+  });
+  test("the planner still has the parts scene.js remembers its weeks by, and rainbow.js its dishes", () => {
+    for (const name of ["planKey", "computeWeekPlan"]) { expect(routine).toMatch(new RegExp("^  " + name + "\\(", "m")); expect(phone("scene.js")).toContain("routine." + name + "("); }
+    expect(routine).toContain("this.extraDayCache = {");
+    expect(nutrition).toContain("this.menus[day] = {");
+  });
+  test("a week's plan is the same for the same key, so one that is remembered is the one that would be made", () => {
+    const { WeeklyRoutine, DayOfWeek, MUSCLES } = loadApp({ exports: ["WeeklyRoutine", "DayOfWeek", "MUSCLES"] });
+    const week = new WeeklyRoutine(); for (const m of MUSCLES) week.selection.set(m.id, true);
+    const made = () => { const p = week.computeWeekPlan(); return JSON.stringify([p.placements.map(x => [x.day, x.start, x.end]), [...p.sets]]); };
+    const first = made(), key = JSON.stringify(week.planKey(week.experience)); expect(JSON.parse(first)[0].length).toBeGreaterThan(0);
+    week.sessionsPerWeek = 3; week.markBusy(DayOfWeek.values[0], 18); expect(JSON.stringify(week.planKey(week.experience))).not.toBe(key); made();
+    week.sessionsPerWeek = 4; week.clearSlot(DayOfWeek.values[0], 18); expect(JSON.stringify(week.planKey(week.experience))).toBe(key); expect(made()).toBe(first);
+  });
+});

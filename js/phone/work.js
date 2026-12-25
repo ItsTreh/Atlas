@@ -110,7 +110,16 @@ const Work = (() => {
   /* A finger going by sets the bars it passes swinging. */
   const strum = (y, v) => { if (reduce) return; still = 0; for (const b of bars) { const d = (b.y - y) / 16; b.v += v * Math.exp(-d * d); } };
 
+  /* Built for a choice of muscles once, ahead of time if there is time (readyNext, method.js). */
+  let builtFor = "";
+  const forWhat = selected => [selected.map(m => m.id + selection.priority(m.id)), view.w, view.h, document.fonts.status].join();
+  function ahead(selected) {
+    if (builtFor === forWhat(selected)) return false;
+    const shut = el.hidden; el.hidden = false; used = false; held = null; build(selected); el.hidden = shut;
+    return true;
+  }
   function build(selected) {
+    builtFor = forWhat(selected);
     end = q = 0; bars = []; point = null; read = null;
     fams = FAMS.map(f => ({ f, ms: selected.filter(m => m.family === f) })).filter(x => x.ms.length);
     el.innerHTML = fams.map(({ f, ms }, p) =>
@@ -133,13 +142,17 @@ const Work = (() => {
     fit(); count();
   }
   function fit() {
-    wide = innerWidth; high = innerHeight; still = 0;
+    wide = view.w; high = view.h; still = 0;
+    const heads = fams.map(x => x.el.querySelector("h2"));      // sizes first, then everything measured
+    for (const r of rows) r.name.style.fontSize = "40px";
+    for (const t of heads) t.style.fontSize = "100px";
     for (const r of rows) {
-      r.name.style.fontSize = "40px"; r.at = []; r.wide = r.name.offsetWidth;
+      r.at = []; r.wide = r.name.offsetWidth;
       const ls = [...r.lvEl.children]; let x = 0;
       for (const j of [2, 1, 0]) { r.at[j] = x; x += ls[j].offsetWidth + 11; }      // in the order the finger meets them: Focus is furthest out
     }
-    for (const x of fams) { const t = x.el.querySelector("h2"); t.style.fontSize = "100px"; t.style.fontSize = Math.min(64, 100 * (W() - 62) / t.offsetWidth) + "px"; x.line.style.top = t.offsetTop + t.offsetHeight + 8 + "px"; }
+    heads.map(t => Math.min(64, 100 * (W() - 62) / t.offsetWidth) + "px").forEach((size, i) => { heads[i].style.fontSize = size; });
+    heads.map(t => t.offsetTop + t.offsetHeight + 8 + "px").forEach((top, i) => { fams[i].line.style.top = top; });
     if (end) { point = null; setWeek(); for (const b of bars) { b.on = true; b.f = 1; } }
   }
 
@@ -427,8 +440,8 @@ const Work = (() => {
   function to(p) { still = 0; end = 0; page = clamp(p, 0, fams.length - 1); idle = -1; }
   /* The whole week at once, its bars standing: what a later stage has behind it after a reload. */
   function settle() { for (const r of rows) r.v = setsFor(r.m, r.lv); page = s = fams.length - 1; end = q = k = 1; count(); fit(); }
-  return { el, canvas, ghost, roll, touch, frame, take, to, fit, strands, settle,
-    start(selected) { page = 0; s = sv = 0; used = false; idle = 0; total = null; held = null; u.fill(0); uv.fill(0); build(selected); },
+  return { el, canvas, ghost, roll, touch, frame, take, to, fit, ahead, strands, settle,
+    start(selected) { const ready = builtFor === forWhat(selected); page = 0; s = sv = 0; used = false; idle = 0; held = null; u.fill(0); uv.fill(0); if (!ready) { total = null; build(selected); } builtFor = ""; },      // once begun, it is no longer as it was built
     go(d) {
       if (end) {
         still = 0; pointAt(null);
