@@ -48,7 +48,7 @@
   /* Where the walk is, and what is open or pointed at. Steps: −1 how much you move, 0 the goal, 1 the meals, 2… a meal each, then the day. */
   const ui = { step: 0, open: "meals", sum: false, make: false, powder: false, hoverGoal: null, hoverMove: null, food: -1, note: "" };
   let seen = {};   // the dishes each meal has shown, so "Another" doesn't come back to one
-  const count = () => nutrition().isValid() ? nutrition().meals.length : 0;
+  const count = () => nutrition().isValid() ? nutrition().mealsPerDay : 0;
   const MOVE = -1, firstStep = () => nutrition().isValid() ? MOVE : 0;   // without a weight there is nothing to work out yet
   const lastStep = () => N.last(count());
   const mealAt = s => N.mealAt(s, count());
