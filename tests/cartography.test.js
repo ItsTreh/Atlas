@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
-const app = loadApp({ extra: ["js/anatomy-sculpture.js"],
+const app = loadApp({ extra: ["tools/anatomy/flow.js", "js/anatomy-sculpture.js"],
   exports: ["buildAnatomyCartography", "AnatomySculpture", "SCULPTURE_FRAGMENT"] });
 
 // Two planar surfaces, area 1 and 4, with different anatomical region ids.

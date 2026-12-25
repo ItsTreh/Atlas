@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
-const app = loadApp({ extra: ["js/anatomy-sculpture.js", "js/anatomy-model-male-body.js"],
+const app = loadApp({ extra: ["tools/anatomy/flow.js", "js/anatomy-sculpture.js", "js/anatomy-model-male-body.js"],
   exports: ["pickedRegion", "SCULPTURE_REGION_LIMIT", "ANATOMY_MODEL_MALE_BODY", "buildAnatomyCartography"] });
 
 /* What SCULPTURE_PICK writes for a region, as bytes once read back. */
