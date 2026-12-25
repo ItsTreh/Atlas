@@ -1685,6 +1685,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .nr-pick-v { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .nr-goals { display: flex; flex-direction: column; margin-top: 24px; }
 .nr-say { margin: 22px 0 0; font: 400 36px/1.3 var(--serif); color: var(--ink-soft); }
+.nr-say .nr-ww { white-space: nowrap; }      /* a comma stays with its word */
 .nr-plate .nr-word { padding: 0 2px; background: none; border: 0; cursor: pointer; font: italic 400 36px/1.1 var(--serif); font-variant-numeric: lining-nums; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-faint); text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .nr-plate .nr-word[aria-expanded="true"] { text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
 .nr-nums, .nr-diets, .nr-time { display: flex; align-items: baseline; min-height: 62px; margin-top: 26px; }
