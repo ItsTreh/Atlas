@@ -86,6 +86,8 @@ readings of what worked: change them freely when something works better.
    - On a phone, a change of screen carries something over: one thing stays and
      becomes part of the next screen (the total climbs to the top, the colour
      parts into bars). It reads as one piece, not as slides. **(user)**
+   - A swipe goes straight into the next screen. Never a small jump first to
+     confirm it, which reads as "just having a delay". **(user)**
    - When a value can be changed, its name or level changes in size and weight
      with it, not only its number: the change is felt before it is read. A name
      and a small level under it alone was "not much going on". **(user)**

@@ -103,8 +103,8 @@ sculpt.placeHitsSoon = () => {};      // the desktop's checkboxes on the body: t
 
 /* ---------------------------------- state ---------------------------------- */
 let at = 0, T = 0, paused = false, held = false, cameBack = false;
-let move = null;                   // { from, to, t, ms, cam0, swapped, entered } while changing layout
-let azOff = 0, lean = [0, 0], leanTo = [0, 0], pull = 0, clock = 0, last = performance.now();
+let move = null;                   // { from, to, t, ms, cam0, swapped, entered, slow } while changing layout
+let azOff = 0, lean = [0, 0], leanTo = [0, 0], clock = 0, last = performance.now();
 let marks = null;                  // the big mark now: its two layers, where it stands
 let shapeEl = null, sampledAt = 0, shapeKey = "";
 let down = null, nextAt = null;
@@ -181,7 +181,7 @@ function retireMarks() {
   marks = null;
 }
 /* The new numeral grows out of the small one waiting at its station. */
-function growMarks(L, from) {
+function growMarks(L, from, ms) {
   marks = makeMarks(L);
   if (!from || reduce) return;
   for (const el of marks.els) {
@@ -189,7 +189,7 @@ function growMarks(L, from) {
     g.animate([
       { transform: `translate(${(from.x - r.left - 5) / marks.s}px, ${(from.y - r.top - 8) / marks.s}px) scale(${k})`, opacity: .9, transformOrigin: "0 0" },
       { transform: "none", opacity: 1, transformOrigin: "0 0" }
-    ], { duration: 1500, easing: "cubic-bezier(.22,.7,.16,1)" });
+    ], { duration: ms, easing: "cubic-bezier(.22,.7,.16,1)" });
   }
 }
 
@@ -197,6 +197,7 @@ function growMarks(L, from) {
 function setWords(L) {
   wordsEl.className = "words pre " + L.words + " body-" + L.body;
   wordsEl.style.top = L.top || "";
+  wordsEl.style.transition = wordsEl.style.transform = "";
   wordsEl.innerHTML = L.html.includes("<p>") ? L.html.replace("<p>", '<div class="shape"></div><p>') : '<div class="shape"></div>' + L.html;
   shapeEl = wordsEl.querySelector(".shape");
   shapeKey = ""; sampledAt = 0; sculpt.schedule();      // the marble's outline is read as it is drawn
@@ -278,7 +279,7 @@ function film(c, still = 0) {               // still: how far the camera's own d
   filmAs({
     az: c.az + azOff + A * (2 * Math.sin(clock * .21) + lean[0] * 6),
     el: c.el + A * (.8 * Math.sin(clock * .16 + 1) - lean[1] * 3),
-    ty: c.ty, d: c.d * (1 + A * .012 * Math.sin(clock * .12) + pull * (1 - still)),
+    ty: c.ty, d: c.d * (1 + A * .012 * Math.sin(clock * .12)),
     x: c.x * w, y: c.y * h, focal: focalOf(h, c.f), roll: A * .4 * Math.sin(clock * .09)
   });
 }
@@ -448,14 +449,17 @@ function tourWord(id, cam) {
 }
 
 /* ----------------------------------- moving -------------------------------- */
-function go(d) {
+/* A screen that goes on by itself sets off gently. One that is sent leaves at once,
+   at speed: anything before that reads as a delay. */
+function go(d, slow) {
   if (room()) return room().go(d);
+  if (move && move.swapped && !move.slow && at !== move.to && !(d > 0 && move.to === LAST)) { at = move.to; T = 0; move = null; }      // sent again before it has quite arrived
   if (d < 0 && !at && !move) return Start.back && Start.back();
   if (d > 0 && at === LAST && !move) return Focus.open();
   const to = at + d;
   if (move || to < 0 || to > LAST) return;
   if (d < 0 && at === LAST) cameBack = true;
-  move = { from: at, to, t: 0, ms: reduce ? 10 : 1700, cam0: { ...curCam }, swapped: false, entered: false, growFrom: d > 0 ? nextAt : null };
+  move = { from: at, to, t: 0, ms: reduce ? 10 : slow ? 1700 : 1150, slow, cam0: { ...curCam }, swapped: false, entered: false, growFrom: d > 0 ? nextAt : null };
   wordsEl.classList.add("out");
   retireMarks();
 }
@@ -480,15 +484,15 @@ function frame(now) {
 
   if (move) {
     move.t += dt * 1000;
-    const k = clamp(move.t / move.ms, 0, 1), e = ease(k);
+    const k = clamp(move.t / move.ms, 0, 1), e = move.slow ? ease(k) : 1 - (1 - k) ** 3;
     const A = move.cam0, B = camOf(move.to);
     curCam = mixCam(A, B, e); curCam.az = lerp(A.az, B.az, e); curCam.d *= 1 + .14 * Math.sin(Math.PI * e);
-    if (!move.swapped && k > .34) {        // the mark of the stage arrived at grows out of its station
+    if (!move.swapped && k > (move.slow ? .34 : .32)) {        // the mark of the stage arrived at grows out of its station
       move.swapped = true;
       setWords(LAYOUTS[move.to]);
-      if (move.to === LAST) marks = makeMarks(LAYOUTS[LAST]); else growMarks(LAYOUTS[move.to], move.growFrom);
+      if (move.to === LAST) marks = makeMarks(LAYOUTS[LAST]); else growMarks(LAYOUTS[move.to], move.growFrom, move.slow ? 1500 : 1000);
     }
-    if (!move.entered && k > .7) {
+    if (!move.entered && k > (move.slow ? .7 : .5)) {
       move.entered = true; showWords();
       const h1 = move.to === LAST && move.growFrom && !reduce && wordsEl.querySelector("h1");
       if (h1) {
@@ -502,7 +506,6 @@ function frame(now) {
   p = Math.min(1, T / DUR[at]);          // read again: a stage just arrived at starts unread
 
   azOff *= (down && down.mode === "turn") ? 1 : Math.exp(-dt * 3);
-  pull *= (down && down.mode === "pull") ? 1 : Math.exp(-dt * 5);
   lean[0] += (leanTo[0] - lean[0]) * (1 - Math.exp(-dt * 4));
   lean[1] += (leanTo[1] - lean[1]) * (1 - Math.exp(-dt * 4));
   const r = room();
@@ -519,7 +522,7 @@ function frame(now) {
   else bead = STATION[at];
   if (at !== LAST || move) nextAt = drawRing(bead, nextIdx) || nextAt;      // Define your focus has no ring
 
-  if (!move && p >= 1 && at < LAST && !(cameBack && at === LAST - 1) && !paused && !held) go(1);
+  if (!move && p >= 1 && at < LAST && !(cameBack && at === LAST - 1) && !paused && !held) go(1, true);
   requestAnimationFrame(frame);
 }
 
@@ -560,28 +563,39 @@ phone.addEventListener("pointermove", e => {
   if (down.mode === "look") return r.touch.drag(dx, dy, e.clientY, e.clientX);
   if (down.mode === "turn" && r) r.touch.drag(dx, dy, e.clientY, e.clientX);
   else if (down.mode === "turn") azOff = clamp(dx * .45, -90, 90);
-  if (down.mode === "pull") {         // the figure draws back under the finger, the words lift with it
-    if (r) r.touch.pull(dy);
-    pull = clamp(Math.abs(dy) / innerHeight * .5, 0, .25);
-    wordsEl.style.transform = "translateY(" + (dy * .18).toFixed(1) + "px)";
+  if (down.mode === "pull") {
+    if (r && !turns(r)) r.touch.pull(dy);
+    else if (Math.abs(dy) > 40 && send(dy)) down.mode = "gone";      // it turns under the finger, not once it is let go
+    else if (!move) wordsEl.style.transform = "translateY(" + (dy * .35).toFixed(1) + "px)";
   }
 });
+/* Where a pull up or down can only mean the next page: not on a start screen, nor where a shape is pulled. */
+const turns = r => !r || r === Focus && Focus.state.sec !== "work";
+/* Turns the page the way the finger goes, and the words leave that way too: nothing springs back first. True if it turned. */
+function send(dy) {
+  const was = move, r = room(); go(dy < 0 ? 1 : -1);
+  if (!r && !room() && move === was) return false;
+  wordsEl.style.transition = "transform .4s cubic-bezier(.22,.7,.16,1)"; wordsEl.style.transform = "translateY(" + (dy < 0 ? -44 : 44) + "px)"; return true;
+}
 function lift(e) {
   Threads.press.to = 0;
   if (!down) return;
   clearTimeout(down.hold);
   const dy = e.clientY - down.y, ms = performance.now() - down.t;
-  wordsEl.style.transition = "transform .5s cubic-bezier(.22,.7,.16,1)";
-  wordsEl.style.transform = "";
-  setTimeout(() => { wordsEl.style.transition = ""; }, 520);
   const r = room();
-  if (r && r.touch.up) r.touch.up(dy, ms);
+  if (turns(r) && down.mode === "pull" && Math.abs(dy) / ms > .5 && send(dy)) down.mode = "gone";
+  if (down.mode === "pull" && turns(r) && !move) {      // not far enough
+    wordsEl.style.transition = "transform .5s cubic-bezier(.22,.7,.16,1)"; wordsEl.style.transform = "";
+    setTimeout(() => { if (!move && !down) wordsEl.style.transition = ""; }, 520);
+  }
+  if (r && r.touch.up && down.mode !== "gone") r.touch.up(dy, ms);
   /* On a shape that is pulled up and down, a quick flick still turns the page: let go of at speed, it was never aimed at a number. */
   const past = down.trail && down.trail[0], speed = past && performance.now() - down.at < 70 ? Math.abs(e.clientY - past[1]) / Math.max(8, down.at - past[0]) : 0;
-  if (down.mode === "own" && down.moved && r && r.touch.undo && ms < 480 && Math.abs(dy) > 90 && Math.abs(dy) > 1.6 * Math.abs(e.clientX - down.x) && speed > .4) { r.touch.undo(); go(dy < 0 ? 1 : -1); }
+  if (down.mode === "gone") { /* it has turned already */ }
+  else if (down.mode === "own" && down.moved && r && r.touch.undo && ms < 480 && Math.abs(dy) > 90 && Math.abs(dy) > 1.6 * Math.abs(e.clientX - down.x) && speed > .4) { r.touch.undo(); go(dy < 0 ? 1 : -1); }
   else if (down.mode === "own") { if (r) down.moved ? r.touch.drop(e.clientX - down.x, ms, dy) : r.touch.tap(e.clientX, e.clientY); }
   else if (r && r.scrubs) { if (down.mode === "turn") r.touch.drop(e.clientX - down.x, ms); else if (!down.mode) r.touch.tap(e.clientX, e.clientY); }
-  else if (down.mode === "pull" && (Math.abs(dy) > 70 || Math.abs(dy) / ms > .5)) go(dy < 0 ? 1 : -1);
+  else if (down.mode === "pull" && !turns(r) && (Math.abs(dy) > 70 || Math.abs(dy) / ms > .5)) go(dy < 0 ? 1 : -1);
   else if (r) { if (down.mode === "turn") r.touch.drop(e.clientX - down.x, ms); else if (!down.mode) r.touch.tap(e.clientX, e.clientY); }
   else if (!down.mode && ms < 320 && !held) { if (!at && e.clientY < 64 && e.clientX < 150) Start.back(true); else paused = !paused; }      // the name in the header leads back in
   held = false;
