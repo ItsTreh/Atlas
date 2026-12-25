@@ -98,13 +98,13 @@ uniform highp sampler2D uThreads; uniform float uThread, uThreadW; uniform vec2 
     }
     const leg = legs[side];
     gl.drawElements = function (mode, ...all) {
-      const whole = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING), func = gl.getParameter(gl.DEPTH_FUNC);
+      const whole = legs.whole ||= gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING);      // asked for once: every question to the graphics chip waits for it
       gl.colorMask(false, false, false, false);
       WebGL2RenderingContext.prototype.drawElements.call(gl, mode, ...all);
       gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, leg.buffer);
       WebGL2RenderingContext.prototype.drawElements.call(gl, mode, leg.n, gl.UNSIGNED_INT, 0);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, whole); gl.depthFunc(func);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, whole); gl.depthFunc(gl.LESS);
     };
     try { draw(); } finally { delete gl.drawElements; }
   }

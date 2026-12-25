@@ -268,6 +268,7 @@ Line = (() => {
     clock += dt; since += dt; const h = Scene.H, big = step === 0;
     spring(v, "zoom", big ? 0 : 1, 5.4, dt); spring(v, "part", step > 2 ? 1 : 0, 5, dt); spring(v, "down", Scene.paged ? h * 1.1 : 0, 5.4, dt);
     spring(v, "top", Math.max(words4 + 24, h * (step < 0 ? .42 : step === 1 ? .4 : .3)), 6, dt);
+    if (fold || left || step > 2 && v.grow < 1) Scene.stir();
     v.grow = step < 3 ? 0 : reduce ? 1 : since > .22 ? Math.min(1, v.grow + dt / .95) : v.grow; if (left && (left.k -= dt / .24) <= 0) left = null;
     for (const k in flow) { flow[k].k = near(flow[k].k, 0, 9, dt); if (flow[k].k < .004) delete flow[k]; }
     if (!(D0 && D0.slide)) t = near(t, sel, 10, dt);
@@ -279,6 +280,7 @@ Line = (() => {
       if (reduce) { q.wire.w.set(q.wire.to); q.wire.v.fill(0); }
       else if (big && q.i === sel && thumb.on > .01) { const to = Float32Array.from(q.wire.to, (a, j) => a + .13 * (D0 && D0.free ? -1 : 1) * near1(H0 + j / L.N * HN)); L.step(q.wire, to, dt * 1000); }
       else L.step(q.wire, q.wire.to, dt * 1000);
+      if (q.wire.w.some((a, j) => Math.abs(a - q.wire.to[j]) > .002) || q.wire.v.some(a => Math.abs(a) > .02)) Scene.stir();
       place(q);
     }
     /* A day's name starts at the top, or under the muscle of the day before if that is where it would stand. Where it fits neither way, on a short screen, all the names are set smaller. */
@@ -323,16 +325,20 @@ Line = (() => {
     across.a = near(across.a || 0, on && !used.day && sel < 6 ? 1 : 0, 8, 1 / 60); across.style.opacity = across.a.toFixed(3);
   }
   /* Where the words about a day's hours stand: beside the middle of the hours they are about, or a little up or down from it where the line, as it will be, leaves them more room. */
-  function seat(el, q, u) {
-    const key = [q.i, q.key, Scene.W, Scene.H, Math.round(q.y0), u.toFixed(3), el.textContent].join("|"); if (el.seat && el.seat.key === key) return el.seat;
-    const long = q.y1 - q.y0, wire = { w: q.wire.to }, x = p => q.k * (-12 + A.SWELL * (isOff(q.d) ? .4 : 1) * L.rise(p) * (1 - A.PRESS * L.down(wire, p))), on = q.x ? [q.x.start - 1, q.x.end + .9].map(h => q.y0 + U(h) * long) : [-1, -1], head = Scene.card.querySelector(".wl-ask"), over = head.offsetTop + head.offsetHeight + 4, foot = Scene.H * .82; let best = null;
+  const seats = new Map();
+  function seat(el, q, u, c = Scene.card) {
+    const y0 = Math.max(A.TOP * Scene.H, 152), long = A.FOOT * Scene.H - y0, key = [q.i, q.key, Scene.W, Scene.H, u.toFixed(3), el.textContent].join("|"); const had = seats.get(key); if (had) { if (el.seat !== had) { el.seat = had; el.style.width = had.w.toFixed(0) + "px"; } return had; }      // where the line will stand, not where it is on its way there
+    const tall = new Map(), highOf = w => { if (!tall.has(w)) { el.style.width = w + "px"; tall.set(w, el.offsetHeight); } return tall.get(w); };
+    const wire = { w: q.wire.to }, x = p => q.k * (-12 + A.SWELL * (isOff(q.d) ? .4 : 1) * L.rise(p) * (1 - A.PRESS * L.down(wire, p))), on = q.x ? [q.x.start - 1, q.x.end + .9].map(h => y0 + U(h) * long) : [-1, -1], head = c.querySelector(".wl-ask"), over = head.offsetTop + head.offsetHeight + 4, foot = Scene.H * .82; let best = null;
     for (let n = 0; n < 17; n++) {
-      const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 15, y = q.y0 + u * long + off; let at = x(clamp((y - q.y0) / long, 0, 1)) + 24, w = 0, half = 0;
-      for (let k = 0; k < 2; k++) { w = Math.max(118, Scene.W - 16 - at); el.style.width = w.toFixed(0) + "px"; half = el.offsetHeight / 2; at = Math.max(...[-1, -.5, 0, .5, 1].map(k => x(clamp((y + k * half - q.y0) / long, 0, 1)) + (k ? 15 : 24))); }
+      const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 15, y = y0 + u * long + off; let at = x(clamp((y - y0) / long, 0, 1)) + 24, w = 0, half = 0;
+      for (let k = 0; k < 2; k++) { w = Math.max(118, Scene.W - 16 - at); half = highOf(w.toFixed(0)) / 2; at = Math.max(...[-1, -.5, 0, .5, 1].map(k => x(clamp((y + k * half - y0) / long, 0, 1)) + (k ? 15 : 24))); }
       const cost = half * 2 + Math.abs(off) * .45 + Math.max(0, over - y + half, y + half - foot) * 9 + Math.max(0, Math.min(y + half, on[1]) - Math.max(y - half, on[0])) * 9 + Math.max(0, at + w - Scene.W + 8) * 9; if (!best || cost < best.cost - .5) best = { key, cost, x: at, y, w };
     }
-    el.style.width = best.w.toFixed(0) + "px"; return el.seat = best;
+    if (seats.size > 60) seats.clear(); seats.set(key, best); el.style.width = best.w.toFixed(0) + "px"; return el.seat = best;
   }
+  /* The hour those words are about: the middle of the longest busy stretch, or one that is free of the session. */
+  const hourOf = (runs, x) => { const long = runs.slice().sort((a, b) => b[1] - b[0] - a[1] + a[0])[0]; return long ? (long[0] + long[1]) / 2 : x && (x.start + x.end) / 2 > 14.4 ? 11.4 : 17.4; };
   const tags = Array.from({ length: HN + 1 }, () => ({ a: 0, s: 0 }));
   /* Puts the words that belong to the big line where it is. */
   function stand() {
@@ -346,9 +352,9 @@ Line = (() => {
       const o = g.a * dim; el.style.opacity = o.toFixed(3); if (o < .01) return; const X = Math.max(xAt(q, U(h - .6)), xAt(q, U(h)), xAt(q, U(h + .6)));
       el.style.transform = "translate(" + (X + 11).toFixed(1) + "px," + (yAt(q, U(h)) - 11).toFixed(1) + "px)"; el.style.fontWeight = g.s > .5 ? 600 : 500; el.style.color = g.s > .5 ? "var(--ink)" : "";
     });
-    ticks.style.opacity = near(+ticks.style.opacity, on && !Scene.paged ? 1 : 0, 9, 1 / 60).toFixed(3); [...ticks.firstChild.children].forEach((i, j) => i.classList.toggle("cur", j === Math.round(clamp(t, 0, 6))));
+    ticks.style.opacity = (ticks.a = near(ticks.a || 0, on && !Scene.paged ? 1 : 0, 9, 1 / 60)).toFixed(3); [...ticks.firstChild.children].forEach((i, j) => i.classList.toggle("cur", j === Math.round(clamp(t, 0, 6))));
     const c = Scene.card, busy = c && step === 0 && c.querySelector(".wl-busy"); if (!busy) return;
-    const long = runs.slice().sort((a, b) => b[1] - b[0] - a[1] + a[0])[0], hour = long ? (long[0] + long[1]) / 2 : x && (x.start + x.end) / 2 > 14.4 ? 11.4 : 17.4, s = seat(busy, q, U(hour)), b = busy.pos = busy.pos || { x: s.x - 24, y: s.y };
+    const s = seat(busy, q, U(hourOf(runs, x))), b = busy.pos = busy.pos || { x: s.x - 24, y: s.y };
     spring(b, "x", s.x, 13, 1 / 60); spring(b, "y", s.y, 13, 1 / 60);
     busy.style.transform = "translate(" + (b.x + (sel - t) * Scene.W * A.APART * (moved < .5 ? 1 : 0)).toFixed(1) + "px," + (b.y - busy.offsetHeight / 2).toFixed(1) + "px)"; busy.style.opacity = dim;
     const tr = c.querySelector(".wl-train"); tr.style.opacity = (dim * q.sa * (x ? 1 : 0)).toFixed(3); if (x) { const m = U((q.s0 + q.s1) / 2); tr.style.width = (Scene.W - xAt(q, m) - wideOf(q) - 23).toFixed(0) + "px"; tr.style.transform = "translate(" + (xAt(q, m) + wideOf(q) + 13).toFixed(1) + "px," + (yAt(q, m) - tr.offsetHeight / 2).toFixed(1) + "px)"; }
@@ -370,7 +376,7 @@ Line = (() => {
       (food.mealsInWeek && food.heldByBed ? " Your last meal moves to " + HH(food.latestMeal) + ", an hour before bed." : "");
   }
   /* The number of days fills the line, and is heavier the more there are; so does how long each is. */
-  function fitDays() { const b = Scene.card && Scene.card.querySelector(".wl-terms h1 .rm-a"); if (!b) return; b.style.fontWeight = step < 0 ? 340 + 52 * routine.sessionsPerWeek : 220 + 4 * routine.sessionMinutes; b.style.fontSize = "100px"; b.style.fontSize = Math.min(104, 100 * (Scene.W - 40) / b.offsetWidth).toFixed(1) + "px"; }
+  function fitDays(c = Scene.card) { const b = c && c.querySelector(".wl-terms h1 .rm-a"); if (!b) return; b.style.fontWeight = step < 0 ? 340 + 52 * routine.sessionsPerWeek : 220 + 4 * routine.sessionMinutes; b.style.fontSize = "100px"; b.style.fontSize = Math.min(104, 100 * (Scene.W - 40) / b.offsetWidth).toFixed(1) + "px"; }
   const weekHtml = () => '<div class="rm-flow"><h1 class="rm-t wl-title" data-fit="64"></h1><p class="nu-small wl-sum"></p></div>';
   function weekSay() {
     const g = routine.sessions, sets = g.reduce((a, s) => a + (s.workout ? s.workout.sets : 0), 0), often = { 1: "once", 2: "twice", 3: "three times" }, times = [...new Set(routine.weeklyVolume().rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b), hrs = Math.round(g.reduce((a, s) => a + minutesOf(s), 0) / 30) / 2;
@@ -404,9 +410,9 @@ Line = (() => {
   }
   function feel(k, on) { const n = +k.slice(1); spot = on && /^[he]\d/.test(k) ? n : null; if (on && step === 2 && k[0] === "d") look(n); if (step > 2 && k[0] === "e") { told = on ? n : -1; line(); } }
 
+  const htmlOf = () => step < 0 ? daysHtml() : step === 0 ? hoursHtml() : step === 1 ? termsHtml() : step === 2 ? weekHtml() : dayHtml();
   function words(wait) {
-    spot = null; const html = step < 0 ? daysHtml() : step === 0 ? hoursHtml() : step === 1 ? termsHtml() : step === 2 ? weekHtml() : dayHtml();
-    Scene.say(html, "wl", wait); if (step === 1 || step < 0) fitDays(); line();
+    spot = null; Scene.say(htmlOf(), "wl", wait); if (step === 1 || step < 0) fitDays(); line();
   }
   /* The lines that follow what is changed. */
   function line() {
@@ -436,7 +442,7 @@ Line = (() => {
 
   /* ------------------------------------- changes ----------------------------------- */
   const remember = () => { past.push(HRS.copy(routine)); if (past.length > 40) past.shift(); };
-  function changed(hours) { if (hours) dirty = true; status = ""; read(); line(); }
+  function changed(hours) { if (hours) dirty = true; status = ""; const show = () => { if (active) { read(); line(); } }; why ? show() : Scene.lend(show); }      // what `why` tries is kept by the planner, so it needs the week's own plan
   const pluck = i => { if (reduce || i < 0) return; const { v: s } = S[i].wire; for (let j = 0; j <= L.N; j++) s[j] += 7 * Math.sin(Math.PI * j / L.N); };
   function look(i) { if (i === front) return; front = i; if (i >= 0) { pluck(i); navigator.vibrate?.(5); } line(); }
   const ACTS = {
@@ -462,6 +468,29 @@ Line = (() => {
     w.replace(e, next); navigator.vibrate?.(6); flow[nth] = { k: reduce ? 0 : 1, dir: -dir, was }; read(); line();
   }
 
+  /* ----------------------------------- made ready ---------------------------------- */
+  /* While a step stands still (readyNext, method.js): the words of the next one, the pictures its letters are drawn from while they move,
+     and, before the week, the trial of a day more that its notes ask for. True if there was something to do. */
+  let tried = ""; const NAMES = D.map(d => NAME[d]).join("");
+  const lay = (s, more) => { const was = step; step = s; try { return Scene.ahead(htmlOf(), "wl", more); } finally { step = was; } };
+  const before = () => lay(-1, fitDays);
+  function sitHours(c) {
+    const q = S[sel]; c.querySelector(".wl-say").innerHTML = HRS.say(routine, q.d); c.querySelector(".wl-acts").innerHTML = actsHtml();
+    seat(c.querySelector(".wl-busy"), q, U(hourOf(isOff(q.d) ? [] : HRS.runs(routine, q.d), q.x)), c);
+  }
+  function ready() {
+    if (Scene.paged || fold || Scene.still < .5) return false;
+    if (step === 1 && routine.selection.size && !(routine.sessions.length && !dirty && builtFor === inputs()) && tried !== inputs()) {
+      if (Scene.still < 1.5) return false;
+      tried = inputs(); const trial = new WeeklyRoutine(), plan = routine.weekPlan(routine.experience || DEFAULT_EXPERIENCE);
+      trial.restore({ ...routine.snapshot(), hadPlan: false }); trial.weekPlan = level => JSON.stringify(trial.planKey(level)) === JSON.stringify(routine.planKey(level)) ? plan : WeeklyRoutine.prototype.weekPlan.call(trial, level);
+      trial.generate(); const v = trial.weeklyVolume(); if (v.noTime.length || v.short.length) { trial.extraDayFits(); routine.extraDayCache = trial.extraDayCache; } return true;
+    }
+    if (step < 0 && [100, 300].some(px => Scene.cut("500 % ", INK, NAMES, px))) return true;
+    if (step === 1 && Object.values(W.byDay).some(x => Scene.cut("italic 500 % ", COLOUR[x.fams[0]].trace, x.name, 50))) return true;
+    return step < 0 ? lay(0, sitHours) : step < 1 && lay(1, fitDays);
+  }
+
   /* -------------------------------------- moving ----------------------------------- */
   function to(s, force) {
     if (s === step && !force) return; if (s >= 2 && step < 2) { if (!build()) { read(); line(); return; } }
@@ -469,6 +498,7 @@ Line = (() => {
     read(); if (s < 3) sculpt.setHighlight(null); words(reduce ? 0 : s > 2 && old < 3 ? 520 : 420); if (s > 2 && old < 3) cam = { ...shot(), cx: Scene.W * 1.8 };      // and comes in by the side
   }
   function go(d) {
+    Scene.settle();
     if (Scene.paged) return Scene.turn(d); if (fold) return;
     if (d > 0 && step === 2 && front >= 0 && W.byDay[D[front]]) return ACTS.open();
     const s = step + d; if (s < -1) return leave(); if (s > Math.max(2, end())) return;
@@ -476,13 +506,14 @@ Line = (() => {
     to(s);
   }
   function open(from) {
-    active = true; Scene.show(true); step = -1; sel = 0; t = 0; since = 0; status = ""; past = []; used = {}; front = -1; carry = null; left = null; gone = "cy"; Object.assign(v, { zoom: 1, part: 0, top: Scene.H * .42, down: 0, grow: 0 });
+    active = true; Scene.show(true); Scene.frontC.hidden = true; step = -1;      // everything here stands behind the marble
+    sel = 0; t = 0; since = 0; status = ""; past = []; used = {}; front = -1; carry = null; left = null; gone = "cy"; Object.assign(v, { zoom: 1, part: 0, top: Scene.H * .42, down: 0, grow: 0 });
     for (const q of S) { q.key = null; q.sa = 0; } read(); for (const q of S) { q.wire.w.set(q.wire.to); q.wire.v.fill(0); }
     cam = from ? { ...from.cam } : null; fold = from && from.arcs && !reduce ? { t: 0, arcs: from.arcs } : null; words(reduce || !from ? 60 : 1050);
   }
   /* Back into Nutrition: the line lets go of its hours and turns up into the rainbow it was, or sinks if there was none. */
   function leave() { const was = reduce ? null : Rainbow.home(); Scene.look(cam); Scene.quiet(); if (was) { t = sel; fold = { t: .999, arcs: was.arcs, back: was.cam }; } else over(); }
-  function over() { const stood = !!fold; fold = null; Scene.quiet(); ticks.style.opacity = 0; for (const s of hoursEl.children) s.style.opacity = 0; tomIn = 0; for (const s of nextDays) s.style.opacity = 0; across.style.opacity = across.a = 0; active = false; Rainbow.back({ cam: { ...cam }, stood }); }
+  function over() { const stood = !!fold; fold = null; Scene.quiet(); ticks.style.opacity = ticks.a = 0; for (const s of hoursEl.children) s.style.opacity = 0; tomIn = 0; for (const s of nextDays) s.style.opacity = 0; across.style.opacity = across.a = 0; active = false; Rainbow.back({ cam: { ...cam }, stood }); }
 
   /* --------------------------------------- touch ----------------------------------- */
   const hourAt = (q, y) => H0 + clamp((y - q.y0) / (q.y1 - q.y0), 0, 1) * HN;
@@ -544,7 +575,7 @@ Line = (() => {
   }
   const act_ = (name, b, d) => { if (ACTS[name]) ACTS[name](b, d); };
   addEventListener("resize", () => { if (!active) return; if (!Scene.paged) words(0); });
-  return { get stage() { return fold && fold.back ? "nutrition" : "week"; }, frame, touch, go, act: act_, hands, hand, feel, open, A,
+  return { get stage() { return fold && fold.back ? "nutrition" : "week"; }, frame, touch, go, act: act_, hands, hand, feel, open, ready, before, A,
     step(d) { if (step === 0) pick(clamp(sel + d, 0, 6)); else if (step < 0) ACTS.days(null, d); else if (step === 1) ACTS.len(null, d); else if (step === 2) look(clamp(front + d, 0, 6)); else ACTS.hour(null, d); },
     key(e) { const b = document.activeElement; if (b && b.dataset && b.dataset.slide && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { act_(b.dataset.act, b, e.key === "ArrowRight" ? 1 : -1); return true; } if (e.key === "Escape" && Scene.paged) { Scene.shut(); return true; } return false; },
     at(s) { open(); if (s > 1 && !build()) s = 1; step = clamp(s, -1, Math.max(2, end())); since = 9; read(); Object.assign(v, { zoom: step ? 1 : 0, part: step > 2 ? 1 : 0, grow: step > 2 ? 1 : 0 }); words(0); v.top = Math.max(words4 + 24, Scene.H * .3); cam = shot() || away(); },

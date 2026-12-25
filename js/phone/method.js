@@ -22,6 +22,9 @@
 let Start = { active: false }, Focus = { active: false, open() {} }, Ring = { active: false }, Rainbow = { active: false }, Line = { active: false };
 const room = () => [Start, Focus, Ring, Rainbow, Line].find(r => r.active);
 const phone = document.getElementById("phone");
+/* The screen's size, kept: asking the browser for it makes it lay the page out first. */
+const view = { w: innerWidth, h: innerHeight };
+addEventListener("resize", () => { view.w = innerWidth; view.h = innerHeight; });
 const wordsEl = document.getElementById("words");
 const touchEl = document.getElementById("touch");
 const ringBack = document.getElementById("ring-back"), ringFront = document.getElementById("ring-front");
@@ -93,6 +96,10 @@ try { sculpt = new AnatomySculpture(document.getElementById("mount"), selection,
 catch (e) { noSculpture(); throw e; }
 sculpt.canvas.addEventListener("webglcontextrestored", () => Threads.renew());
 sculpt.setInteractive(false);
+/* The current in the lines of the muscles shown is drawn about 30 times a second while nothing else moves, as the
+   desktop draws a selection's. */
+sculpt.paced = (now, changed) => !changed && sculpt.drawnAt !== undefined && now - sculpt.drawnAt < SCULPTURE_BREATH_MS;
+sculpt.placeHitsSoon = () => {};      // the desktop's checkboxes on the body: this page has its own, and never shows them
 
 /* ---------------------------------- state ---------------------------------- */
 let at = 0, T = 0, paused = false, held = false, cameBack = false;
@@ -107,22 +114,11 @@ let down = null, nextAt = null;
    The roman numeral stands just above its stage's title, on the words' side.
    The background text (the desktop's words, Method and Muscles) runs whole
    across the screen at the shins, set once, with nothing to wait for; the
-   legs stand in it, one in front of the word and one behind: by a straight
-   edge between legs that stand apart (weave), or, where they cross, by the
-   word's own depth (cut). */
+   legs stand in it, one in front of the word and one behind, by the word's
+   own depth or by which leg is nearer (cut). */
 const layer = document.createElement("div");
 layer.className = "marks";
 phone.insertBefore(layer, document.getElementById("mount"));
-const over = document.createElement("div");      // the word's copy in front of the nearer leg
-over.className = "marks over";
-phone.insertBefore(over, ringFront);
-function weave() {
-  const a = sculpt.axisPoint && sculpt.axisPoint(.58);
-  if (!a || !isFinite(a.y)) return;
-  over.style.setProperty("--knee", a.y.toFixed(1) + "px");
-  over.style.setProperty("--axis", (a.side > 0 ? a.x : innerWidth - a.x).toFixed(1) + "px");
-  over.style.setProperty("--wdir", a.side > 0 ? "90deg" : "270deg");
-}
 /* The slice: the same camera with its far plane at the word's depth (cut, in
    the shots' units, toward the eye from the figure's axis), drawn first and
    kept on its own canvas; then the whole figure as ever. */
@@ -155,7 +151,7 @@ sculpt.draw = () => {
   draw0();
 };
 function setCut(v) {
-  cut = v ?? null;
+  cut = v ?? null; slice.hidden = cut == null;
   if (cut == null) sg.clearRect(0, 0, slice.width, slice.height);
 }
 function makeMarks(L) {
@@ -178,9 +174,7 @@ function makeMarks(L) {
     el.style.top = (top - 4 - el.offsetHeight).toFixed(1) + "px";
     if (L.words.includes("r")) el.style.right = "calc(14px + .05em)"; else el.style.left = "14px";
   }
-  const els = [el];
-  if (L.word && L.weave) { const twin = el.cloneNode(true); over.appendChild(twin); els.push(twin); }
-  return { L, els, s: 1 };
+  return { L, els: [el], s: 1 };
 }
 function retireMarks() {
   if (marks) for (const el of marks.els) { el.classList.add("leaving"); setTimeout(() => el.remove(), 700); }
@@ -205,16 +199,83 @@ function setWords(L) {
   wordsEl.style.top = L.top || "";
   wordsEl.innerHTML = L.html.includes("<p>") ? L.html.replace("<p>", '<div class="shape"></div><p>') : '<div class="shape"></div>' + L.html;
   shapeEl = wordsEl.querySelector(".shape");
-  shapeKey = ""; sampledAt = 0;
+  shapeKey = ""; sampledAt = 0; sculpt.schedule();      // the marble's outline is read as it is drawn
 }
 function showWords() { void wordsEl.offsetWidth; wordsEl.classList.remove("pre", "out"); }
+
+/* ---------------------------- the marble's outline -------------------------- */
+/* How much of each 4 px square of the screen the marble covers, 0 to 255, the top
+   row first: the words wrap round it, and the bands of colour stand round it
+   (echo.js). It is drawn again, that small, by a shader that does nothing else, as
+   soon as a camera is set, and fetched when the marble is drawn through that camera
+   a frame later. Reading the marble's own picture back instead made the page wait
+   for the graphics chip, and then copy the whole screen. */
+const Outline = (() => {
+  const Q = 4;
+  let kit = null, due = false, got = null, asked = null;
+  function make(w, h) {
+    const gl = sculpt.gl, p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, "#version 300 es\nlayout(location = 0) in vec3 aPos; uniform vec3 uMin, uExt; uniform mat4 uMatrix; void main() { gl_Position = uMatrix * vec4(uMin + aPos * uExt, 1.0); }"], [gl.FRAGMENT_SHADER, "#version 300 es\nprecision mediump float; out vec4 o; void main() { o = vec4(1.0); }"]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); }
+    gl.linkProgram(p);
+    const into = (w, h, samples) => { const fb = gl.createFramebuffer(), b = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, b); return { fb, b }; };
+    const kit = { of: sculpt.vao, w, h, p, u: ["uMin", "uExt", "uMatrix"].map(n => gl.getUniformLocation(p, n)), fine: into(w * 2, h * 2, Math.min(4, gl.getParameter(gl.MAX_SAMPLES))), flat: into(w * 2, h * 2, 0), small: into(w, h, 0), back: gl.createBuffer(), bytes: new Uint8Array(w * h * 4) };      // sixteen points a square: its edge is as soft as the picture's
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, kit.back); gl.bufferData(gl.PIXEL_PACK_BUFFER, kit.bytes.length, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    return kit;
+  }
+  function drop(k) { const gl = sculpt.gl; if (k.of !== sculpt.vao) return; for (const t of [k.fine, k.flat, k.small]) { gl.deleteFramebuffer(t.fb); gl.deleteRenderbuffer(t.b); } gl.deleteBuffer(k.back); gl.deleteProgram(k.p); }
+  function ask() {
+    if (!sculpt.ready || !sculpt.size || !sculpt.cur || sculpt.gl.isContextLost()) return;
+    const gl = sculpt.gl, w = Math.ceil(view.w / Q), h = Math.ceil(view.h / Q), m = sculpt.model, { min, max } = m.bounds;
+    const fits = kit && kit.of === sculpt.vao && kit.w === w && kit.h === h;
+    if (fits && asked === sculpt.cur) return;      // this camera's outline is had, or on its way
+    asked = sculpt.cur;
+    if (!fits) { if (kit) drop(kit); kit = make(w, h); }      // a context that was lost comes back with a sculpture of its own
+    gl.bindFramebuffer(gl.FRAMEBUFFER, kit.fine.fb); gl.viewport(0, 0, w * 2, h * 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(kit.p);
+    gl.uniform3fv(kit.u[0], min); gl.uniform3fv(kit.u[1], max.map((v, i) => v - min[i])); gl.uniformMatrix4fv(kit.u[2], false, camera0(sculpt.live(), sculpt.size).matrix);
+    gl.bindVertexArray(sculpt.vao); gl.drawElements(gl.TRIANGLES, m.indexCount, sculpt.indexType, 0); gl.bindVertexArray(null);
+    for (const [a, b, k, how] of [[kit.fine, kit.flat, 2, gl.NEAREST], [kit.flat, kit.small, 1, gl.LINEAR]]) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.fb); gl.blitFramebuffer(0, 0, w * 2, h * 2, 0, 0, w * k, h * k, gl.COLOR_BUFFER_BIT, how); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, kit.small.fb); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, kit.back); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST);
+    if (kit.sync) gl.deleteSync(kit.sync); kit.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    due = true;
+  }
+  /* The outline last asked for: a new object each time it has changed. */
+  function take() {
+    if (!due || !kit || kit.of !== sculpt.vao || sculpt.gl.isContextLost()) return got;
+    const gl = sculpt.gl, { w, h, bytes } = kit, a = new Uint8Array(w * h); due = false;
+    gl.clientWaitSync(kit.sync, 0, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, kit.back); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, bytes); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0, o = (h - 1 - y) * w * 4 + 3; x < w; x++, o += 4) a[i++] = bytes[o];
+    return got = { a, w, h };
+  }
+  /* False while the graphics chip is still at it. */
+  const ready = () => !due || !kit || !kit.sync || sculpt.gl.getSyncParameter(kit.sync, sculpt.gl.SYNC_STATUS) === sculpt.gl.SIGNALED;
+  return { Q, ask, take, ready };
+})();
 
 /* ---------------------------------- camera --------------------------------- */
 const camOf = i => ({ ...LAYOUTS[i].cam });
 let curCam = camOf(0);
+/* The camera is hardly ever quite still, but nobody sees it move by less than a
+   quarter of one of the marble's dots, and the marble is the dearest thing on the
+   page to draw: it waits until some place on the body has come that far. The body,
+   in cm: the crown, the shoulders, the hands, the hips, the chest and back, the
+   knees and the feet. */
+const BODY = [[0, 165, 0], [26, 138, 0], [-26, 138, 0], [32, 85, 5], [-32, 85, 5], [16, 95, 0], [-16, 95, 0], [0, 110, 14], [0, 125, -14], [14, 48, 8], [-14, 48, 8], [16, 2, 10], [-16, 2, 10]];
+let filmed = null;                          // the camera the marble was last given, and where it put those places
+function filmAs(c) {                        // sculpt.filmAt's own terms; true if the marble is to be drawn again
+  if (!sculpt.size) return false;
+  const V = MEASURE_RING.view({ az: c.az, e: c.el, ty: c.ty, d: c.d, cx: c.x, cy: c.y, f: c.focal }), r = (c.roll || 0) * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r), dot = .25 / (sculpt.dpr || 1);
+  const at = BODY.map(([x, y, z]) => { const p = MEASURE_RING.project(V, x, y, z), X = p.x - c.x, Y = p.y - c.y; return [c.x + X * cos - Y * sin, c.y + X * sin + Y * cos, p.z]; });
+  if (filmed && filmed.cur === sculpt.cur && !at.some((p, i) => { const q = filmed.at[i]; return (p[2] > 6 || q[2] > 6) && Math.hypot(p[0] - q[0], p[1] - q[1]) > dot; })) return false;
+  sculpt.filmAt(c);
+  filmed = sculpt.cur && sculpt.cur.az === c.az ? { cur: sculpt.cur, at } : null;
+  return true;
+}
 function film(c, still = 0) {               // still: how far the camera's own drift is put away, 0 … 1
-  const w = innerWidth, h = innerHeight, A = reduce ? 0 : 1 - still;
-  sculpt.filmAt({
+  const { w, h } = view, A = reduce ? 0 : 1 - still;
+  filmAs({
     az: c.az + azOff + A * (2 * Math.sin(clock * .21) + lean[0] * 6),
     el: c.el + A * (.8 * Math.sin(clock * .16 + 1) - lean[1] * 3),
     ty: c.ty, d: c.d * (1 + A * .012 * Math.sin(clock * .12) + pull * (1 - still)),
@@ -252,13 +313,15 @@ function drawRing(beadDeg, nextIdx) {
 
   // The ring, a segment at a time, on whichever side of the body it passes.
   const N = 180;
-  let prev = ringPoint(P, 0);
+  let prev = ringPoint(P, 0), on = null;
+  for (const g of [gB, gF]) { g.strokeStyle = ring(g === gF ? .7 : .5); g.lineWidth = 1; g.beginPath(); }
   for (let i = 1; i <= N; i++) {
     const pt = ringPoint(P, i / N * 360), g = (prev.front && pt.front) ? gF : gB;
-    g.strokeStyle = ring(g === gF ? .7 : .5); g.lineWidth = 1;
-    g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(pt.x, pt.y); g.stroke();
+    if (g !== on) { g.moveTo(prev.x, prev.y); on = g; }
+    g.lineTo(pt.x, pt.y);
     prev = pt;
   }
+  gB.stroke(); gF.stroke();
   const centre = P(0, RING.h, 0);
 
   // The stations: done ones filled, the next one waiting with its numeral, the rest quiet.
@@ -315,24 +378,27 @@ function clearWords() {
   const ty = new DOMMatrix(getComputedStyle(wordsEl).transform).m42 || 0;
   for (const g of [gB, gF]) for (const r of lineRects) g.clearRect(r.left - 5, r.top + ty - 2, r.width + 10, r.height + 4);
 }
-const probe = document.createElement("canvas"), pg = probe.getContext("2d", { willReadFrequently: true });
+/* The marble was drawn: five times a second at most, its outline is asked for, and the words are set round it a frame later. */
+let wrapDue = false, warm = false;
 sculpt.onFrame = () => {
-  const now = performance.now();
-  if (!shapeEl || now - sampledAt < 200) return;
-  sampledAt = now;
-  const cw = innerWidth, ch = innerHeight, q = 4, pw = Math.ceil(cw / q), ph = Math.ceil(ch / q);
-  if (probe.width !== pw) { probe.width = pw; probe.height = ph; }
-  pg.clearRect(0, 0, pw, ph); pg.drawImage(sculpt.canvas, 0, 0, pw, ph);
-  const data = pg.getImageData(0, 0, pw, ph).data;
-  const right = wordsEl.classList.contains("body-r"), MIN = 176;
-  const bx = wordsEl.offsetLeft, by = wordsEl.offsetTop + shapeEl.offsetTop, bw = wordsEl.clientWidth, sH = shapeEl.offsetHeight;
+  if (!warm) { warm = true; Outline.ask(); }      // made ready while nobody waits for it
+  if (!shapeEl || wrapDue || performance.now() - sampledAt < 200) return;
+  sampledAt = performance.now(); wrapDue = true; Outline.ask();
+};
+function wrap() {
+  if (!Outline.ready()) return;
+  wrapDue = false;
+  const o = shapeEl && Outline.take(), sH = o && shapeEl.offsetHeight;
+  if (!sH) return;
+  const q = Outline.Q, { a: data, w: pw, h: ph } = o, right = wordsEl.classList.contains("body-r"), MIN = 176;
+  const bx = wordsEl.offsetLeft, by = wordsEl.offsetTop + shapeEl.offsetTop, bw = wordsEl.clientWidth;
   const pts = []; let key = "";
   for (let y = 0; y < sH; y += 12) {
     let edge = right ? bw : 0;
     for (const yy of [y - 8, y, y + 8, y + 16]) {
       const r = clamp(Math.round((by + yy) / q), 0, ph - 1);
-      if (right) { for (let x = 0; x < pw; x++) if (data[(r * pw + x) * 4 + 3] > 40) { edge = Math.min(edge, x * q - bx); break; } }
-      else { for (let x = pw - 1; x >= 0; x--) if (data[(r * pw + x) * 4 + 3] > 40) { edge = Math.max(edge, x * q - bx); break; } }
+      if (right) { for (let x = 0; x < pw; x++) if (data[r * pw + x] > 40) { edge = Math.min(edge, x * q - bx); break; } }
+      else { for (let x = pw - 1; x >= 0; x--) if (data[r * pw + x] > 40) { edge = Math.max(edge, x * q - bx); break; } }
     }
     const e = Math.round((right ? clamp(edge, MIN, bw) : clamp(edge, 0, bw - MIN)) / 6) * 6;
     key += e + ",";
@@ -343,7 +409,7 @@ sculpt.onFrame = () => {
   shapeKey = key;
   shapeEl.style.shapeOutside = right ? "polygon(" + pts.join(",") + "," + bw + "px " + sH + "px," + bw + "px 0px)"
                                      : "polygon(0px 0px," + pts.join(",") + ",0px " + sH + "px)";
-};
+}
 
 /* ------------------------- Define your focus: a tour ------------------------ */
 /* What there is to choose, shown before it is asked: the camera goes round the
@@ -407,6 +473,8 @@ function setStage(s) {
 
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt;
+  readyNext(now);
+  if (wrapDue) wrap();
   if (!(paused || held || move)) T += dt;
   let p = Math.min(1, T / DUR[at]);
 
@@ -439,10 +507,9 @@ function frame(now) {
   lean[1] += (leanTo[1] - lean[1]) * (1 - Math.exp(-dt * 4));
   const r = room();
   setStage(r ? r.stage || "targets" : (move ? move.to : at) === LAST ? "targets" : "");
-  if (r) { r.frame(dt); requestAnimationFrame(frame); return; }
+  if (r) { r === Start || r === Focus ? r.frame(dt) : Scene.tick(r, dt); requestAnimationFrame(frame); return; }
   if (at === LAST && !move) tour(dt); else touring = null;
   film(curCam);
-  weave();
 
   // The bead: from this stage's station to the next one's while the screen is read.
   const nextIdx = move ? null : (at < LAST ? at + 1 : null);
@@ -450,10 +517,21 @@ function frame(now) {
   if (move) bead = STATION[move.to];
   else if (nextIdx != null) bead = lerp(STATION[at], STATION[nextIdx], ease(p));
   else bead = STATION[at];
-  nextAt = drawRing(bead, nextIdx) || nextAt;
+  if (at !== LAST || move) nextAt = drawRing(bead, nextIdx) || nextAt;      // Define your focus has no ring
 
   if (!move && p >= 1 && at < LAST && !(cameBack && at === LAST - 1) && !paused && !held) go(1);
   requestAnimationFrame(frame);
+}
+
+/* What the next screen needs is made ready while this one stands still, a piece at a
+   time: letters at a size of their own, or a part of the plan, take long enough to
+   hold a change of screen up. A room's ready() does one piece, and is true if it did. */
+let stirred = 0;
+function readyNext(now) {
+  if (down || move) { stirred = now; return; }
+  if (now - stirred < 500) return;
+  const r = room();
+  if (r ? r.ready && r.ready() : at === LAST && Focus.ready()) stirred = now - 400;
 }
 
 /* ----------------------------------- touch --------------------------------- */

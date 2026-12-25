@@ -26,11 +26,12 @@ const Scene = (() => {
   let W = innerWidth, H = innerHeight, dpr = 1, V = null, size = 1;
   function fit() {
     W = innerWidth; H = innerHeight; dpr = Math.min(2.5, devicePixelRatio || 1);
-    for (const c of [backC, frontC]) { const w = Math.round(W * dpr), h = Math.round(H * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
+    let anew = false; for (const c of [backC, frontC]) { const w = Math.round(W * dpr), h = Math.round(H * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; anew = true; } }
+    return anew;
   }
   /* Nothing of the screens before stays when a room is opened from outside. */
   function show(on) {
-    backC.hidden = frontC.hidden = el.hidden = under.hidden = !on; if (!on) return;
+    wake(4); backC.hidden = frontC.hidden = el.hidden = under.hidden = !on; if (!on) return;
     fit(); shapeEl = null; retireMarks(); wordsEl.classList.add("out"); setCut(null); sculpt.setHighlight(null); Threads.clear();
   }
   function clear() { calm = sum === was ? calm + 1 : 0; was = sum; sum = 0; for (const c of [cb, cf]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, backC.width, backC.height); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; c.lineJoin = "round"; } }
@@ -40,15 +41,30 @@ const Scene = (() => {
   const eye = ({ az = 0, up, off, e, x = .5, y = .5, fov = 52 }) => { const d = off / Math.cos(e * RAD); return { az, e, ty: up - d * Math.sin(e * RAD), d, cx: x * W, cy: y * H, f: focalOf(H, fov) }; };
   const mixShot = (A, B, k) => { const o = {}; for (const n of ["e", "ty", "cx", "cy", "f"]) o[n] = lerp(A[n], B[n], k); o.az = lerp(A.az, turnTo(A.az, B.az), k); o.d = lerp(A.d / A.f, B.d / B.f, k) * o.f; return o; };
   /* Looks through a camera, at a figure `s` times the marble's size. */
-  function look(c, s = 1, turn = 0) { V = MEASURE_RING.view(c); size = s; sculpt.filmAt({ az: c.az + turn, el: c.e, ty: c.ty / s, d: c.d / s, x: c.cx, y: c.cy, focal: c.f, roll: 0 }); curCam = { az: c.az + turn, el: c.e, ty: c.ty / s, d: c.d / s, x: c.cx / W, y: c.cy / H, f: 2 * Math.atan(H / 2 / c.f) / RAD }; }
+  function look(c, s = 1, turn = 0) { V = MEASURE_RING.view(c); size = s; filming = filmAs({ az: c.az + turn, el: c.e, ty: c.ty / s, d: c.d / s, x: c.cx, y: c.cy, focal: c.f, roll: 0 }); curCam = { az: c.az + turn, el: c.e, ty: c.ty / s, d: c.d / s, x: c.cx / W, y: c.cy / H, f: 2 * Math.atan(H / 2 / c.f) / RAD }; }
   const P = (x, y, z) => MEASURE_RING.project(V, x, y, z);
 
-  /* The drawing waits for the sculpture's own frame, so the shapes never trail the body. */
-  let paint = null, due = false;
+  /* ----------------------------------- resting --------------------------------- */
+  /* A room paints two sheets as large as the screen, so it paints only while something moves: whatever is on its way to somewhere
+     (spring, near) says so, and what goes by the clock alone says it itself (stir). Then it looks up four times a second. */
+  let awake = 4, still = 0, unseen = 0;                              // seconds it still paints for; since anything moved; since it last looked
+  const wake = (s = 1.2) => { awake = Math.max(awake, s); };
+  const stir = () => { still = 0; wake(); };
+  function tick(r, dt) {
+    settle(performance.now());
+    if (down) stir();
+    unseen += dt; still += dt; if (awake <= 0 && unseen < .25) return;
+    const by = unseen; unseen = 0; awake -= by; r.frame(by);
+  }
+  for (const e of ["keydown", "wheel", "input", "focusin", "resize", "visibilitychange"]) addEventListener(e, () => wake(), true);
+  document.fonts.addEventListener("loadingdone", () => wake()); for (const c of [backC, frontC]) c.addEventListener("contextrestored", () => wake());
+
+  /* The drawing waits for the sculpture's own frame, so the shapes never trail the body; when that stands still there is none to wait for. */
+  let paint = null, due = false, filming = false;
   const onFrame0 = sculpt.onFrame;
   sculpt.onFrame = () => { onFrame0(); if (due) flush(); };
   function flush() { due = false; if (paint) paint(); }
-  function draw(fn) { if (due) flush(); paint = fn; due = true; }
+  function draw(fn) { if (due) flush(); paint = fn; if (awake <= 0) return; if (filming) due = true; else flush(); }
 
   /* ---------------------------------- shapes --------------------------------- */
   const poly = (c, pts, fill, a = 1) => { c.globalAlpha = a; c.fillStyle = fill; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); c.fill(); c.globalAlpha = 1; };
@@ -68,6 +84,11 @@ const Scene = (() => {
     ruler.font = penFont; ruler.textAlign = "center"; const m = ruler.measureText(ch), k = CUT[n] / 100, l = Math.ceil(m.actualBoundingBoxLeft) + 3, t = Math.ceil(m.actualBoundingBoxAscent) + 3, img = document.createElement("canvas"), x = img.getContext("2d");
     img.width = Math.ceil((l + m.actualBoundingBoxRight + 4) * k); img.height = Math.ceil((t + m.actualBoundingBoxDescent + 4) * k);
     x.scale(k, k); x.font = penFont; x.textAlign = "center"; x.fillStyle = penCol; x.fillText(ch, l, t); const g = { img, x: -l, y: -t, w: img.width / k, h: img.height / k }; cuts.set(key, g); return g;
+  }
+  /* Makes the pictures of some words ahead of their moving, for letters about `px` dots large. True if there were any to make. */
+  function cut(font, col, words, px) {
+    pen(ruler, font, col); known.set(penCol, 9); const n = cuts.size;
+    for (const ch of new Set(words)) if (ch !== " ") picture(ch, px); return cuts.size !== n;
   }
   /* A letter `y` hundredths of its size under its line, where the matrix puts it. */
   function ink(c, ch, y, a, b, d, e, f, g) {
@@ -106,14 +127,17 @@ const Scene = (() => {
   function spring(o, k, to, w, dt, z = 1) {
     const v = "v_" + k; if (reduce || o[v] === undefined) { if (reduce) o[k] = to; o[v] = 0; if (reduce) return false; }
     for (let q = dt; q > 0; q -= 1 / 120) { const h = Math.min(1 / 120, q); o[v] += (w * w * (to - o[k]) - 2 * z * w * o[v]) * h; o[k] += o[v] * h; }
-    return Math.abs(to - o[k]) > 1e-3 || Math.abs(o[v]) > 1e-2;
+    const off = Math.abs(to - o[k]), on = off > 1e-3 || Math.abs(o[v]) > 1e-2;
+    if (off > .002 * Math.max(1, Math.abs(to))) stir(); else if (on) wake(); else { o[k] = to; o[v] = 0; }      // it lands: an arch a hair before the marble is drawn on another sheet than one a hair behind it
+    return on;
   }
-  const near = (v, to, rate, dt) => reduce || Math.abs(to - v) < 1e-3 ? to : v + (to - v) * (1 - Math.exp(-dt * rate));
+  const near = (v, to, rate, dt) => { if (v !== to) stir(); return reduce || Math.abs(to - v) < 1e-3 ? to : v + (to - v) * (1 - Math.exp(-dt * rate)); };
 
   /* ----------------------------------- words --------------------------------- */
   /* One card at a time: the old one goes, the new one comes once `wait` has passed. */
   let card = null;
   function say(html, cls = "", wait = 260) {
+    wake(4);
     const old = card, now = document.createElement("section");
     if (old) { old.classList.add("out"); old.inert = true; setTimeout(() => old.remove(), 420); }
     const had = old && old.contains(document.activeElement);
@@ -138,7 +162,13 @@ const Scene = (() => {
   function fitTitles(box) {
     for (const t of box.querySelectorAll("[data-fit]")) { const max = +t.dataset.fit || 64; t.style.fontSize = "100px"; t.style.fontSize = Math.min(max, 100 * (W - 40) / t.offsetWidth).toFixed(1) + "px"; }
   }
-  const quiet = () => { if (card) { const old = card; card = null; old.classList.add("out"); setTimeout(() => old.remove(), 420); } };
+  /* The words of a screen to come, set once out of sight while this one stands still: letters at a size the browser has not met are slow to set. */
+  const setBefore = new Set();
+  function ahead(html, cls, more) {
+    const key = [cls, html, W, H, document.fonts.status].join("|"); if (setBefore.has(key)) return false; if (setBefore.size > 80) setBefore.clear(); setBefore.add(key);
+    const box = document.createElement("section"); box.className = "rm-s pre " + cls; box.style.visibility = "hidden"; box.innerHTML = html; el.appendChild(box); fitTitles(box); if (more) more(box); void box.offsetHeight; box.remove(); return true;
+  }
+  const quiet = () => { wake(4); if (card) { const old = card; card = null; old.classList.add("out"); setTimeout(() => old.remove(), 420); } };
   /* What can be touched among the words: anything with data-act, its nearest one. */
   function hit(x, y, pad = 11) {
     let best = null, d = Infinity;
@@ -187,7 +217,26 @@ const Scene = (() => {
   /* The next stage, named at the foot of a stage's last screen, and nowhere else. */
   const next = (n, name) => '<p class="rm-next"><b>' + n + "</b> " + name + " <em>is next.</em></p>";
 
+  /* The planner keeps its last answer. Walking on asks it about the week with the meals in it, going back without: here it keeps the last few. */
+  const plans = new Map(); let last = null, lending = false, lent = false, owed = null, owedAt = 0;
+  routine.weekPlan = level => {
+    const key = JSON.stringify(routine.planKey(level)); if (plans.has(key)) return last = plans.get(key); if (lending && last) { lent = true; return last; }
+    if (plans.size > 7) plans.delete(plans.keys().next().value); const plan = routine.computeWeekPlan(); plans.set(key, plan); return last = plan;
+  };
+  /* Planning a week takes a phone a tenth of a second, and a finger on a dial would be held up by it at every notch. So `show` shows the
+     change at once, with the week as it was last planned, and again with its own once the finger has paused. Nothing may be kept from the first. */
+  function lend(show) {
+    lending = true; lent = false; try { show(); } finally { lending = false; }
+    owed = lent ? show : null; owedAt = performance.now();
+  }
+  /* True while `show` runs on a borrowed week, for what would take long to work out from it only to be thrown away. */
+  const borrowed = () => lending && unplanned(() => { lent = true; });
+  function settle(now = Infinity) { if (owed && now - owedAt > 300) { const show = owed; owed = null; show(); } }
+  addEventListener("pointermove", () => { if (owed) owedAt = performance.now(); }, { passive: true });      // a slow finger has not paused
+  /* Does something that asks for the week's plan, if that is not known yet: true if it was not. */
+  const unplanned = fn => { if (plans.has(JSON.stringify(routine.planKey(routine.experience || DEFAULT_EXPERIENCE)))) return false; fn(); return true; };
+
   addEventListener("resize", () => { fit(); if (card) fitTitles(card); });
-  return { TAU, RAD, SERIF, GROUND, LIGHT, INK, SOFT, FAINT, COLOUR, mixc, rgb, fmt, esc, el, under, cb, cf, backC, frontC, show, clear, fit, eye, mixShot, look, P, draw, poly, text, pen, ink, measure, shadow, spring, near, say, hands, quiet, hit, act, dial, grab, put, roll, next, fitTitles, page, turn, shut,
-    get W() { return W; }, get H() { return H; }, get V() { return V; }, get dpr() { return dpr; }, get card() { return card; }, get paged() { return !!paged; } };
+  return { tick, wake, stir, TAU, RAD, SERIF, GROUND, LIGHT, INK, SOFT, FAINT, COLOUR, mixc, rgb, fmt, esc, el, under, cb, cf, backC, frontC, show, clear, fit, eye, mixShot, look, P, draw, poly, text, pen, ink, measure, shadow, spring, near, say, cut, ahead, unplanned, lend, borrowed, settle, hands, quiet, hit, act, dial, grab, put, roll, next, fitTitles, page, turn, shut,
+    get W() { return W; }, get H() { return H; }, get V() { return V; }, get dpr() { return dpr; }, get card() { return card; }, get paged() { return !!paged; }, get still() { return still; }, get awake() { return awake > 0; } };
 })();

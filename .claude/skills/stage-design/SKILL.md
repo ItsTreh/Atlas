@@ -24,6 +24,9 @@ readings of what worked: change them freely when something works better.
      sessions only. **(user)**
    - The phone has every step the desktop has, in the same order. Dropping or
      moving one is the user's call, never ours: it is the same app. **(user)**
+   - The one step moved so far: on a phone, how many days you train is always asked
+     before the busy hours. The desktop keeps both on one page. **(user)** You decide
+     how much to train, then fit it in (*the reason is inferred*).
    - A desktop part moved to the phone keeps its meaning and its feel, and
      always gets a new form, made from what is already on the phone screen:
      "not exactly, your own version, but same feel". Never the desktop's
@@ -61,6 +64,15 @@ readings of what worked: change them freely when something works better.
      empty ground stays empty. **(user)**
    - Doing the same thing several times over must not mean going back and
      forth between views. **(user)**
+   - On a phone, a sideways choice always shows the next one, pale and cut off by
+     the screen's edge, with "Swipe across" beside it until it has been done once.
+     Never only marks at the top: "it's not clear and you might skip it". **(user)**
+   - A shape that is dragged says so in one small line on it or beside it, gone after
+     the first drag. Never a box, a button or a loop: the action has to be clear,
+     without ruining "the cleanness of the page". **(user)**
+   - On a phone, a question that needs explaining always has a screen to itself: with
+     "a lot of text, I think it should have its own focus". **(user)** Two questions on
+     a small screen compete (*the reason is inferred*).
 4. **Nothing moves by itself; everything answers the hand.** This is how a
    stage gets emptier without getting boring. Movement belongs to a change of
    step, a drag, a hover, or the one moment.
@@ -105,6 +117,10 @@ readings of what worked: change them freely when something works better.
      runs along the shape as lettering, or stands beside it on the ground. **(user)**
    - On a phone, prefer to start a title about a tenth of the way down the screen
      (`10.5vh` under the safe area), not tight under the header. **(user)**
+   - A phone screen that is mostly a list, such as a recipe, is centred, and its type
+     is as large as the room allows. Never a small column at the left beside empty
+     space, which looks "too clustered". The desktop still starts at the left
+     margin. **(user)**
    - Lay a desktop step out like a poster: one line far larger than the rest,
      the others in the empty corners around the figure. This is what the user
      means by "move things around". Everything in one left column at about the

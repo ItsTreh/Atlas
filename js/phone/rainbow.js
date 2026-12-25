@@ -39,7 +39,7 @@ Rainbow = (() => {
   }
   /* An arch is known by its colour and its place among those of that colour, so a snack slips in and the others stay. */
   function sync(fresh, slid) {
-    kept = null; meals = valid() ? (step >= 2 ? dishes() : plan.meals) : [8, 14, 20].map(hour => ({ name: "", hour, kcal: 800, role: "meal" }));
+    kept = null; meals = valid() ? (step < 2 ? plan.meals : Scene.borrowed() ? plan.meals.map((m, i) => ({ ...meals[i], name: m.name, kind: m.kind, hour: m.hour })) : dishes()) : [8, 14, 20].map(hour => ({ name: "", hour, kcal: 800, role: "meal" }));
     const seen = {}; if (fresh) bands = [];
     for (const b of bands) b.on = false;
     if (step !== MOVE) meals.forEach((m, i) => {
@@ -103,6 +103,7 @@ Rainbow = (() => {
   function frame(dt) {
     clock += dt; since += dt; dress = near(dress, 1, 6, dt); if (used.sport && clock - used.sport > 6) { used.sport = 0; line(); }
     const me = mealAt(), s = scale(burn()) * (hold.kcal ? hold.kcal / now4().kcal : 1), day = isDay();
+    if (sink > 0) Scene.stir();
     peek = D && D.pull ? peek : near(peek, 0, 9, dt);
     for (const b of bands) spring(b, "th", b.on ? b.kcal * s : 0, hold.kcal ? 24 : 9, dt);
     bands = bands.filter(b => b.on || b.th > .15);
@@ -234,8 +235,17 @@ Rainbow = (() => {
   let soil, prints = null, laid = null, before = 0, laidT = 0, walked = 0, pressed = null, seenAs = "";
   function ground() {
     if (soil !== undefined) return soil;
-    try { soil = new SoftGround(groundC, MARBLE_SOLE, 2048, () => { pressed = null; seenAs = ""; }); } catch (err) { soil = null; }
+    try { soil = new SoftGround(groundC, MARBLE_SOLE, 2048, () => { pressed = null; seenAs = ""; }, begun); } catch (err) { soil = null; }
     return soil;
+  }
+  /* Before Nutrition is opened (readyNext, method.js): the ground's programs, which are left to the browser until it has them, then
+     the training behind the first number, planned with the meals in the week and without. */
+  let begun = null;
+  const answered = fn => { const was = plan.answered; plan.answered = true; try { return fn(); } finally { plan.answered = was; } };
+  function ahead() {
+    if (soil === undefined) { if (!begun) { begun = SoftGround.begin(groundC); if (begun) return true; } if (!begun || SoftGround.ready(begun)) { ground(); return true; } }
+    if (!Scene.under.hidden && fitNames()) return true; if (!valid()) return false;
+    return Scene.unplanned(() => plan.burn) || answered(() => Scene.unplanned(() => plan.burn)) || lay(MOVE);
   }
   function walk(dt) {
     const move = step === MOVE ? plan.activity : null, to = move ? WALK.prints[move] : 0;
@@ -347,7 +357,7 @@ Rainbow = (() => {
         (own ? "One scoop is in this day already." : enough ? "This day reaches " + Math.round(q.protein) + " g of protein from its dishes, so you don’t need any." : "This day is about " + Math.round((plan.protein - q.protein) / 5) * 5 + " g of protein short; a scoop holds about 23 g.") + " It is useful when you have no time to cook.</p><p>Neither replaces a meal. Choose a brand tested by an outside lab: some protein powders hold a little lead and cadmium, plant ones more.</p><p>For healthy adults only, not under 18. With kidney disease, in pregnancy or on medicine, ask your doctor first. Creatine raises creatinine in a blood test; short trials found no harm to healthy kidneys, but they were small. Tell whoever tests your blood.</p><p>" + act("back", "Back to the day") + "</p>";
     }
   };
-  function openPage(name) { page = name; Scene.page(PAGES[name](), () => { page = null; words(420); }, "nu"); }
+  function openPage(name) { Scene.settle(); page = name; Scene.page(PAGES[name](), () => { page = null; words(420); }, "nu"); }
   function repage() { Scene.card.querySelector(".rm-page").innerHTML = PAGES[page](); }
 
   const NAMES = LEVELS.map(k => { const w = ACTIVITY_LEVELS[k].label.split(" "), el = document.createElement("div"); el.className = "nu-name"; el.style.visibility = "hidden"; el.innerHTML = w.map(x => "<span>" + x + "</span>").join(""); Scene.under.appendChild(el); return el; });
@@ -356,10 +366,12 @@ Rainbow = (() => {
   let nameIn = 0, peekAt = [];                                          // the next level's name stands at the edge beside this one's first word, pale and cut off by it
   const across = document.createElement("p"); across.className = "rm-across"; across.textContent = "Swipe across"; across.style.opacity = 0; Scene.el.appendChild(across);
   /* As wide as the screen; but the words level with the marble end a little way behind it, never so far that a letter is lost. */
+  let namesFor = "";
   function fitNames() {
+    const key = [Scene.W, Scene.H, document.fonts.status].join(); if (key === namesFor) return false; namesFor = key;
     const V = MEASURE_RING.view(Scene.eye(SHOTS.move())), edge = Math.min(...Array.from({ length: 12 }, (_, i) => MEASURE_RING.project(V, 26 * Math.cos(i * Math.PI / 6), 115, 26 * Math.sin(i * Math.PI / 6)).x));
     NAMES.forEach(el => { el.style.fontSize = "100px"; const w = [...el.children].map(s => s.offsetWidth), n = w.length; el.style.fontSize = Math.min(100 * (Scene.W - 44) / Math.max(...w), 100 * (Scene.W - 90) / w[0], Scene.H * [0, .2, .13, .105][n], n > 1 ? 100 * (edge - 17) / (Math.max(...w.slice(1)) - 11) : 1e3).toFixed(1) + "px"; });
-    peekAt = NAMES.map((el, j) => j < NAMES.length - 1 ? clamp(el.children[0].offsetWidth + 24, Scene.W - 112, Scene.W - 68) : Scene.W);
+    peekAt = NAMES.map((el, j) => j < NAMES.length - 1 ? clamp(el.children[0].offsetWidth + 24, Scene.W - 112, Scene.W - 68) : Scene.W); return true;
   }
   function names() {
     const on = step === MOVE && !page; nameIn = near(nameIn, on && since > .35 ? 1 : 0, on ? 5 : 16, 1 / 60); ticks.style.opacity = nameIn.toFixed(3);
@@ -368,10 +380,45 @@ Rainbow = (() => {
     [...ticks.firstChild.children].forEach((i, j) => i.classList.toggle("cur", j === Math.round(clamp(t, 0, LEVELS.length - 1))));
   }
 
-  function words(wait) {
-    asked = null; const i = mealAt(), html = step === MOVE ? moveHtml() : step === 0 ? '<div class="rm-flow">' + title("What are you<br>eating <em>for?</em>") + '<p class="rm-line nu-line"></p></div>' + (valid() ? '<p class="nu-door"></p>' : "") : step === 1 ? mealsHtml() : i >= 0 ? mealHtml(i) : dayHtml();
-    const c = Scene.say(html, "nu nu-" + (step === MOVE ? "move" : step === 0 ? "goal" : step === 1 ? "meals" : i >= 0 ? "meal" : "day"), wait);
-    line(); if (i >= 0) fitMeal();
+  const kindOf = i => "nu nu-" + (step === MOVE ? "move" : step === 0 ? "goal" : step === 1 ? "meals" : i >= 0 ? "meal" : "day");
+  const htmlOf = i => step === MOVE ? moveHtml() : step === 0 ? '<div class="rm-flow">' + title("What are you<br>eating <em>for?</em>") + '<p class="rm-line nu-line"></p></div>' + (valid() ? '<p class="nu-door"></p>' : "") : step === 1 ? mealsHtml() : i >= 0 ? mealHtml(i) : dayHtml();
+  function words(wait) { asked = null; const i = mealAt(); Scene.say(htmlOf(i), kindOf(i), wait); line(); if (i >= 0) fitMeal(); }
+
+  /* While a step stands still, the next one is made ready: its words, and before the first meal the day's dishes. They are worked out as the
+     next step will ask for them and then put aside, so that a change made here in the meantime starts from the same dishes as it would have. */
+  const menus = new Map();
+  const menuKey = () => JSON.stringify([{ ...plan.snapshot(), answered: true }, plan.day, plan.body, plan.bed(), routine.planKey(routine.experience)]);
+  const kept4 = () => ({ day: plan.day, menus: plan.menus.slice(), days: plan.days.map(d => [d, { ...d }]) });
+  const put4 = q => { plan.day = q.day; plan.menus = q.menus.slice(); for (const [d, was] of q.days) Object.assign(d, was); };
+  function takeMenu() { const q = menus.get(menuKey()); menus.clear(); if (q) put4(q); }
+  /* Works a day's dishes out as they would be after `fn`, and puts everything back as it was. False if they were had. */
+  function menuAfter(fn, then) {
+    const now = kept4(); try { return answered(() => { fn(); const key = menuKey(), had = menus.has(key); if (!had) { if (menus.size > 3) menus.clear(); plan.menu; menus.set(key, kept4()); } else put4(menus.get(key)); return then ? then() || !had : !had; }); } finally { put4(now); }
+  }
+  function ready() {
+    if (page || Scene.still < .5) return false; if (step === MOVE && Scene.unplanned(() => answered(() => plan.burn))) return true;
+    const s = step + 1; if (s > end()) return Line.before() || Scene.still > 1 && other(); if (!valid()) return false;
+    if (s === 2) return Scene.still > 1 && (menuAfter(() => { }) || lay(s));
+    return lay(s) || (step >= 2 && Scene.still > 1 && other());
+  }
+  /* The dish a swipe across would bring, or another day: what is on the other plates changes with it. */
+  function other() {
+    const i = mealAt(); if (i < 0) return menuAfter(() => plan.eachDay ? plan.showDay(plan.day + 1) : plan.anotherDay());
+    const name = !make && food < 0 && meals[i].idea && nextDish(i); if (!name) return false;
+    return menuAfter(() => plan.setDish(i, name), () => lay(step, i));
+  }
+  /* A step's words, as they will be when it is reached. */
+  function lay(s, swapped = -1) {
+    const usedDish = used.dish, was = { step, meals, asked, food, make, note, low }, now = s >= 2 && s < end() ? kept4() : null;
+    try {
+      return (s === MOVE ? fn => fn() : answered)(() => {
+        if (now) { if (s === 2 && swapped < 0) put4(menus.get(menuKey())); meals = dishes(); } step = s; asked = null; food = -1; make = false; note = ""; const i = mealAt(); if (swapped >= 0) { used.dish = true; note = adjusted(was.meals, meals, i); }
+        return Scene.ahead(htmlOf(i), kindOf(i), c => {
+          if (s === MOVE) { c.querySelector(".nu-how").innerHTML = hintOf(); c.querySelector(".nu-foot").innerHTML = burnSay(); return; }
+          const p = c.querySelector([".nu-line", ".nu-small"][s] || (i >= 0 ? ".nu-under" : ".nu-say")); if (i < 0 || meals[i].idea) p.innerHTML = s === 0 ? goalSay() : s === 1 ? mealsSay() : i >= 0 ? underSay(i) : daySay(); if (i >= 0) fitMeal(c);
+        });
+      });
+    } finally { ({ step, meals, asked, food, make, note, low } = was); used.dish = usedDish; if (now) put4(now); }
   }
   /* The lines that follow what is changed. */
   function line() {
@@ -397,15 +444,22 @@ Rainbow = (() => {
   /* The dish a swipe would bring: its name stands at the edge beside this one, pale and cut off by it. */
   function nextDish(i) { const r = reels[i]; if (r && r.at + 1 < r.names.length) return r.names[r.at + 1]; const had = new Set(r ? r.names : [meals[i].idea.name]), q = plan.otherDishes(i).find(o => !had.has(o.name)); return q ? q.name : r && r.names.length > 1 ? r.names[0] : ""; }
   /* A meal's words fill what is free between the arch overhead and the ones to come. */
-  function fitMeal() {
-    const c = Scene.card, box = c && c.querySelector(".nu-dish"); if (!box) return;
+  const SIZES = []; for (let z = 1.24; z > .62; z -= .04) SIZES.push(z);
+  const fitted = new Map();                                             // what a meal's words came to, so that the same ones are set at once
+  function fitMeal(c = Scene.card) {
+    const box = c && c.querySelector(".nu-dish"); if (!box) return;
     const k = Scene.W / 390, R = O.R * k, half = 112 * k, m = meals[mealAt()], th = m.kcal * scale(burn()), from = O.TOP * Scene.H / 844 + th * Math.min(O.K, O.MOST / th) * k + R - Math.sqrt(R * R - half * half) + 19, to = Scene.H * (mealAt() === count() - 1 ? .85 : .845);
     c.style.setProperty("--top", from.toFixed(0) + "px");
     /* As large as there is room for; the dish on two lines if it can, a little smaller for it. */
     const foods = c.querySelector(".nu-foods");
-    for (let z = 1.24; z > .62; z -= .04) {
-      c.style.setProperty("--z", z.toFixed(2)); for (let q = 1; q > .79; q -= .05) { box.style.fontSize = (50 * z * q).toFixed(1) + "px"; if (box.offsetHeight < 50 * z * q * .94 * 2.4 && box.scrollWidth <= box.clientWidth) break; }
-      const e = c.lastElementChild; low = e.offsetTop + e.offsetHeight; if (low <= to && !(foods && foods.scrollWidth > foods.clientWidth)) break;
+    const key = [Scene.W, Scene.H, from.toFixed(0), document.fonts.status, ...[...c.children].filter(e => !e.matches(".rm-hands, .nu-peek")).map(e => e.innerHTML)].join("|");
+    const set = z => { c.style.setProperty("--z", z.toFixed(2)); for (let q = 1; q > .79; q -= .05) { box.style.fontSize = (50 * z * q).toFixed(1) + "px"; if (box.offsetHeight < 50 * z * q * .94 * 2.4 && box.scrollWidth <= box.clientWidth) break; } return box.style.fontSize; };
+    const fits = z => { set(z); const e = c.lastElementChild; low = e.offsetTop + e.offsetHeight; return low <= to && !(foods && foods.scrollWidth > foods.clientWidth); };
+    let had = fitted.get(key);
+    if (had) { c.style.setProperty("--z", had.z); box.style.fontSize = had.px; low = had.low; }
+    else {
+      let a = 0, b = SIZES.length - 1; while (a < b) { const m = a + b >> 1; fits(SIZES[m]) ? b = m : a = m + 1; }      // every size is a new one to the browser, and slow to set: halving tries four of the sixteen
+      fits(SIZES[a]); if (fitted.size > 60) fitted.clear(); fitted.set(key, { z: SIZES[a].toFixed(2), px: box.style.fontSize, low });
     }
     const p = c.querySelector(".nu-peek"); if (p) { p.textContent = nextDish(mealAt()); p.style.fontSize = getComputedStyle(box).fontSize; p.style.top = box.offsetTop + box.offsetHeight - p.offsetHeight + "px"; p.hidden = make || !p.textContent; }
   }
@@ -427,8 +481,8 @@ Rainbow = (() => {
 
   /* ------------------------------------ changes ------------------------------------ */
   function change(fn, slid) {
-    const i = mealAt(), dish = i >= 0 && meals[i].idea; fn(); plan.answered = true; sync(false, slid);
-    i >= 0 && meals[i].idea !== dish ? refresh() : line();
+    const at = step, i = mealAt(), dish = i >= 0 && meals[i].idea; fn(); plan.answered = true;
+    Scene.lend(() => { if (!active || step !== at) return; sync(false, slid); if (page) return; i >= 0 && meals[i].idea !== dish ? refresh() : line(); });
   }
   const turnOf = (list, now, d) => list[d == null ? (list.indexOf(now) + 1) % list.length : clamp(list.indexOf(now) + d, 0, list.length - 1)];
   const lost = () => { asked = null; reels = {}; };
@@ -449,7 +503,7 @@ Rainbow = (() => {
     hour(b, d) { const i = mealAt(), [lo, hi] = plan.hourBounds(i), h = plan.hours[i]; note = ""; change(() => plan.moveMeal(i, d == null ? (h >= hi ? lo : h + 1) : clamp(h + d, lo, hi)), true); },
     food(b) { const j = +b.dataset.k; food = food === j ? -1 : j; line(); },
     make() { make = !make; food = -1; refresh(); },
-    newday() { reels = {}; plan.anotherDay(); since = 0; for (const b of bands) b.land = .45; sync(); line(); }
+    newday() { reels = {}; plan.anotherDay(); takeMenu(); since = 0; for (const b of bands) b.land = .45; sync(); line(); }
   };
   const act_ = (name, b, d) => { if (ACTS[name]) ACTS[name](b, d); };
   /* The meal's words again, in place. */
@@ -470,7 +524,7 @@ Rainbow = (() => {
     const reel = reels[i] = reels[i] || { names: [m.idea.name], at: 0 }; let to = reel.at + d;
     if (to < 0) return nudge(-d);
     if (to >= reel.names.length) { const had = new Set(reel.names), q = plan.otherDishes(i).find(o => !had.has(o.name)); if (q) reel.names.push(q.name); else if (reel.names.length < 2) { note = "The only dish here that fits."; line(); return nudge(-d); } else to = 0; }
-    const was = meals; asked = null; reel.at = to; plan.setDish(i, reel.names[to]); food = -1; make = false; sync(); note = adjusted(was, meals, i);
+    const was = meals; asked = null; reel.at = to; plan.setDish(i, reel.names[to]); takeMenu(); food = -1; make = false; sync(); note = adjusted(was, meals, i);
     Scene.say(mealHtml(i), "nu nu-meal from-" + (d > 0 ? "right" : "left"), 90); line(); fitMeal();
   }
   /** What the other meals did to make room for a new dish, in one line. */
@@ -484,11 +538,12 @@ Rainbow = (() => {
 
   /* ------------------------------------- moving ------------------------------------- */
   function go(d) {
+    Scene.settle();
     if (page) return Scene.turn(d);
     if (d > 0) plan.answered = true;      // walking on takes the stage's numbers up, as on the desktop; "Skip, training only" puts them down
     const s = step + d; if (s < first()) return leave(-1); if (s > end()) return leave(1);
     const from = step; step = s; since = 0; D = null; hold = {}; peek = 0; food = -1; make = false; note = "";
-    sync(); words(reduce ? 0 : isDay() ? 760 + Math.min(160 * (count() - 1), 400) : from >= 1 || s >= 2 ? 640 : 480);
+    if (s >= 2) takeMenu(); sync(); words(reduce ? 0 : isDay() ? 760 + Math.min(160 * (count() - 1), 400) : from >= 1 || s >= 2 ? 640 : 480);
   }
   function open(from) {
     active = true; Scene.show(true); fitNames(); reset(first()); prints = null; laid = null; since = 0; ride.a = 0; nameIn = 0; used = {}; reels = {};
@@ -542,7 +597,7 @@ Rainbow = (() => {
       if (step === MOVE) { if ((flick || Math.abs(dx) > 60) && d && d.was === plan.activity && (used.level = true)) change(() => plan.setActivity(LEVELS[clamp(LEVELS.indexOf(d.was) - Math.sign(dx), 0, LEVELS.length - 1)])); }
       else if (step === 0) { if (valid() && !(d && d.arch) && (flick || Math.abs(dx) > 70)) { const g = AIMS[clamp(AIMS.indexOf(plan.goal) - Math.sign(dx), 0, 2)]; used.goal = true; change(() => plan.setGoal(g)); } line(); }
       else if (mealAt() >= 0) { nudge(); if (flick || Math.abs(dx) > 80) { used.dish = true; dish(-Math.sign(dx)); } }
-      else if (isDay()) { nudge(); if (flick || Math.abs(dx) > 80) { if (plan.eachDay) { plan.showDay(plan.day - Math.sign(dx)); reels = {}; for (const b of bands) b.land = .45; sync(); line(); } else ACTS.newday(); } }
+      else if (isDay()) { nudge(); if (flick || Math.abs(dx) > 80) { if (plan.eachDay) { plan.showDay(plan.day - Math.sign(dx)); takeMenu(); reels = {}; for (const b of bands) b.land = .45; sync(); line(); } else ACTS.newday(); } }
     },
     tap(x, y) {
       const g = G, d = D; G = null; D = null; hold = {}; if (g) g.drop();
@@ -561,5 +616,5 @@ Rainbow = (() => {
     key(e) { const b = document.activeElement; if (b && b.dataset && b.dataset.slide && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { act_(b.dataset.act, b, e.key === "ArrowRight" ? 1 : -1); return true; } if (e.key === "Escape" && page) { Scene.shut(); return true; } return false; },
     back(from) { active = true; Scene.show(true); fitNames(); prints = null; laid = null; reset(again()); if (from) cam = { ...from.cam }; since = from && from.stood ? 9 : 0; dress = from && from.stood ? 0 : 1; words(from && from.stood ? 60 : 500); }, home,
     at(s) { active = true; Scene.show(true); fitNames(); prints = null; laid = null; reset(s); words(0); },
-    ready: () => { ground(); }, get last() { return end(); }, get active() { return active; }, get state() { return { step, bands, cam, meals, walked, page, t, peek }; } };
+    ready, ahead, get last() { return end(); }, get active() { return active; }, get state() { return { step, bands, cam, meals, walked, page, t, peek }; } };
 })();

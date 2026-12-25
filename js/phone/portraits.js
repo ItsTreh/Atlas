@@ -67,11 +67,11 @@ const Portraits = (() => {
     c.d *= (1 + .3 * Math.pow(Math.sin(Math.PI * e), 2)) * (1 - .035 * Math.sin(Math.PI * bump));      // a step back on the way, as one does
     return c;
   }
-  const GAP = () => innerWidth * .1;
+  const GAP = () => view.w * .1;
   /* The outline of a name left out. Stroked text shows where a letter's own strokes
      cross, so each name is drawn thick and its inside then taken away. */
   function outline(n) {
-    const cv = n.line, g = cv.getContext("2d"), dpr = Math.min(3, devicePixelRatio || 1), pad = 8, h = n.solid.offsetHeight, text = n.solid.firstChild, cs = getComputedStyle(n.solid), left = n.solid.getBoundingClientRect().left, r = document.createRange();
+    const cv = n.line, g = cv.getContext("2d", { willReadFrequently: true }), dpr = Math.min(3, devicePixelRatio || 1), pad = 8, h = n.solid.offsetHeight, text = n.solid.firstChild, cs = getComputedStyle(n.solid), left = n.solid.getBoundingClientRect().left, r = document.createRange();
     cv.width = (n.w + pad * 2) * dpr; cv.height = (h * 1.5 + pad * 2) * dpr;
     Object.assign(cv.style, { left: -pad + "px", top: -pad + "px", width: cv.width / dpr + "px", height: cv.height / dpr + "px" });
     g.scale(dpr, dpr); g.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; g.lineJoin = "round"; g.lineWidth = 2.5; g.strokeStyle = getComputedStyle(el).color; g.fillStyle = "#000";
@@ -81,14 +81,25 @@ const Portraits = (() => {
     g.globalCompositeOperation = "destination-out";
     for (const [c, x] of at) g.fillText(c, x, base);
   }
+  let fitBy = "";
   function fit() {
-    cams = [];
-    for (const n of names) { n.e.style.fontSize = "100px"; n.w = n.solid.offsetWidth; n.size = Math.min(innerWidth * .34, 100 * (innerWidth - 66) / n.w); n.e.style.fontSize = n.size.toFixed(1) + "px"; n.w *= n.size / 100; outline(n); n.last = null; }
+    cams = []; quietAt = 0;
+    while (ahead());
+  }
+  /* The names are set, and their outlines drawn, one at a time while Programs stands
+     still (focus.js): all sixteen on the way here held the screen for a moment. True
+     while there are more. */
+  function ahead() {
+    const by = [view.w, devicePixelRatio, document.fonts.status].join(); if (by !== fitBy) { fitBy = by; for (const n of names) n.set = false; }
+    const n = names.find(n => !n.set); if (!n) return false;
+    const shut = el.hidden; el.hidden = false; n.set = true;
+    n.e.style.fontSize = "100px"; n.w = n.solid.offsetWidth; n.size = Math.min(view.w * .34, 100 * (view.w - 66) / n.w); n.e.style.fontSize = n.size.toFixed(1) + "px"; n.w *= n.size / 100;
+    outline(n); n.last = null; el.hidden = shut;
+    return true;
   }
   function start() {
     const first = ORDER.findIndex(id => chosen.has(id));
-    p = to = Math.max(0, first); v = bump = lift = 0; fresh = true; seen = -1;
-    const shut = el.hidden; el.hidden = false; fit(); el.hidden = shut;
+    p = to = Math.max(0, first); v = bump = lift = 0; fresh = true; seen = -1; fit();
   }
   const now = () => ORDER[mod(Math.round(p))];
 
@@ -139,7 +150,7 @@ const Portraits = (() => {
       if (fresh || reduce) n.k = want; else if (n.k !== want) n.k = clamp(n.k + Math.sign(want - n.k) * dt / .62, 0, 1);
       if (n.last !== n.k) { n.last = n.k; const gone = (1 - ease(n.k)) * 1.08 - .04; n.solid.style.clipPath = "inset(-30% " + (gone * 100).toFixed(2) + "% -30% -6%)"; n.line.style.clipPath = "inset(0 0 0 " + Math.max(0, n.w * (1 - gone) + 8).toFixed(1) + "px)"; }
       if (!q) return;
-      n.e.style.transform = "translate(" + (20 + q[0] + (1 - inn) * innerWidth * .35).toFixed(1) + "px," + (lift * .5).toFixed(1) + "px)";
+      n.e.style.transform = "translate(" + (20 + q[0] + (1 - inn) * view.w * .35).toFixed(1) + "px," + (lift * .5).toFixed(1) + "px)";
       n.e.style.opacity = (inn * lerp(1, .34, clamp(q[1], 0, 1))).toFixed(3);
     });
     fresh = false;
@@ -164,13 +175,14 @@ const Portraits = (() => {
       u = a.length ? "Back to " + q : r.length > 1 ? "Bring them back" : "Bring it back";
     } else if (n) t = "Your own selection.";
     const plain = src.kind === "program";
-    put(what, t); put(undo, u); undo.hidden = plain; hint.hidden = !plain; put(hint, "Swipe up to go on.");
+    quietAt = 0; put(what, t); put(undo, u); undo.hidden = plain; hint.hidden = !plain; put(hint, "Swipe up to go on.");
     put(onward, n ? "Go on with " + COUNT[n] : "Choose at least one muscle to go on");
     for (const b of el.querySelectorAll("[data-id]")) b.setAttribute("aria-pressed", String(chosen.has(b.dataset.id)));
   }
   const put = (e, h) => { if (e.innerHTML !== h) e.innerHTML = h; };
   /* The stone's lines hold back behind the words at the top, down to here. */
-  const quiet = () => topEl.offsetTop + topEl.offsetHeight + 6;
+  let quietAt = 0;
+  const quiet = () => el.hidden ? 0 : quietAt ||= topEl.offsetTop + topEl.offsetHeight + 6;
   const refuse = () => { if (!reduce) what.animate([{ translate: "0" }, { translate: "9px" }, { translate: "-6px" }, { translate: "0" }], { duration: 320, easing: "ease-out" }); };
   const onUndo = (x, y) => { if (undo.hidden) return false; const r = undo.getBoundingClientRect(); return x > r.left - 14 && x < r.right + 14 && y > r.top - 12 && y < r.bottom + 14; };
   /* A name waiting at the edge can be touched to walk to it; the line that says swipe up goes on. */
@@ -178,5 +190,5 @@ const Portraits = (() => {
   const onHint = (x, y) => { if (hint.hidden) return false; const r = hint.getBoundingClientRect(); return x < r.left + 190 && y > r.top - 6 && y < r.bottom + 14; };
   /* The lines thicken as the camera nears, a little less than it does. */
   const weight = () => { const c = cam(); return 1.05 * Math.pow(94.3 / (c.d * Math.tan(c.f * Math.PI / 360)), .78); };
-  return { el, hand, cam, step, start, fit, paint, say, refuse, onUndo, onNext, onHint, weight, quiet, tone, nudge, goTo, now, SCALE, ORDER, get p() { return p; }, get moving() { return dragging || p !== to || bump > 0; } };
+  return { el, hand, cam, step, start, fit, ahead, paint, say, refuse, onUndo, onNext, onHint, weight, quiet, tone, nudge, goTo, now, SCALE, ORDER, get p() { return p; }, get moving() { return dragging || p !== to || bump > 0; } };
 })();

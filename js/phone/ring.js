@@ -81,9 +81,10 @@ Ring = (() => {
     return [{ k, label: NAME[k], min: Math.ceil(a / u), max: Math.floor(b / u), value: Math.round(v / u), text: (k === "stature" ? (imp() ? ftin(v / u) : Math.round(v) + " cm") : k === "mass" ? Math.round(v / u * 2) / 2 + (imp() ? " pounds" : " kg") : k === "years" ? v + " years" : SEXN[STOPS[v]]) + (own(k) ? "" : ", not given yet") }];
   }
   let low = 0;                                                      // how far down the words over the figure come
+  const askHtml = () => '<h1 class="rm-t" data-fit style="--fam:var(--' + PIG[KEYS[step]] + '-trace)">' + Q[step] + '</h1><p class="rm-line">' + lineHtml() + "</p>";
   function words(wait) {
     low = 0;
-    if (step < 4) Scene.say('<h1 class="rm-t" data-fit style="--fam:var(--' + PIG[KEYS[step]] + '-trace)">' + Q[step] + '</h1><p class="rm-line">' + lineHtml() + "</p>", "ms ms-" + step, wait);
+    if (step < 4) Scene.say(askHtml(), "ms ms-" + step, wait);
     else { Scene.say('<div class="rm-big"><span class="rm-num"></span></div><p class="rm-say"></p>' + Scene.next("III", "Nutrition"), "ms ms-4", wait); reads = null; readOut(); }
     under();
   }
@@ -147,9 +148,9 @@ Ring = (() => {
     words(reduce ? 0 : 420);
   }
 
-  let readied = false, still = 0;
   function frame(dt) {
-    clockIn += dt; if (!readied && still > .2 && clockIn > 2 && (step < 4 || sinceRest > 2.8)) { readied = true; Rainbow.ready(); }      // the footprints' ground takes a moment to make ready: now, while nothing moves
+    clockIn += dt;
+    if (weft || flat < 1 || k5 > 0 && sinceRest < 3 || Math.abs(L.spin) > .002) Scene.stir();
     if (flat < 1) flat = reduce ? 1 : Math.min(1, flat + dt / .9);
     const K = KEYS[step];
     if (hold.stature != null) L.H = hold.stature; else spring(L, "H", cmOf(), 11, dt, .8);
@@ -169,7 +170,6 @@ Ring = (() => {
     // with the band in hand the camera follows only part of the way, so it is seen to move
     const held = D && D.moved && step < 2 ? .35 : 1, c = shot(step, D ? lerp(D.H0, L.H, held) : L.H, D ? lerp(D.kg0, L.kg, held) : L.kg);
     for (const n of ["az", "e", "ty", "d", "cx", "cy", "f"]) spring(cam, n, c[n], 5.2, dt);
-    still = weft || down || ["az", "e", "ty", "d", "cx", "cy"].some(n => Math.abs(cam[n] - c[n]) > .3) ? 0 : still + dt;      // less than a pixel to go
     let view = cam;
     if (weft) { weave(dt); if (!active) return; if (weft) view = { ...cam, cx: cam.cx + Scene.W * 1.15 * (1 - weft.e), az: cam.az + 40 * (1 - weft.e) }; }
     Scene.look(view, L.H / SCULPTURE_SHOT_HEIGHT);
@@ -315,6 +315,15 @@ Ring = (() => {
     words(bars && !reduce ? 1250 : 60);
   }
   function close() { typed(true); Scene.quiet(); }
+  /* Before Measure is opened, while the week stands still (Focus.ready): its sheets, its first words, how wide every letter on the ring
+     is, the pictures of the ones that come in with it, and then what Nutrition will ask. A piece at a time; true if there was one. */
+  const LETTERS = [[font("stature"), "0123456789 cm′″"], ["italic 500 % ", HINT[0]]]; let measured = 0;
+  function before() {
+    if (Scene.fit()) return true; step = 0; if (Scene.ahead(askHtml(), "ms ms-0")) return true;
+    if (measured < HINT.length) { Scene.measure(HINT[measured++], "italic 500 % "); return true; }
+    if (Scene.cut(...LETTERS[0].slice(0, 1), mixc(COLOUR.push.trace, LIGHT, own("stature") ? 1 : 0), LETTERS[0][1], 300) || Scene.cut(LETTERS[1][0], SOFT, LETTERS[1][1], 100)) return true;
+    return Rainbow.ahead();
+  }
   function go(d) {
     if (weft) return;
     if (!field.hidden) return field.blur();
@@ -385,7 +394,7 @@ Ring = (() => {
     }
   };
   const hand = (k, v) => { if (step < 4) return set(k, v * unitOf(k)); used[4] = true; note = false; point = point === k ? null : k; readOut(); };
-  return { open, go, frame, touch, act, hands, hand, stage: "measure", reset, SHOTS, WIDE, LEAN, CROWN, DIAL, HINTS, MID, Q, set, words,
+  return { ready: () => Scene.still > .5 && Rainbow.ahead(), before, open, go, frame, touch, act, hands, hand, stage: "measure", reset, SHOTS, WIDE, LEAN, CROWN, DIAL, HINTS, MID, Q, set, words,
     step(d) { const K = KEYS[step]; if (step === 4) { L.spin = -d * 1.6; return; } set(K, { stature: cmOf() + d * (imp() ? 2.54 : 1), mass: kgOf() + d * (imp() ? KG : 1), years: ageOf() + d, physis: STOPS.indexOf(M.sex ?? "unspecified") + d }[K]); },
     back, sunk,
     get active() { return active; }, get state() { return { step, L, k5, weft: weft && weft.t, point, S, cam }; } };

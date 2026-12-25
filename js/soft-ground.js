@@ -100,19 +100,43 @@ void main() {
   o = vec4(ink * s + chalk * g, max(s, g));
 }`;
 
+/** Pressing the prints in, how worn the way is, and the ground as it is seen: a vertex and a fragment shader each. */
+const GROUND_PROGRAMS = [[GROUND_QUAD, GROUND_PRESS], [GROUND_QUAD, GROUND_WEAR], [GROUND_SCREEN, GROUND_SEE]];
+
 class SoftGround {
   /**
    * `sole` is MARBLE_SOLE, `cells` how many the ground is worked out in from
    * side to side. `changed` is called when the browser has taken the drawing
    * away or given it back: everything must be pressed and seen again.
+   * `begun` is what begin() gave for this canvas, if it was called.
    */
-  constructor(canvas, sole, cells, changed = () => {}) {
+  constructor(canvas, sole, cells, changed = () => {}, begun = null) {
     this.canvas = canvas; this.sole = sole; this.want = cells;
-    this.gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+    this.gl = SoftGround.context(canvas); this.begun = begun;
     if (!this.gl) throw new Error("no WebGL2");
     canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); this.ready = false; changed(); });
     canvas.addEventListener("webglcontextrestored", () => { try { this.build(); } catch { this.ready = false; } changed(); });
     this.build();
+  }
+
+  static context(canvas) { return canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false }); }
+  /**
+   * Starts the browser on the three programs a ground is drawn with, for a
+   * page that has a moment to spare before it needs one: they can take it half
+   * a second, which building the ground at once would stand still for. Wait
+   * until ready() is true, then hand this to the constructor. Null without WebGL2.
+   */
+  static begin(canvas) {
+    const gl = SoftGround.context(canvas); if (!gl) return null;
+    return { gl, ext: gl.getExtension("KHR_parallel_shader_compile"), programs: GROUND_PROGRAMS.map(([v, f]) => SoftGround.start(gl, v, f)) };
+  }
+  static ready({ gl, ext, programs }) { return !ext || gl.isContextLost() || programs.every(p => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR)); }
+  /** A program the browser has been given to make, not asked about yet. */
+  static start(gl, vertex, fragment) {
+    const p = gl.createProgram();
+    for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const s = gl.createShader(kind); gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(p, s); }
+    gl.bindAttribLocation(p, 0, "aAt"); gl.bindAttribLocation(p, 1, "aHow"); gl.linkProgram(p);
+    return p;
   }
 
   build() {
@@ -134,19 +158,14 @@ class SoftGround {
     this.soleMap = texture(gl.R16F, S.w, S.h, gl.RED, gl.FLOAT, Float32Array.from(new Uint16Array(bytes.buffer), v => v / 65535 * S.most), gl.LINEAR);
     this.map = texture(gl.RG16F, this.cells, this.cells, gl.RG, gl.HALF_FLOAT, null, gl.LINEAR_MIPMAP_LINEAR); this.mapAt = target(this.map);
     this.wear = texture(gl.R16F, 256, 256, gl.RED, gl.HALF_FLOAT, null, gl.LINEAR); this.wearAt = target(this.wear);
-    this.pressing = this.program(GROUND_QUAD, GROUND_PRESS); this.wearing = this.program(GROUND_QUAD, GROUND_WEAR); this.seeing = this.program(GROUND_SCREEN, GROUND_SEE);
+    const early = this.begun && !gl.isContextLost() ? this.begun.programs : []; this.begun = null;      // a context given back wants new ones
+    [this.pressing, this.wearing, this.seeing] = GROUND_PROGRAMS.map(([v, f], i) => this.program(early[i] || SoftGround.start(gl, v, f)));
     this.prints = gl.createBuffer(); this.printsOf = gl.createVertexArray(); this.nothing = gl.createVertexArray();
     this.ready = true;
   }
-  program(vertex, fragment) {
-    const gl = this.gl, p = gl.createProgram();
-    for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-      const s = gl.createShader(kind); gl.shaderSource(s, source); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("ground shader: " + gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    }
-    gl.bindAttribLocation(p, 0, "aAt"); gl.bindAttribLocation(p, 1, "aHow"); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("ground shader: " + gl.getProgramInfoLog(p));
+  program(p) {
+    const gl = this.gl;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("ground shader: " + [...gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(p)].filter(Boolean).join(" "));
     const u = {};
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name); }
     return { p, u };
