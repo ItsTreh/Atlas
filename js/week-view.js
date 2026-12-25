@@ -146,8 +146,6 @@ let renderWeek;
     return b.kind === "off" ? "Day off" : b.kind === "taken" ? "Has a session" : b.kind === "no-room" ? "No free time"
       : b.muscle.name + " still recovering";
   }
-  /** Where `session` would start on `day`: its own hour if that fits, else the nearest that does (as moveSession). */
-  const startOn = (session, day) => routine.startsFor(session, day).reduce((a, b) => Math.abs(b - session.startHour) < Math.abs(a - session.startHour) ? b : a);
 
   /* ------------------------------ the plate ------------------------------ */
   weekEl.innerHTML = '<div class="nr-plate" id="ln-plate"><div class="nr-pad ln-pad" id="ln-pad"></div><div class="ln-ro" id="ln-ro"></div></div>';
@@ -505,7 +503,7 @@ let renderWeek;
       '<div class="ln-cols">' + D.map(columnHtml).join("") + '</div><div class="ln-dayword" aria-hidden="true"></div>';
   }
   function columnHtml(d, i) {
-    const x = W.byDay[d], C = S.carry, why = C && i !== C.i ? whyNot(C.s, d) : null, at = C && C.to === i && i !== C.i ? why || "Here, " + HH(startOn(C.s, d)) : "";
+    const x = W.byDay[d], C = S.carry, why = C && i !== C.i ? whyNot(C.s, d) : null, at = C && C.to === i && i !== C.i ? why || "Here, " + HH(routine.startOn(C.s, d)) : "";
     const tag = x ? "button" : "div", before = W.byDay[prevDay(d)], sets = {}; for (const e of entriesOf(x)) sets[famOf(e)] = (sets[famOf(e)] || 0) + e.sets;
     const load = x ? '<span class="ln-time">' + HH(x.start) + " to " + HH(x.end) + '</span><span class="ln-name" style="--c:var(--' + x.fams[0] + ')">' + esc(x.name) + '</span>' +
         '<span class="ln-bar">' + x.fams.map(f => '<i style="flex:' + (sets[f] || 1) + '; background:var(--' + f + ')"></i>').join("") + '</span>' +
@@ -538,7 +536,7 @@ let renderWeek;
     return bands + '<div class="ln-what">' + eyebrow(DayOfWeek.name[d]) + '<h1 class="ln-title" id="plan-title" tabindex="-1" style="font-size:' + Math.min(80, 1200 / x.name.length).toFixed(0) + 'px">' + esc(x.name) + '</h1><p class="ln-sub">' + (s.workout ? s.workout.sets : 0) + " hard sets, about " + sessionMinutes(s) + ' minutes by estimate.</p></div>' +
       '<div class="ln-when"><p class="ln-clock">at ' + HOUR_WORDS[x.start] + '.</p><p class="ln-turn">' + sign(-1, "earlier", "An hour earlier") + '<span>' + HH(x.start) + " to " + HH(x.end) + '</span>' + sign(1, "later", "An hour later") + '</p></div>' +
       '<div class="ln-move"><p class="ln-days">' + D.map(t => { const w = whyNot(s, t); return '<button type="button" data-act="to" data-d="' + t + '"' + (t === d ? ' aria-current="true"' : w ? ' aria-disabled="true"' : "") + ' aria-label="' + DayOfWeek.name[t] + (w ? ": " + w.toLowerCase() : "") + '">' + DayOfWeek.label[t] + '</button>'; }).join("") + '</p>' +
-        '<p class="ln-tell"' + (why ? " data-warn" : "") + '>' + (why ? DayOfWeek.name[to] + ": " + why.toLowerCase() + "." : to ? "Move it to " + DayOfWeek.name[to] + ", " + HH(startOn(s, to)) + "." : esc(dayTell())) + '</p>' +
+        '<p class="ln-tell"' + (why ? " data-warn" : "") + '>' + (why ? DayOfWeek.name[to] + ": " + why.toLowerCase() + "." : to ? "Move it to " + DayOfWeek.name[to] + ", " + HH(routine.startOn(s, to)) + "." : esc(dayTell())) + '</p>' +
         '<p class="ln-acts">' + link("Back to the week", "go", ' data-k="1"') + link("Remove this session", "remove") + (n.inWeek ? link(n.showMeals ? "Hide the meals" : "Show the meals", "meals") : "") + '</p></div>';
   }
 

@@ -344,6 +344,19 @@ describe("the calendar research (docs/schedule-research.md)", () => {
     expect(routine.moveSession(routine.sessions[0], routine.sessions[0].day, 10)).toBe(true);
   });
 
+  test("a session carried to a day whose own hour is busy is not put in the last hour before bed", () => {
+    const { routine } = generatedWeek(app, { program: "push", sessions: 1 });
+    routine.nutrition.answered = false;                              // no meals in the way
+    routine.bedHour = 21;
+    routine.generate();
+    const s = routine.sessions[0], to = DayOfWeek.values.find(d => !routine.moveBlocker(s, d) && d !== s.day);
+    expect(routine.moveSession(s, s.day, 19)).toBe(true);
+    for (const h of [18, 19]) routine.markBusy(to, h);                // free: up to 18, and 20, the hour before bed
+    expect(routine.startsFor(s, to)).toContain(20);
+    expect(routine.moveSession(s, to)).toBe(true);
+    expect(s.startHour).toBe(17);
+  });
+
   test("an hour stays between work and training when the evening has one", () => {
     for (const to of [17, 18, 19]) {
       const { routine } = generatedWeek(app, { program: "full-body", sessions: 4, busy: span(DayOfWeek.values, 8, to) });

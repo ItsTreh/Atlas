@@ -106,12 +106,11 @@ Line = (() => {
         || "Nothing could be placed without breaking a recovery window. Free up more hours, select more muscles, or shorten the session.";
     return r.placed > 0;
   }
-  /* Why a session can't go to a day, or null; and the hour there nearest to one asked for. */
+  /* Why a session can't go to a day, or null. */
   function whyNot(s, d) {
     const b = d === s.day ? null : routine.moveBlocker(s, d);
     return !b ? null : b.kind === "off" ? "Day off" : b.kind === "taken" ? "Has a session" : b.kind === "no-room" ? "No free time" : b.muscle.name + " still recovering";
   }
-  const startOn = (s, d, h = s.startHour) => routine.startsFor(s, d).reduce((a, b) => Math.abs(b - h) < Math.abs(a - h) ? b : a);
 
   /* ------------------------------------ the lines --------------------------------- */
   let words4 = 0;                                                      // how far down the words over the strings come
