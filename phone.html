@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-page="phone">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATLAS — weekly training planner</title>
+<!-- ATLAS on a phone. index.html sends phones here, and this page sends
+     everything else back (js/boot.js). The two hold the same four stages, the
+     same planner and the same saved plan. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script src="js/boot.js"></script>
+<link rel="stylesheet" href="css/phone.css">
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="grain"></div>
+  <canvas class="ring back" id="ring-back"></canvas>
+  <div class="mount" id="mount"></div>
+  <canvas class="slice" id="slice"></canvas>
+  <canvas class="ring front" id="ring-front"></canvas>
+  <div class="words" id="words"></div>
+  <header class="mast">
+    <span class="brand">ATLAS</span>
+    <span class="where"><i>I</i>Targets</span>
+  </header>
+  <div class="touch" id="touch"></div>
+  <p class="upright">Turn your phone upright.</p>
+</div>
+
+<!-- Classic scripts, in dependency order, sharing the global scope: the
+     app's own planner, data and sculpture, as index.html loads them, then the
+     phone's screens in place of the desktop's. -->
+<script src="js/model.js"></script>
+<script src="js/programs.js"></script>
+<script src="js/selection.js"></script>
+<script src="js/evidence.js"></script>
+<script src="js/estimate.js"></script>
+<script src="js/nutrition.js"></script>
+<script src="js/foods.js"></script>
+<script src="js/day-menu.js"></script>
+<script src="js/measure.js"></script>
+<script src="js/measure-ring.js"></script>
+<script src="js/nutrition-rainbow.js"></script>
+<script src="js/nutrition-walk.js"></script>
+<script src="js/marble-sole.js"></script>
+<script src="js/week-line.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/set-credit.js"></script>
+<script src="js/workouts.js"></script>
+<script src="js/distribution.js"></script>
+<script src="js/routine.js"></script>
+<script src="js/scheduler.js"></script>
+<script src="js/workout-view.js"></script>
+<script src="js/soft-ground.js"></script>
+<script src="js/anatomy-decode.js"></script>
+<script src="js/anatomy-model-male-body.js"></script>
+<script src="js/anatomy-regions.js"></script>
+<script src="js/anatomy.js"></script>
+<script src="js/anatomy-cartography.js"></script>
+<script src="js/anatomy-sculpture.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/phone/threads.js"></script>
+<script src="js/phone/method.js"></script>
+<script src="js/phone/echo.js"></script>
+<script src="js/phone/portraits.js"></script>
+<script src="js/phone/work.js"></script>
+<script src="js/phone/start.js"></script>
+<script src="js/phone/focus.js"></script>
+<script src="js/phone/scene.js"></script>
+<script src="js/phone/ring.js"></script>
+<script src="js/phone/rainbow.js"></script>
+<script src="js/phone/line.js"></script>
+<script src="js/phone/keep.js"></script>
+</body>
+</html>

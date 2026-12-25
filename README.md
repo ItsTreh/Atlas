@@ -158,12 +158,13 @@ open index.html        # macOS; on Windows: start index.html; or double-click it
 
 That's all: it opens straight from disk, with no build step and no server. Light and dark themes are built in (the lamp at the top right). The titles use Cormorant Garamond, which ships with the page, so ATLAS looks the same offline. A Content-Security-Policy in `index.html` lets the page load only its own files.
 
-It's designed for desktop first. The phone design of Targets is finished ([`docs/phone.md`](docs/phone.md)) but not built into the app yet; on a phone today the stages work but haven't had their redesign.
+A phone gets a version of its own, `phone.html`, with the same four stages, planner and saved plan in a form made for a thumb ([`docs/phone.md`](docs/phone.md)). It has no dark theme yet.
 
 | URL | Opens |
 |---|---|
 | `index.html?start=off` | Skips the opening |
 | `index.html?start=carved` | A chosen opening: `cinematic`, `torso`, `carved`, `detail` or `monument` |
+| `index.html?full` | The desktop page, on a phone |
 
 <details>
 <summary>Tests</summary>
@@ -213,6 +214,8 @@ Every training muscle is painted, so the sculpture selects all 16 groups. Some p
 
 ```
 index.html               one screen: the sculpture, with the four stages over it
+phone.html               the same stages, made for a phone
+css/phone.css            the phone's styles
 css/styles.css           the theme: tokens, light and dark, the shell, every stage
 fonts/                   Cormorant Garamond, under the SIL Open Font License (OFL.txt)
 
@@ -248,7 +251,7 @@ js/                      ── data and logic: no page code, all tested ──
   anatomy-stage.js       the room the body stands in, between the page and a renderer
 
                          ── the page ──
-  boot.js                shows the plain page if a script fails before start
+  boot.js                shows the plain page if a script fails before start; sends phones to phone.html
   stages.js              moving between stages: out, moving, idle
   start.js               the five openings
   targets.js             Targets' three movements
@@ -261,6 +264,7 @@ js/                      ── data and logic: no page code, all tested ──
   week-view.js           the Week plan: the hours on one line, the week, and each training day
   workout-view.js        what a generated week is missing, and how a session is named
   render.js, app.js      shared helpers; wiring and boot
+  phone/                 the phone's screens, on the same planner and sculpture (docs/phone.md)
 
 assets/anatomy/          the sculpture, its paint and its export (all rights reserved)
 tools/anatomy/           the Blender export and the builds that turn it into scripts
@@ -297,7 +301,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 1. Make Measure's data affect the training algorithm.
 2. Later: what the dishes cost.
 3. Evidence the Week plan's maths.
-4. Build Targets' phone design into the app, then design the other three stages for the phone.
+4. Make the phone version run smoothly on a real phone, and give it a dark theme.
 5. Add a backend, then My Atlas for returning users, with saved data.
 6. Make it an app.
 7. Add a fitness news section.
@@ -327,7 +331,7 @@ ATLAS is a website first, with no backend yet. A backend comes next, and a nativ
 - [x] The Week plan, as one line the busy hours are pressed into, then the week, then each training day as stripes
 - [x] An evidence register that labels where every planner value comes from
 - [x] The anatomical cartography: engraved traces for hover and selection
-- [x] Targets designed for the phone, screen by screen ([`docs/phone.md`](docs/phone.md))
+- [x] The phone version: all four stages and five openings, made for a thumb ([`docs/phone.md`](docs/phone.md))
 - [x] AGPL licensing, a local font, and a Content-Security-Policy
 
 </details>

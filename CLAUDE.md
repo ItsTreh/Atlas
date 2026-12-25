@@ -76,7 +76,7 @@ Done: the theme, the redesign of all four stages (`docs/redesign.md`; the Week p
 
 Also done: the anatomical cartography (`docs/cartography.md`), the hover and selection state. Fine surface traces in the sculpture's material show the pointed and selected training groups, with a serif label beside the body. It follows the painted borders and adds no anatomy: selectable regions still come only from the mesh and `ANATOMY_REGIONS`. `setDetailMode(true)` on the renderer gives exact anatomical names for the future zoom level and has no page control yet.
 
-Designed, not in the app: **Targets on a phone** (`docs/phone.md`), a prototype outside the repo, with what to build and in what order.
+Also done: **ATLAS on a phone** (`docs/phone.md`), a page of its own (`phone.html`, `js/phone/`, `css/phone.css`) on the same planner, sculpture and saved plan. `js/boot.js` sends phones there. It changes the renderer from outside, so check it after any change to `js/anatomy-sculpture.js`. The native app is a later, separate design.
 
 In progress: **the maths of Targets, based on scientific research.** `docs/training-evidence.md` is the foundation: every number, rule and comment follows it, carries its tier, and is never worded as a finding when it is a design choice. Its proposed model is not adopted until the user says so. The order:
 1. **Map the existing Targets logic.** Read-only: how priorities are stored, how exercises are assigned to muscles, how Build Your Week uses those choices. Deliverable: a short map of what exists, what needs changing and which tests cover it.

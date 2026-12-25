@@ -1,0 +1,336 @@
+/* ATLAS on a phone (phone.html, js/phone/, docs/phone.md). The desktop's styles are styles.css; the two share only the typeface. */
+@font-face {
+  font-family: "Cormorant Garamond"; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url("../fonts/cormorant-garamond/CormorantGaramond-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond"; font-style: italic; font-weight: 300 700; font-display: swap;
+  src: url("../fonts/cormorant-garamond/CormorantGaramond-Italic-latin.woff2") format("woff2");
+}
+:root {
+  --bg: #f3f0ea; --ink: #24201b; --ink-soft: #59524a; --ink-faint: #6b6459;
+  --push: #c38a1e; --pull: #2f5fa8; --legs: #3e7b4c; --core: #b5536f;
+  --push-trace: #87590a; --pull-trace: #1f4787; --legs-trace: #295a35; --core-trace: #8b3352; --trace-vivid: 1;
+  --sculpt-form: #d6cfc3; --sculpt-muscle: #d6cfc3; --sculpt-selected: #62594d; --cartography-ink: var(--ink);
+  --cast: #8a5a1f; --cast-hot: #ffe6ad;
+  --serif: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --m: 24px;
+  --out: cubic-bezier(.22, .7, .16, 1);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; overscroll-behavior: none; }
+body { -webkit-font-smoothing: antialiased; }
+.phone { background: var(--bg); position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* Back to front: the ring behind, the big mark cut into the ground, the
+   marble, the mark again as a hairline over it, the ring in front, the words. */
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ring.back { z-index: 1; }
+.ring.front { z-index: 5; }
+.mount { position: absolute; inset: 0; z-index: 3; }
+.anatomy-sculpture { position: absolute; inset: 0; }
+.anatomy-sculpture canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .9s ease; }
+.anatomy-sculpture.inert canvas { pointer-events: none; }
+.anatomy-sculpture .hits, .cartography-annotation { display: none; }
+
+/* The ground is a surface, not paint: the app's own grain over it. */
+.grain { position: absolute; inset: 0; z-index: 0; opacity: .1; background-image: var(--grain); pointer-events: none; }
+/* The mark, carved: a tone cut into the ground, deeper at the top where the
+   light from above does not reach into it, a lit lip along its lower edge. */
+.marks { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.mark-pos { position: absolute; white-space: nowrap; }
+/* The background text again, over the marble, shown only below the hips and
+   on the leg nearer the eye (the desktop's flow-front.js): the word passes
+   behind one leg and in front of the other. The word itself never moves. */
+.marks.over {
+  z-index: 4;
+  --m-line: linear-gradient(transparent calc(var(--knee, 200vh) - 12px), #000 calc(var(--knee, 200vh) + 12px));
+  --m-side: linear-gradient(var(--wdir, 90deg), transparent calc(var(--axis, 200vw) - 3px), #000 calc(var(--axis, 200vw) + 3px));
+  -webkit-mask-image: var(--m-line), var(--m-side); -webkit-mask-composite: source-in;
+  mask-image: var(--m-line), var(--m-side); mask-composite: intersect;
+}
+/* Where the legs cross (the opening), a straight edge would slice a letter.
+   There the word stands at a depth of its own: over the figure, and under
+   the slice, the part of the figure nearer the eye than the word. */
+.marks.through { z-index: 4; }
+.slice { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
+.mark-pos.leaving { transition: opacity .45s ease; opacity: 0; }
+
+/* The palette by role: blacks and greys only. Colour is left to the muscles.
+   The numeral is the one big black thing on its screen, as on the desktop, so
+   the stage's title under it steps back to grey. The background text is a
+   grey dark enough to read on the paper and across the marble leg. */
+.phone { --title: #24201b; --stage: #77726b; --desc: #59524a; --tag: #6b6459;
+  --numeral: #2b2824; --word: color-mix(in srgb, var(--ink) 15%, var(--bg)); --ring-rgb: 107, 100, 89; --label-rgb: 89, 82, 74; }
+/* Three ways for the title to follow the numeral and lead the words: by tone,
+   by letter (the app's own italic, as in "built around you."), by weight. */
+.phone  { --stage: #47423c; --desc: #69645d; --tag: #69645d; }
+.glyph {
+  display: block; font-family: var(--serif); font-weight: 300; line-height: .74; letter-spacing: -.05em;
+  color: transparent;
+  background-image: var(--grain), linear-gradient(var(--tone), var(--tone-foot, var(--tone)));
+  background-size: 180px 180px, 100% 100%;
+  background-blend-mode: soft-light, normal;
+  -webkit-background-clip: text; background-clip: text;
+}
+.mark-pos { --tone: var(--numeral); --tone-foot: var(--numeral-foot, var(--numeral)); }
+.mark-pos.word { --tone: var(--word); --tone-foot: var(--word); }
+.mark-pos.word .glyph { font-weight: 400; padding-right: .15em; margin-right: -.15em; font-style: italic; letter-spacing: -.03em; line-height: .9; }
+
+/* The quiet header. */
+.mast {
+  position: absolute; z-index: 20; top: 0; left: 0; right: 0; pointer-events: none;
+  display: grid; justify-items: start; align-items: baseline;
+  padding: calc(env(safe-area-inset-top) + 18px) var(--m) 0;
+}
+.brand { font: 400 19px/1 var(--serif); letter-spacing: .32em; }
+/* One thing, in one place: ATLAS on the way in, and then the stage you are in. */
+.mast > * { grid-area: 1 / 1; transition: opacity .6s ease, transform .9s var(--out); }
+.where { font: italic 400 22px/1 var(--serif); color: var(--ink-soft); opacity: 0; transform: translateY(8px); }
+.where i { font-style: normal; margin-right: .42em; color: var(--ink); }
+.phone:not([data-stage=""]) .brand { opacity: 0; transform: translateY(-8px); }
+.phone:not([data-stage=""], [data-stage="start"]) .where:not(.swap) { opacity: 1; transform: none; }
+.where.swap { transition-duration: .3s, .4s; }
+.ring { transition: opacity .6s ease; }
+.phone:not([data-stage=""]) .ring { opacity: 0; }
+
+/* The words: large, set where the layout puts them, the description
+   wrapping round the marble's own outline. */
+.words { position: absolute; z-index: 6; left: var(--m); right: var(--m); pointer-events: none; }
+.words { bottom: calc(env(safe-area-inset-bottom) + 4%); }
+.words.hi { top: calc(env(safe-area-inset-top) + 11%); bottom: 42%; }
+.words.r { text-align: right; }
+.words.head { top: calc(env(safe-area-inset-top) + 9.5%); bottom: auto; }
+.words.head h1 { white-space: nowrap; font-size: min(74px, 18.9vw); line-height: .86; }
+.words .shape { height: 62vh; width: 100%; shape-margin: 14px; }
+.words.body-r .shape { float: right; }
+.words.body-l .shape { float: left; }
+.words h1 { font: 400 min(54px, 13.8vw)/.92 var(--serif); letter-spacing: -.012em; color: var(--title); }
+.words h1 em { font-style: italic; color: #59524a; display: block; }
+.words h2 { font: 400 min(58px, 14.2vw)/.9 var(--serif); letter-spacing: -.015em; color: var(--stage); }
+.words .tag { display: block; margin-top: 4px; font: italic 400 23px/1.1 var(--serif); color: var(--tag); }
+.words p { padding-top: 14px; font: 400 22px/1.22 var(--serif); color: var(--desc); }
+.phone .words h2 { font-size: min(53px, 13vw); }
+.phone .words .tag { margin-top: 9px; }
+
+.words > :not(.shape) { transition: opacity .7s ease, transform .9s var(--out), filter .7s ease; }
+.words.out > :not(.shape) { opacity: 0; transform: translateY(-10px); filter: blur(6px); transition-duration: .38s, .45s, .38s; }
+.words.pre > :not(.shape) { opacity: 0; transform: translateY(16px); filter: blur(6px); transition: none; }
+.words > :nth-child(3) { transition-delay: .1s; } .words > :nth-child(4) { transition-delay: .2s; } .words > :nth-child(5) { transition-delay: .3s; }
+.words.out > * { transition-delay: 0s !important; }
+
+.touch {
+  position: absolute; z-index: 30; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 1px solid var(--ink); opacity: 0; pointer-events: none; transform: scale(.4);
+  transition: opacity .3s ease, transform .5s var(--out);
+}
+.touch.on { opacity: .5; transform: scale(1); }
+.touch.hold { opacity: .8; transform: scale(.6); }
+
+/* ---- The way in (start.js): five start screens ---- */
+.st-ink { position: absolute; inset: 0; z-index: 1; background: var(--ink); }
+.st-veil { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
+.st-front { z-index: 4; }
+.st-l { position: absolute; left: 0; top: 0; font-family: var(--serif); font-weight: 400; line-height: 1; white-space: nowrap; color: var(--ink); transform-origin: 0 0; will-change: transform; }
+.st-say { position: absolute; z-index: 6; pointer-events: none; font: 400 22px/1.14 var(--serif); color: var(--ink); }
+.st-say i { color: var(--ink-soft); }
+.st-say.narrow { width: 82px; line-height: 1.02; }
+.st-say.narrow p + p { margin-top: 7px; }
+[data-stage="start"] .brand { transition: none; }
+[hidden] { display: none !important; }
+
+/* ---- Measure, Nutrition and the Week plan (scene.js): two canvases round the
+   marble, and the words, a card at a time. ---- */
+.sc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sc-ground { z-index: 1; } .sc-back { z-index: 2; } .sc-front { z-index: 5; }
+.rm { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; font-family: var(--serif); font-variant-numeric: lining-nums; color: var(--ink); }
+.rm-s { position: absolute; inset: 0; transition: opacity .5s ease, transform .8s var(--out); }
+.rm-s.pre { opacity: 0; transform: translateY(14px); transition: none; }
+.rm-s.out { opacity: 0; transform: translateY(-10px); transition-duration: .28s, .4s; }
+.rm-t { position: absolute; left: 20px; top: calc(env(safe-area-inset-top) + 10.5vh); width: max-content; font-weight: 400; line-height: .93; letter-spacing: -.025em; color: var(--title); }
+.rm-t em { font-style: italic; color: var(--fam, var(--ink-soft)); }
+.rm-line { position: absolute; left: 22px; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 26px); font-size: 21px; line-height: 1.18; color: var(--ink-soft); text-wrap: pretty; }
+.rm-a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.rm-a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* The sliders and buttons that stand in for the shapes, for a keyboard or a screen reader; the title's last word is underlined while one has the focus. */
+.rm-hands, .rm-hands > * { position: absolute; left: 20px; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rm-s.handled h1 em { text-decoration: underline 2px; text-underline-offset: .14em; }
+.rm-s h1:focus, .rm-s p:focus { outline: none; }
+.rm-big { position: absolute; left: 20px; top: calc(env(safe-area-inset-top) + 10.5vh); }
+.rm-num { display: flex; width: max-content; line-height: .86; letter-spacing: -.03em; }
+.rs { line-height: .86; }
+.rm-say { position: absolute; left: 22px; right: 22px; font-size: min(26px, 6.6vw); line-height: 1.08; letter-spacing: -.01em; color: var(--ink); }
+.rm-say em { color: var(--fam, var(--ink-soft)); }
+.rm-small { display: block; font-size: 19px; line-height: 1.18; letter-spacing: 0; color: var(--ink-soft); }
+.ms-0 .rm-line { right: auto; width: 34vw; }
+.ms-1 .rm-line { right: auto; bottom: auto; width: 31vw; } :is(.ms-2, .ms-3) .rm-line { bottom: auto; }
+.ms-none .rm-say { top: calc(env(safe-area-inset-top) + 10.5vh); font-size: min(50px, 12.6vw); line-height: .94; letter-spacing: -.022em; } .ms-none .rm-small { margin-top: 16px; font-size: 24px; }
+.rm-next { position: absolute; left: 22px; bottom: calc(env(safe-area-inset-bottom) + 24px); font-size: 26px; line-height: 1; }
+.rm-next b { font-weight: 400; margin-right: 6px; } .rm-next em { color: var(--ink-soft); }
+.rm-field { position: absolute; left: 0; right: 0; top: 34vh; width: 100%; border: 0; border-radius: 0; padding: 0; background: none; outline: none; text-align: center; font: italic 500 min(104px, 26vw)/1 var(--serif); letter-spacing: -.02em; color: var(--ink); pointer-events: auto; user-select: text; -webkit-user-select: text; }
+.rm-field::placeholder { color: color-mix(in srgb, var(--ink) 24%, var(--bg)); }
+.typing .mount { opacity: .16; } .typing .sc { opacity: 0; } :is(.mount, .sc) { transition: opacity .3s ease; }
+
+/* Words changed where they stand, words the marble stands before, and pages of words. */
+.rm-under { z-index: 2; }
+.rm-a.nb { white-space: nowrap; } .rm-dial { font-style: italic; } .rm-dial.held { font-weight: 600; }
+.rm-w { display: inline-block; text-decoration: inherit; animation: rm-w .18s var(--out); }
+@keyframes rm-w { from { transform: translateY(.28em); opacity: 0; } }
+.rm-flow { position: absolute; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 10.5vh); }
+.rm-flow .rm-t { position: static; }
+.rm-page { position: absolute; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 10.5vh); transition: transform .5s var(--out); }
+.rm-page h1 { font-weight: 400; font-size: min(58px, 14.6vw); line-height: .93; letter-spacing: -.025em; color: var(--title); text-wrap: balance; } .rm-page h1 em { color: var(--ink-soft); }
+.rm-page h2 { margin-top: 18px; font-weight: 400; font-size: 27px; line-height: 1; letter-spacing: -.01em; }
+.rm-page p { margin-top: 11px; font-size: 18px; line-height: 1.22; color: var(--ink-soft); text-wrap: pretty; }
+.rm-page p.big { margin-top: 18px; font-size: 26px; line-height: 1.14; letter-spacing: -.01em; color: var(--ink); }
+.rm-page .rm-a { margin-right: 14px; }
+
+/* ---- Nutrition (rainbow.js) ---- */
+.rm-ask { position: absolute; left: 20px; top: calc(env(safe-area-inset-top) + 10.5vh); width: max-content; font-weight: 400; line-height: 1; letter-spacing: -.022em; color: var(--title); } .rm-ask em { color: var(--ink-soft); }
+.nu-name { position: absolute; left: 17px; top: calc(env(safe-area-inset-top) + 10.5vh + 56px); font-family: var(--serif); font-weight: 400; line-height: .8; letter-spacing: -.035em; white-space: nowrap; color: var(--title); }
+.nu-name span { display: block; width: max-content; }
+.nu-ticks { z-index: auto; } .nu-ticks i { background: rgba(36, 32, 27, .28); }
+.nu-num { position: absolute; left: 0; top: 0; font-size: 100px; transform-origin: 0 0; opacity: 0; transition: transform .95s var(--out), opacity .35s ease; }
+.nu-how { position: absolute; left: 22px; width: 48vw; font-size: 21px; line-height: 1.14; color: var(--ink-soft); }
+.nu-foot { position: absolute; left: 22px; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 22px); font-size: 21px; line-height: 1.18; color: var(--ink-soft); text-wrap: pretty; }
+.nu-line { position: static; margin-top: 12px; }
+.nu-door { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 20px); text-align: center; text-wrap: balance; font-size: 20px; line-height: 1; color: var(--ink-soft); }
+.nu-lines { margin-top: 14px; font-size: min(33px, 8.5vw); line-height: 1.12; letter-spacing: -.012em; } .nu-lines > span { display: block; }
+.nu-small { margin-top: 12px; font-size: 18px; line-height: 1.2; color: var(--ink-soft); text-wrap: pretty; }
+.nu-meal { padding: var(--top) 20px 0; text-align: center; }
+.nu-at { font-size: 23px; line-height: 1.1; color: var(--ink-soft); }
+.nu-peek { position: absolute; left: calc(100% - 36px); margin: 0; font-size: calc(50px * var(--z, 1)); line-height: .94; letter-spacing: -.024em; white-space: nowrap; color: var(--title); opacity: .2; }
+.nu-across { margin-top: calc(8px * var(--z, 1)); font-style: italic; font-size: 19px; line-height: 1.1; color: var(--ink-soft); }
+.nu-dish { margin: 6px auto 0; max-width: calc(100% - 48px); font-weight: 400; font-size: calc(50px * var(--z, 1)); line-height: .94; letter-spacing: -.024em; color: var(--title); text-wrap: balance; }
+.nu-foods { display: grid; grid-template-columns: max-content max-content; justify-content: center; column-gap: 14px; row-gap: calc(5px * var(--z, 1)); margin-top: calc(20px * var(--z, 1)); }
+.nu-food { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; border: 0; padding: 0; background: none; text-align: left; font-family: var(--serif); font-variant-numeric: lining-nums; color: var(--ink); transition: opacity .2s ease; }
+.nu-food i { font-style: normal; font-size: 18px; text-align: right; color: var(--ink-soft); } .nu-food b { font-weight: 400; font-size: calc(var(--s) * var(--z, 1)); line-height: 1.08; letter-spacing: -.012em; }
+.picked .nu-food:not(.on) { opacity: .34; }
+.nu-under, .nu-make { margin-top: calc(20px * var(--z, 1)); font-size: 20px; line-height: 1.2; color: var(--ink-soft); text-wrap: pretty; } .nu-make { font-size: calc(28px * var(--z, 1)); line-height: 1.12; letter-spacing: -.01em; color: var(--ink); }
+.nu-rows { margin-top: 18px; } .nu-rows > div { display: grid; grid-template-columns: 1fr auto; } .nu-rows b { font-weight: 400; font-size: 26px; line-height: 1.08; } .nu-rows i { grid-column: 1 / -1; margin-bottom: 8px; font-style: normal; font-size: 17px; line-height: 1.1; color: var(--ink-soft); }
+.nu-out { margin-top: 12px; } .nu-out button { display: block; width: max-content; border: 0; padding: 0; background: none; font: 400 min(45px, 5.5vh)/1.06 var(--serif); letter-spacing: -.02em; color: var(--ink); background: linear-gradient(var(--ink), var(--ink)) 0 58% / 0 2px no-repeat; transition: color .25s ease, background-size .3s var(--out); }
+.nu-out button[aria-pressed="true"] { color: var(--ink-faint); background-size: 100% 2px; }
+
+/* The way across, beside the next choice at the edge, until it has been taken once. */
+.rm-across { position: absolute; z-index: 6; right: 16px; font: italic 400 19px/1 var(--serif); color: var(--ink-soft); pointer-events: none; transition: opacity .3s ease; }
+
+/* ---- Week plan (line.js) ---- */
+.wl-tom { position: absolute; z-index: 0; left: calc(100% - 104px); top: calc(86% - 34px); font-weight: 400; font-size: 72px; line-height: 1; letter-spacing: -.03em; white-space: nowrap; color: var(--title); opacity: 0; } .wl-across { top: calc(86% - 44px); opacity: 0; }
+.wl-often .rm-ask { position: static; line-height: 1; letter-spacing: -.022em; } .wl-often h1 { margin-top: 26px; } .wl-often > p.wl-aweek { margin-top: 10px; line-height: 1.1; } .wl-aweek em { color: var(--ink-soft); font-size: 21px; }
+.wl-hrs span { position: absolute; left: 0; top: 0; font-size: 17px; line-height: 22px; color: var(--ink-faint); opacity: 0; }
+.wl-ask { top: max(calc(env(safe-area-inset-top) + 10.5vh), 86px); } .wl-ticks { z-index: auto; } .wl-ticks i { background: rgba(36, 32, 27, .28); }
+.wl-undo { position: absolute; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 26px); font-size: 18px; } .wl-undo .rm-a { margin-left: 16px; }
+.wl-busy { position: absolute; left: 0; top: 0; }
+.wl-say { font-style: italic; font-size: min(46px, 11.8vw, 5.6vh); line-height: .9; letter-spacing: -.022em; text-wrap: balance; }
+.wl-acts { margin-top: 12px; font-size: 19px; line-height: 1.2; color: var(--ink-soft); } .wl-acts > span { display: block; } .wl-acts > span + span { margin-top: 5px; }
+.wl-train { position: absolute; left: 0; top: 0; opacity: 0; } .wl-train b { display: block; font-weight: 500; font-style: italic; font-size: 27px; line-height: .95; letter-spacing: -.01em; } .wl-train i { font-style: normal; font-size: 16px; line-height: 1; color: var(--ink-soft); }
+.wl-terms > p { font-size: min(29px, 7.5vw); line-height: 1.14; letter-spacing: -.01em; } .wl-terms > p > span { display: block; text-wrap: balance; }
+.wl-terms h1 { font-weight: 400; line-height: .86; letter-spacing: -.035em; white-space: nowrap; color: var(--title); } .wl-terms h1 .rm-a { display: inline-block; font-style: normal; text-decoration-thickness: 1px; text-underline-offset: 8px; padding-bottom: 12px; }
+.wl-terms > p.nu-small { margin-top: 10px; font-size: 18px; line-height: 1.2; letter-spacing: 0; }
+.wl-big { display: block; margin-bottom: 5px; font-weight: 500; font-size: 25px; line-height: 1.02; letter-spacing: -.012em; color: var(--ink); }
+.wl-what h1 { height: min(94px, 24vw); margin: -1.9vh 0 0 -3px; font-weight: 400; line-height: .86; letter-spacing: -.035em; white-space: nowrap; } .wl-what h1 .rm-a { text-decoration-color: var(--ink-faint); text-underline-offset: 9px; } .wl-what h2 { margin-top: 11px; font-weight: 400; font-size: min(38px, 9.8vw); line-height: .95; letter-spacing: -.02em; color: var(--title); } .wl-what h2.far { margin-top: 17px; } .wl-what h2 em { color: var(--ink-soft); }
+.wl-what .nu-small { width: 54vw; } .wl-sum .rm-a { margin-right: 10px; }
+
+/* ---- Define your focus (focus.js): programs, and what you have chosen ---- */
+.ring { transition: opacity .6s ease; }
+.focusing .ring { opacity: 0; }
+/* Behind the marble: the bands of colour round it, their lettering, and the
+   program's name over both. */
+.fx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.echo, .fx-let { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-let { font-family: var(--serif); font-weight: 500; font-variant-numeric: lining-nums; fill: #f9f5ee; }
+.fx-let [data-f="push"] { font-weight: 600; }      /* every name the same light colour; a little heavier on the gold */
+.fx-n { position: absolute; left: 18px; font-family: var(--serif); font-weight: 400; line-height: .78; letter-spacing: -.035em; color: var(--title); white-space: nowrap; padding-bottom: .1em; }
+.fx-n span { display: block; width: max-content; }
+.fx-ticks { position: absolute; z-index: 20; left: var(--m); top: calc(env(safe-area-inset-top) + 54px); display: flex; gap: 10px; height: 12px; align-items: flex-end; pointer-events: none; }
+.fx-ticks[hidden] { display: none; }
+.fx-ticks span { display: flex; gap: 4px; align-items: flex-end; }
+.fx-ticks i { width: 12px; height: 2px; background: rgba(36, 32, 27, .28); transition: height .3s var(--out), background-color .3s ease; }
+.fx-ticks i.cur { height: 8px; background: var(--ink); }
+.words.fx-why { bottom: auto; }
+.words.fx-why p { font-size: 19px; line-height: 1.18; padding-top: 12px; color: var(--ink-soft); }
+.words.fx-why .shape { height: 24vh; }
+.words.fx-why b { display: block; margin-bottom: 5px; font: 400 25px/1 var(--serif); letter-spacing: -.01em; color: var(--ink); }
+.words.live > :not(.shape) { transition: none; }
+.words.fx-say { top: calc(env(safe-area-inset-top) + 9.5%); bottom: auto; }
+.words.fx-say h1 { line-height: .91; }
+.words.fx-say h1 em { display: block; color: var(--ink-soft); }
+.words.fx-say .shape { display: none; }
+
+/* Make it yours (portraits.js): the marble fills the screen, the muscle's name across it. */
+.pt { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; font-family: var(--serif); font-variant-numeric: lining-nums; color: var(--ink); }
+.pt[hidden] { display: none; }
+.pt-top { position: absolute; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 50px); }
+.pt-top h1 { font-weight: 400; font-size: min(46px, 11.8vw); line-height: 1; letter-spacing: -.022em; color: var(--title); }
+.pt-top h1 em { font-style: italic; }
+.pt-top p { margin-top: 8px; font-size: 21px; line-height: 1.2; text-wrap: pretty; }
+.pt-top p { font-weight: 500; } .pt-top i { display: block; } .pt-top [hidden] { display: none; }
+.pt-top button { border: 0; padding: 0; background: none; font: inherit; font-style: italic; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.pt-names { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 66px); height: 0; }
+.pt-n { position: absolute; left: 0; bottom: 0; line-height: .95; letter-spacing: -.035em; white-space: nowrap; }
+.pt-n canvas { position: absolute; }
+.pt-n b { position: relative; display: block; font-weight: 400; color: var(--fam); -webkit-text-stroke: 1.2px var(--fam); }
+.pt-how { position: absolute; left: 22px; bottom: calc(env(safe-area-inset-bottom) + 30px); font-size: 21px; line-height: 1; font-style: italic; font-weight: 500; color: var(--ink); }
+.pt button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.pt-list button { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes ghost-in { from { opacity: 0; transform: translateY(.14em) skewX(-6deg); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Training focus (work.js): names on the ground, beside the colour. */
+.wk { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; font-family: var(--serif); font-variant-numeric: lining-nums; }
+.wk[hidden] { display: none; }
+.wk-c { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+.working .wk-c { visibility: visible; }
+.alone :is(.mount, .echo, .fx-let) { visibility: hidden; }
+.wk-p { position: absolute; inset: 0; }
+.wk-t { position: absolute; left: 20px; top: calc(env(safe-area-inset-top) + 10.5vh); width: max-content; font-weight: 400; line-height: 1; letter-spacing: -.025em; color: var(--title); }
+.wk-t em { font-style: italic; color: var(--fam); }
+.wk-s { position: absolute; left: 22px; font-size: 21px; line-height: 1.16; color: var(--ink-soft); }
+.wk-m { position: absolute; left: 22px; right: 0; top: 0; height: 0; }
+.wk-n { position: absolute; left: 0; top: 0; line-height: 1; letter-spacing: -.02em; white-space: nowrap; color: var(--ink); transform-origin: 0 50%; }
+.wk-l { position: absolute; left: 1px; top: 0; font-size: 19px; line-height: 1; white-space: nowrap; }
+.wk-l i { position: absolute; left: 0; top: 0; color: var(--ink-soft); opacity: var(--o, 0); transition: opacity .22s ease; }
+.wk-l i.cur { color: var(--ink-soft); }
+.wk-m[data-lv="focus"] .wk-l i.cur { color: var(--fam); font-weight: 600; }
+.wk-m[data-lv="maintain"] .wk-l i.cur { opacity: .72; }
+.wk-v { position: absolute; right: 0; top: 0; font-size: 70px; transform-origin: 100% 50%; font-weight: 400; line-height: 1; letter-spacing: -.03em; color: #f9f5ee; }
+.wk-m[data-f="push"] .wk-v { font-weight: 500; }
+.wk-g { position: absolute; inset: 0; font-family: var(--serif); white-space: nowrap; }
+.wk-g span { position: absolute; left: 12px; transform: translateY(-56%); font-style: italic; line-height: .9; letter-spacing: -.025em; padding-right: .08em; color: color-mix(in srgb, var(--fam) 20%, var(--bg)); }
+.wk-g i { display: inline-block; font-style: inherit; }
+.wk-g .in i, .mark-pos.in .glyph i { animation: ghost-in .6s var(--out) both; animation-delay: calc(var(--j) * 22ms); }
+.wk-g .out { opacity: 0; transition: opacity .2s ease; }
+.mark-pos.in .glyph { background: none; color: var(--word); } .mark-pos .glyph i { display: inline-block; }
+.wk-m input { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
+.wk-m.ring .wk-n { outline: 2px solid var(--ink); outline-offset: 5px; }
+.wk-sum { position: absolute; left: 20px; bottom: calc(env(safe-area-inset-bottom) + 22px); display: flex; align-items: baseline; gap: 10px; color: var(--ink); }
+.fx-sum { z-index: 6; pointer-events: none; font-family: var(--serif); font-variant-numeric: lining-nums; } .fx-sum[hidden] { display: none; }
+.fx-sum em { visibility: hidden; }
+.fx-sum > i { position: absolute; left: 2px; top: calc(100% + 5px); white-space: nowrap; font-size: min(21px, 5.4vw); line-height: 1; color: var(--ink-soft); }
+.wk-num { display: flex; font-size: 66px; line-height: .86; letter-spacing: -.03em; }
+.wk-num { transform-origin: 0 0; }
+.wk-say { position: absolute; left: 22px; right: 22px; font-size: min(26px, 6.6vw); line-height: 1.08; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.wk-say em { color: var(--fam, var(--ink-soft)); }
+.wk-tag { position: absolute; left: 22px; transform: translateY(-50%); font-size: 28px; line-height: .95; letter-spacing: -.01em; color: var(--ink); }
+.wk-tag span { display: block; margin-top: 3px; font-size: 17px; line-height: 1; letter-spacing: 0; font-style: italic; color: var(--ink-soft); }
+.wk-next { position: absolute; left: 22px; bottom: calc(env(safe-area-inset-bottom) + 24px); font-size: 26px; line-height: 1; color: var(--ink); }
+.wk-next b { font-weight: 400; margin-right: 6px; } .wk-next em { color: var(--ink-soft); }
+:is(.wk-say, .wk-tag, .wk-next) { visibility: hidden; }
+.wk-sum em { font-size: 21px; color: var(--ink-soft); }
+.rd { display: inline-block; height: .86em; overflow: hidden; }
+.rd > span { display: block; transform: translateY(calc(var(--d) * -.86em)); transition: transform .5s var(--out); }
+.rd i { display: block; height: .86em; font-style: normal; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .words > *, .touch, .wk-g i, .rd > span { transition-duration: .01ms !important; }
+  .rm-s { transition: opacity .2s ease; } .rm-s.pre, .rm-s.out { transform: none; } .rm-w { animation: none; }
+  .nu-num { transition: opacity .2s ease; } .rm-page, .nu-out button, .fx-ticks i { transition: none; }
+}
+
+/* Every screen here is made for a tall one. On its side, the phone is asked to be turned back; a keyboard over a tall one does not count. */
+.upright { display: none; }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 540px) {
+  .upright { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; margin: 0; background: var(--bg); color: var(--ink); font: 400 30px/1.2 var(--serif); }
+}

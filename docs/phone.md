@@ -1,36 +1,62 @@
-# Targets on a phone: the design, ready to move into the app
+# ATLAS on a phone
 
-The phone version of stage I, designed screen by screen in a prototype outside
-the repo and tried on the user's own phone. **Nothing of it is in the app yet.**
-This file is for whoever moves it: what each screen does, the numbers that were
-tuned by eye, what the app lacks, and an order to do it in. Why each choice was
-made is in `.claude/skills/stage-design/stages.md`.
+The phone version of the website: every step the desktop has, in the same
+order, in a form made for a thumb. It is a page of its own, `phone.html`, on the
+desktop's planner, data, sculpture and saved plan. A native app is a later and
+separate project, with its own design.
 
-Written 2026-12-16. Measure, Nutrition and the Week plan have no phone design yet.
+Designed in a prototype outside the repo and moved in on 2026-12-24. Why each
+choice was made is in `.claude/skills/stage-design/stages.md`.
 
-## The prototype
+## Who gets it
 
-It lives in `~/Developer/Atlas-scratch/phone/`, **in no git repository, so there
-is one copy**. It runs the app's own sculpture, programs, selection and
-estimates from `js/`, unchanged.
+`js/boot.js` decides, on both pages, before anything heavy has loaded. A phone is
+touched rather than pointed at, its short side is no wider than 500 px, and it
+has WebGL2. Everything else gets `index.html`, and each page sends the other's
+visitors across.
 
-- On a computer: open `method.html`. It shows itself at a phone's size.
-- On a phone on the same Wi-Fi: `node serve.mjs`, then open the address it prints.
-- Straight to a screen: `?at=programs`, `yours`, `chosen` or `work`.
+- `index.html?full` gives a phone the desktop page. A phone that can't draw the
+  sculpture is sent there too, since that page has a flat figure to fall back on.
+- A narrow window on a computer, or a tablet, still gets the desktop page's own
+  narrow layout.
+- On its side, the page asks for the phone to be turned upright.
+
+| Address | Opens |
+|---|---|
+| `?start=colossus`, `carried`, `carved`, `stone`, `monument` | One start screen (`off`: none) |
+
+## The files
+
+All in `js/phone/`, with the styles in `css/phone.css`. Nothing is worked out in
+them: every number comes from the app's own `routine`, `bodyMeasure` and planner.
 
 | File | What it holds |
 |---|---|
-| `method.html` | The page and all the styles |
-| `method.js` | The opening screens, the cameras' mixing, the tour, the touch handling |
-| `focus.js` | Programs and the summary; moves between all four screens |
+| `threads.js` | A muscle's lines pulled out or drawn in; the nearer leg alone |
+| `method.js` | The page's state, the opening screens, the cameras' mixing, the tour, the touch handling |
 | `echo.js` | The stripes round the marble, and the line their lettering runs along |
 | `portraits.js` | Make it yours |
-| `threads.js` | A muscle's lines pulled out or drawn in; the nearer leg alone |
 | `work.js` | Training focus and the whole week |
-| `serve.mjs`, `shot.mjs` | Showing it to a phone; screenshots with real touches |
+| `start.js` | The five start screens |
+| `focus.js` | Programs and the summary; moves between Targets' four screens |
+| `scene.js` | What the other three stages share: camera, words, lettering, touch, the hidden controls |
+| `ring.js`, `rainbow.js`, `line.js` | Measure, Nutrition, the Week plan |
+| `keep.js` | Saves the plan and the place, and goes back there on a reload |
 
-`through.*`, `turned-down/` and the other pages there are ideas that were turned
-down. Don't move them.
+- **The sculpture is changed from outside.** `threads.js` writes the threads into
+  the shader's text as it compiles, and `method.js` replaces `traceScale`,
+  `tintTargets`, `draw` and `camera`. So the desktop's renderer is untouched, but a
+  change to it can break the phone: `tests/phone.test.js` checks the shader.
+- **A phone takes the drawing away in the background.** `Threads.renew` and
+  `echo.js` make again what was lost when it comes back.
+- **Letters in motion are pictures.** Redrawing real type at a new angle every
+  frame was the slowest thing here. While letters move, `scene.js` draws pictures
+  of them, and goes back to real type after three still frames.
+- **The footprints' ground is prepared early**, on Measure, once the picture has
+  been still for a moment. Otherwise it cost a jolt on the way into Nutrition.
+- **Hidden controls.** Each screen lists its sliders and buttons in `hands()`;
+  they are real ones, out of sight, for a keyboard or a screen reader. The
+  title's last word is underlined while one has the focus.
 
 ## Rules for every screen
 
@@ -47,17 +73,45 @@ down. Don't move them.
   climb the body, and fall away behind it.
 - Colours and type are the desktop's (`css/styles.css`).
 - Every number of sets has "≈" and comes from `weeklyTarget`.
+- **A quick flick up or down always turns the page**, even when it begins on a
+  shape that is itself pulled up and down. A slower drag takes the shape.
+- **A number stands on its shape, large**, and is what you pull. Touch it to
+  type instead.
+- **What is not given stays pale** and says the marble's own number counts.
+- **Words you can change are underlined.** Touch for the next, slide along the
+  word to choose.
+- **Where a swipe sideways brings another choice, the next one shows at the edge**,
+  in its own type, pale and cut off by the screen, with "Swipe across" beside it
+  until it has been done once. The marks at the top alone were missed (the user).
+- The hint is lettered along the shape it is about, and goes once it is used.
 
 ## The screens
 
-### 1. How ATLAS works, and Define your focus
+### The five starts
+
+Another one each time the page opens, and all five before one returns. Each is
+one movement the finger scrubs: half way is far enough, less falls back. The
+letters fly up to become the small ATLAS in the header. Touch that, or swipe
+down on the opening, to come back.
+
+| Start | What it is | The way in |
+|---|---|---|
+| colossus | Seen from the ground, the word between the feet | Swipe up |
+| carried | The word on the figure's shoulders | Pull the figure up |
+| carved | The word up the screen, cut out of the ground | Step through a letter |
+| stone | The marble fills the screen | Turn the figure |
+| monument | The letters stand round the whole figure | Touch it |
+
+### I Targets
+
+#### 1. How ATLAS works, and Define your focus
 
 Six layouts that go by on their own while they are read; a touch pauses. A
 bead travels a ring round the body to the next stage's numeral, which grows
 into the big mark. The last, Define your focus, has no ring: the camera tours
 the body and each muscle's name stands in the legs.
 
-### 2. Programs
+#### 2. Programs
 
 Swipe sideways through the ten programs, Full Body first. The name, stripes,
 lettering, words and body all follow the finger.
@@ -68,7 +122,7 @@ lettering, words and body all follow the finger.
 - Swipe up, or touch the body, to go on. Left alone for four seconds, the
   stripes dip into the marble once, to show the way.
 
-### 3. Make it yours: portraits
+#### 3. Make it yours: portraits
 
 The marble fills the screen, one muscle at a time, its name huge across it.
 It is a real step, and it is fine to skip it.
@@ -81,7 +135,7 @@ It is a real step, and it is fine to skip it.
   without chest. *Bring it back*", which undoes it.
 - With nothing chosen it won't go on.
 
-### 4. What you have chosen: the summary
+#### 4. What you have chosen: the summary
 
 One big sentence ("Sixteen muscle groups *across the whole body.*"), and the
 stripes as wide as what was chosen, each with its family's name and count.
@@ -91,7 +145,7 @@ stripes as wide as what was chosen, each with its family's name and count.
 - **Going on, that number is the one thing that stays.** It drops a little to
   its place on Training focus and is the live total there.
 
-### 5. Training focus
+#### 5. Training focus
 
 No marble. The stripe nearest the body stays behind and becomes one mass of
 the family's colour down the right edge, with a swell for each muscle.
@@ -102,7 +156,7 @@ the family's colour down the right edge, with a swell for each muscle.
   the level stands behind it, large and pale, and the others dim.
 - Swipe up for the next family, whose colour already shows at the corner.
 
-### 6. The whole week
+#### 6. The whole week
 
 The phone's version of the desktop's closing figure (`weekHTML` in
 `js/targets-train.js`), and the last screen of the stage.
@@ -116,69 +170,108 @@ The phone's version of the desktop's closing figure (`weekHTML` in
   top: "≈ 132 hard sets a week, across *sixteen muscles, two on focus.*"
 - Touch a muscle's bars, or hold and slide along them, and the number and the
   sentence read that muscle instead.
-- "II Measure *is next.*" at the foot. **It leads nowhere yet:** going on only
-  makes the bars spring, until Measure has a phone screen.
+- "II Measure *is next.*" at the foot.
 
-## What the app needs first
+### II Measure: a ring
 
-**In the renderer** (`js/anatomy-sculpture.js`). The prototype changes it from
-outside; in the app these should be its own options, off by default, so the
-desktop stays as it is:
+The week's sets fly in from Training focus and are wound into the ring. That is
+the stage's one big moment.
 
-| What | How the prototype does it |
+1. **Height.** The ring hangs over the crown; lift or lower it. The figure grows.
+2. **Weight.** It lies round the waist; pull it wider or in.
+3. **Years.** A dial on the floor, a block a year.
+4. **Sex.** It turns at the hips: male, female, not said.
+5. **At rest.** What was given unrolls into the resting burn, each colour as
+   long as what it adds. Spin it, or touch a colour to read its sum.
+
+What has been given stays on the ring as a stripe.
+
+### III Nutrition: a rainbow
+
+1. **How much you move.** The figure leaves footprints, five minutes each.
+   Sideways for another level. Sport and "Skip, training only" are in the words.
+2. **What you eat for.** The arches stand up round the marble, whole within the
+   screen, so there is a side to take hold of. Pull them wider or in; the goal's
+   name over them follows, and the number stands in the doorway. Until the first
+   pull the hint stands over the name and the goals to either side stand faint on
+   the shoulders; then all of it goes. Keep it subtle (the user).
+3. **The meals.** The arches slide apart along the hours, under one sentence that
+   holds the choices. Slide an arch to move its meal.
+4. **A meal each.** You walk through its arch, which passes overhead with its
+   name. All of it is centred, and as large as there is room for. Each food is as
+   large as its share; touch one to light that share. Only the calories, protein
+   and allergens are shown; "by estimate" opens the rest.
+   Sideways for another dish. What is still to come rises at the foot.
+5. **The day.** The arches come home with their dishes on them. That is the
+   stage's moment.
+
+### IV Week plan: a line
+
+The rainbow turns on its side and comes apart into the week's seven strings.
+
+1. **How often you train.** One number, as wide as the screen. Slide right for
+   more, left for fewer; the strings show where the sessions would go. It comes
+   before the hours and has a screen of its own (the user).
+2. **The hours.** One string comes near. Press the line in with the thumb where you are busy; the day's
+   name gives way with it. Sideways for another day.
+3. **The terms.** The line steps back among the seven, under a sentence that holds
+   the other choices: how long, when, how it is split.
+4. **The week.** Training stands on the strings in colour, at its hour. A finger
+   across them reads each day. Carry a colour to another day or hour. Touch a
+   read day again to open it.
+5. **A training day each.** Stripes as thick as their sets run into the muscles
+   they train. Touch one for another exercise, hold it to read its note.
+
+## Movement: what went and what stayed
+
+Cut: great numbers counting up from nought when they arrive, and arches standing
+up one after another (now at most half a second in all). With reduced motion a
+new screen only fades, and nothing travels.
+
+Kept, each because it shows where something went: the sets wound into the ring,
+the ring unrolling into its sum, the ring sinking into the floor, the total
+travelling between screens, the footprints, the arches coming home, the rainbow
+turning into the line, the strings parting under the finger.
+
+## Not there yet
+
+- **The dark theme**, and the desktop lamp's "Begin again". The phone is light only.
+- **Speed on a phone.** The user felt it stutter on theirs (2026-12-24, in the
+  prototype). See below.
+- On 360 × 640 the last line under a few programs runs off the foot of the screen.
+- A screen reader itself has not been tried.
+- Vibration on a change does nothing on an iPhone.
+
+## Speed
+
+Frames a second on a computer with the processor slowed four times, on a
+390 × 844 screen at two dots a pixel. **This says little about a phone's
+graphics chip**, which was not measured.
+
+| Where | Frames a second |
 |---|---|
-| Lines pulled out or drawn in, with their own ink and weight for each muscle | Rewrites the shader's text as it compiles (`threads.js`) |
-| A fixed number of lines as the camera nears | Replaces `traceScale` |
-| Chosen muscles in ink, not their family's hue | Replaces `tintTargets` |
-| The nearer leg drawn again in front of a word | Replaces `draw`, `camera` and `drawElements` |
-| The point of a muscle's surface under the finger | Searches its triangles (`surfaceAt` in `focus.js`) |
+| Start screens | 153–166 |
+| Measure | 139–166 |
+| Nutrition | 121–166 |
+| Week plan | 98–166, and 81 while a string comes near |
+| Targets: Programs | 36, and 52 while changing program |
+| Targets: into What you have chosen | 50 |
+| Targets: the rest | 79–166 |
 
-`filmAt`, `setHighlight`, `onFrame` and `muscleAt` are used as they are. The
-first row adds to the shader: see `tests/shader-budget.test.js`.
-
-**Elsewhere:**
-
-- **One shared global scope.** `method.js` declares dozens of short top-level
-  names (`at`, `T`, `go`, `frame`, `clamp`…), and `selection` already clashes with
-  `js/targets.js`. Put each file in one name of its own, as `Echo` and `Work`
-  are. `tests/globals.test.js` checks.
-- **Where it starts.** The app calls a screen narrow at `STAGE_NARROW`
-  (`js/stages.js`). Today's narrow layout of Targets goes once this replaces it.
-- **The dark theme.** The prototype is light only.
-- **Saving.** The prototype forgets everything. The app's own `routine.selection`
-  and `js/storage.js` do this already; keep no copy.
-- **The flat figure.** Without WebGL the app falls back to an SVG figure, and
-  none of this has been designed for it.
-- **Speed on a phone.** The stripes' outline is worked out on the processor
-  each time the body moves (`Echo.read`). It has only been timed on a computer.
-  If a phone struggles, start there. The whole week draws at the screen's full
-  sharpness, up to 3 dots a pixel.
-- **Vibration** on a change does nothing on an iPhone.
-
-## An order to move it in
-
-A suggestion, not agreed. Each step is a small PR that leaves the page whole.
-Until the last, the phone flow could sit behind an address such as `?phone`.
-
-1. The renderer's new options, with tests. The desktop must look the same.
-2. The frame: header, touch handling, the opening screens.
-3. Programs and the stripes. Time it on a real phone here.
-4. Make it yours.
-5. The summary.
-6. Training focus, the whole week, and the way into Measure.
-7. Switch it on for narrow screens and delete the old narrow Targets.
+Programs reads the marble's outline again every frame, although the camera only
+sways (`Echo.read`). Preparing the footprints' ground takes about half a second
+at that speed, once, while Measure stands still.
 
 ## Testing it
 
-- **Walk in from the start.** Two faults showed only that way, not with `?at=`.
-- **Not only Full Body.** The summary's stripes were wrong for every other
-  program and nobody saw it, because every check used Full Body. Try Pull (one
-  family, from the back), Lower (two), Core (one) and a changed program. For
-  the whole week, also everything on Focus (184 sets), everything on Maintain
-  (54) and a single muscle.
-- Sizes used: 360×800, 375×667, 390×844, 430×932.
-- Reduced motion, keyboard and screen reader: the muscles are real buttons and
-  sliders, hidden from sight. A screen reader itself has not been tried.
+- **Walk in from the start**, by touch. Faults have shown only that way.
+- **Not only Full Body.** Try Pull (one family, from the back), Lower (two), Core
+  (one) and a changed program; for the whole week, also everything on Focus (184
+  sets), everything on Maintain (54) and a single muscle.
+- Sizes used: 360 × 640, 360 × 740, 375 × 667, 390 × 844, 430 × 932. Extremes: 120 to
+  230 cm, 30 to 250 kg, 14 to 99 years, two to six meals, one to six training days.
+- Reduced motion, the keyboard alone, a reload on every screen, a lost WebGL
+  context, and no WebGL2.
 
 ## The tuned cameras
 
