@@ -574,8 +574,8 @@ phone.addEventListener("pointermove", e => {
 const turns = r => !r || r === Focus && Focus.state.sec !== "work";
 /* Turns the page the way the finger goes, and the words leave that way too: nothing springs back first. True if it turned. */
 function send(dy) {
-  const was = move, r = room(); go(dy < 0 ? 1 : -1);
-  if (!r && !room() && move === was) return false;
+  const was = move, r = room(), went = go(dy < 0 ? 1 : -1);
+  if (r ? went === false : !room() && move === was) return false;
   wordsEl.style.transition = "transform .4s cubic-bezier(.22,.7,.16,1)"; wordsEl.style.transform = "translateY(" + (dy < 0 ? -44 : 44) + "px)"; return true;
 }
 function lift(e) {
