@@ -33,6 +33,23 @@ describe("who gets the phone's page", () => {
   });
 });
 
+describe("a swipe up or down", () => {
+  /* send() of js/phone/method.js, over a screen that answers what `went` says. */
+  const swipe = went => {
+    const src = read("js/phone/method.js"), at = src.indexOf("function send(dy)"), style = {};
+    const turned = vm.runInNewContext("let move = null; const room = () => screen, go = d => screen.go(d);" + src.slice(at, src.indexOf("\n}", at) + 2) + "send(-60)",
+      { screen: { go: () => went }, wordsEl: { style } });
+    return { turned, style };
+  };
+  test("sends the words off with the page it turns", () => {
+    expect(swipe(undefined)).toEqual({ turned: true, style: { transition: expect.any(String), transform: "translateY(-44px)" } });
+  });
+  test("leaves the words where they stand while a screen is still arriving and can't be turned", () => {
+    expect(swipe(false)).toEqual({ turned: false, style: {} });
+    expect(read("js/phone/focus.js")).toContain('if (run && run.key !== "t") return false;');
+  });
+});
+
 describe("the threads in the sculpture's shader", () => {
   const app = loadApp({ extra: ["js/anatomy-model-male-body.js", "js/anatomy-sculpture.js"], exports: ["SCULPTURE_VERTEX", "SCULPTURE_FRAGMENT", "SCULPTURE_PICK"] });
   const compiled = source => {

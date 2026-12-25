@@ -245,7 +245,7 @@ js/                      ── data and logic: no page code, all tested ──
   anatomy-decode.js      unpacks it (meshoptimizer's codecs, MIT)
   anatomy-regions.js     region → app muscle
   anatomy-sculpture.js   the WebGL2 renderer, its camera shots and the lamp
-  anatomy-cartography.js the surface samples the traces flow along
+  anatomy-cartography.js how the traces run along the surface, unpacked from the model
   anatomy.js             the SVG fallback
   marble-sole.js         the sculpture's left sole, for Nutrition's footprints (generated)
   anatomy-stage.js       the room the body stands in, between the page and a renderer

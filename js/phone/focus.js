@@ -306,8 +306,8 @@ Focus = (() => {
     idx = to; unpoint();
     move("t", idx, 520);
   }
-  function go(d) {                          // up and down: the next screen, or back
-    if (run && run.key !== "t") return;
+  function go(d) {                          // up and down: the next screen, or back; false while one is still arriving
+    if (run && run.key !== "t") return false;
     unpoint();
     const at = SECS.indexOf(sec), to = at + d;
     if (to < 0) return leave();

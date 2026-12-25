@@ -48,7 +48,7 @@
   /* Where the walk is, and what is open or pointed at. Steps: −1 how much you move, 0 the goal, 1 the meals, 2… a meal each, then the day. */
   const ui = { step: 0, open: "meals", sum: false, make: false, powder: false, hoverGoal: null, hoverMove: null, food: -1, note: "" };
   let seen = {};   // the dishes each meal has shown, so "Another" doesn't come back to one
-  const count = () => nutrition().isValid() ? nutrition().meals.length : 0;
+  const count = () => nutrition().isValid() ? nutrition().mealsPerDay : 0;
   const MOVE = -1, firstStep = () => nutrition().isValid() ? MOVE : 0;   // without a weight there is nothing to work out yet
   const lastStep = () => N.last(count());
   const mealAt = s => N.mealAt(s, count());
@@ -97,7 +97,7 @@
 
   /* ------------------------------ the rainbow ------------------------------ */
   const R = {
-    clock: 0, bands: [], cam: null, V: null, drag: null, hover: null, roA: 0, swapT: -1e4, stepT: -1e4, hi: 0, hiFood: 0, parts: null, prints: null, move: null, moveT: 0, before: 0, walked: 0, pressed: null,
+    clock: 0, bands: [], cam: null, V: null, drag: null, hover: null, roA: 0, swapT: -1e4, stepT: -1e4, hi: 0, hiFood: 0, parts: null, prints: null, activity: null, activityT: 0, before: 0, walked: 0, pressed: null,
     get still() { return Stages.still; },
 
     /* The bands follow the meals. One is known by its colour and its place among those of that colour, so adding a snack slips it in and leaves the others standing. */
@@ -119,7 +119,7 @@
       this.sync(true); this.drag = null; this.hover = null; this.roA = 0;
       const s = N.scale(day().burn);
       for (const b of this.bands) b.th = this.still ? b.kcal * s : 0;
-      this.cam = null; this.prints = null; this.move = null;
+      this.cam = null; this.prints = null; this.activity = null;
     },
     P(x, y, z) { return MEASURE_RING.project(this.V, x, y, z); },
 
@@ -175,8 +175,8 @@
         // The foot the figure stands on; none without the sculpture.
         if (typeof ANATOMY_MODEL_MALE_BODY === "object" && typeof MARBLE_SOLE === "object") { const S = MARBLE_SOLE; this.prints.push({ i: -1, left: true, x: S.at[0], z: S.at[1], hx: S.along[0], hz: S.along[1], deep: 1.1, wear: 0, a: 0 }); }
       }
-      if (move !== this.move) { this.before = this.move ? WALK.prints[this.move] : 0; this.move = move; this.moveT = this.clock; }
-      const pace = Math.min(90, 1700 / Math.max(1, to - this.before)), since = this.clock - this.moveT;
+      if (move !== this.activity) { this.before = this.activity ? WALK.prints[this.activity] : 0; this.activity = move; this.activityT = this.clock; }
+      const pace = Math.min(90, 1700 / Math.max(1, to - this.before)), since = this.clock - this.activityT;
       this.walked = 0;
       for (const p of this.prints) {
         const on = move && p.i < to, wait = p.i < this.before ? 0 : 300 + (p.i - this.before) * pace;
@@ -413,14 +413,14 @@
   }
   const weekday = n => DayOfWeek.name[DayOfWeek.values[n.day]], daySigns = n => signs("day", "The day before", "The day after");
   function mealsHtml(n) {
-    const h = n.hours, outs = leaveOutFor(n.diet), out = n.leaveOut.filter(k => outs.includes(k)), without = DIETS[n.diet].without, suits = n.suggestedMeals, word = (k, t) => '<button type="button" class="nr-word" data-act="open" data-k="' + k + '" aria-expanded="' + (ui.open === k) + '">' + t + '</button>';
+    const h = n.hours, outs = leaveOutFor(n.diet), out = n.leaveOut.filter(k => outs.includes(k)), without = DIETS[n.diet].without, suits = n.suggestedMeals, word = (k, t, end = "") => '<span class="nr-ww"><button type="button" class="nr-word" data-act="open" data-k="' + k + '" aria-expanded="' + (ui.open === k) + '">' + t + '</button>' + end + '</span>';
     const box = ui.open === "days" ? '<div class="nr-diets" role="radiogroup" aria-label="Dishes through the week">' + choice("eachday", "0", "The same", !n.eachDay) + choice("eachday", "1", "Different", n.eachDay) + '</div>'
       : ui.open === "meals" ? '<div class="nr-nums" role="radiogroup" aria-label="Meals a day">' + MEAL_COUNTS.map(c => choice("count", c, c, c === n.mealsPerDay)).join("") + '</div>'
       : ui.open === "out" ? '<div class="nr-diets nr-outs" role="group" aria-label="Leave out">' + outs.map(k => '<button type="button" class="nr-pick" data-act="out" data-k="' + k + '" aria-pressed="' + out.includes(k) + '"><span class="nr-pick-l">' + LEAVE_OUT[k] + '</span></button>').join("") + '</div>'
       : ui.open === "diet" ? '<div class="nr-diets" role="radiogroup" aria-label="Eating">' + Object.entries(DIETS).map(([k, d]) => choice("diet", k, esc(d.label), k === n.diet)).join("") + '</div>'
       : '<div class="nr-time"><span>' + (ui.open === "first" ? "First" : "Last") + ' meal</span>' + signs("time", "Earlier", "Later") + '</div>';
     return head("Meals", "When do you <em>eat?</em>") +
-      '<p class="nr-say">' + word("meals", WORDS[n.mealsPerDay]) + " meals, from " + word("first", HH(h[0])) + " to " + word("last", HH(h[h.length - 1])) + ", eating " + word("diet", esc(DIETS[n.diet].label.toLowerCase())) + ", leaving out " + word("out", !out.length ? (without ? "nothing else" : "nothing") : out.length > 2 ? NUMBER_WORDS[out.length].toLowerCase() + " foods" : andList(out.map(k => LEAVE_OUT[k].toLowerCase()))) + ", " + word("days", n.eachDay ? "different" : "the same") + " every day.</p>" + box +
+      '<p class="nr-say">' + word("meals", WORDS[n.mealsPerDay]) + " meals, from " + word("first", HH(h[0])) + " to " + word("last", HH(h[h.length - 1]), ",") + " eating " + word("diet", esc(DIETS[n.diet].label.toLowerCase()), ",") + " leaving out " + word("out", !out.length ? (without ? "nothing else" : "nothing") : out.length > 2 ? NUMBER_WORDS[out.length].toLowerCase() + " foods" : andList(out.map(k => LEAVE_OUT[k].toLowerCase())), ",") + " " + word("days", n.eachDay ? "different" : "the same") + " every day.</p>" + box +
       '<p class="nr-line">' + (n.latestMeal < LAST_HOUR && (n.heldByBed || (ui.open === "last" && h[h.length - 1] === n.latestMeal)) ? "The Week plan has you in bed at " + HH(n.bed()) + ", so the last meal is at " + HH(n.latestMeal) + ". " : "") + (ui.open === "out" ? (without ? DIETS[n.diet].label + " is already without " + without + ". " : "") + "Read the packet too: ATLAS knows the usual food, not your brand." : ui.open === "meals" ? suits.length > 1 ? WORDS[suits[0]] + " or " + WORDS[suits[1]].toLowerCase() + " meals both suit " + fmtK(n.kcal) + " kcal: take the one that fits your day. Research finds no best number." : "ATLAS suggests " + WORDS[suits[0]].toLowerCase() + (suits[0] > (n.goal === "gain" ? 4 : 3) ? ", so no plate gets too large. " : n.goal === "gain" ? ", so the protein is easier to reach. " : ". ") + "Research finds no best number: the whole day counts most."
         : ui.open === "days" ? (n.eachDay ? "A day of dishes for each weekday, each one yours to change." : "One day of dishes, to shop for once and repeat.") + " In a 2026 study of 112 people losing weight, those who repeated foods more lost more. That is a link, not proof." : "") + '</p>' +
       '<p class="nr-hint">Slide an arch to move its meal.</p>' +

@@ -43,7 +43,7 @@ do, so a later run can rebuild them.
 - **Looks:** screenshots with reduced motion at the five openings and the
   four stages, `main` vs branch, pixel diff.
 - **Startup functions:** a page that loads only the logic scripts and the
-  model times `sculptureGroupSeams` and `buildAnatomyCartography` (first
+  model times `sculptureGroupSeams` (first
   call and median of 9) and hashes their output, which must not change.
 
 - **Load over a network** (every run, beside the `file://` load). ATLAS is
@@ -101,6 +101,72 @@ about a very slow machine than about a real one.
 | `sculptureGroupSeams` / `buildAnatomyCartography` first call | ~100 ms / ~50 ms |
 
 ## Entries
+
+### 2026-12-25 · nightly run (PR "Nightly: a first visit is ready in 1.3 seconds instead of 3.3…")
+
+Method: a local server that waits 40 ms per request and paces all answers
+together at 10 (or 1.6) Mbit/s, brotli 9, fresh browser context each time,
+median of 3, `main` (18a6fd8) and the branch alternating. "Ready" is
+DOMContentLoaded, when the page has started. Slow CPU: CDP throttling, 4×.
+
+| Ready | `main` | Branch |
+|---|---|---|
+| First visit, Chromium, 10 Mbit/s, desktop / phone.html | 3.3 s / 4.9–5.25 s | 1.21–1.29 s / 1.27 s |
+| The same at 1.6 Mbit/s with a CPU 4× slower, desktop | 14.4 s | 7.9 s |
+| First visit, Firefox, desktop / phone.html | 1167 / 1569 ms | 1037 / 1070 ms |
+| First visit, WebKit, desktop | 1038 ms | 1029 ms |
+| Return visit, Chromium, desktop / phone.html | 2325 / 3844 ms, 46 requests | 138–149 / 132–139 ms, 1 request |
+| Return visit, Firefox, desktop | 478 ms | 228 ms |
+
+| Work, CPU 4× slower | `main` | Branch |
+|---|---|---|
+| Cartography at start | 160–175 ms | 0 |
+| `sculptureGroupSeams` | 220–234 ms | 117–123 ms |
+| Phone: the model's bytes unpacked | 175–218 ms | 93–95 ms |
+| Scrolling Training focus, 4 pages: frames drawn / median / worst | 45–51 / 117 / 250–333 ms | 149–196 / 17–33 / 100–117 ms |
+| Scrolling Your muscles: frames drawn / p95 / worst | 117–126 / 133 / 167–183 ms | 188–208 / 67–83 / 83–117 ms |
+
+Kept:
+- **`defer` on every script but `boot.js`, and a preload for the model.**
+  Chromium turns off its preload scanner after a Content-Security-Policy
+  `<meta>`, so its 41 scripts came strictly one after another. Firefox and
+  WebKit never had that, hence their small gains.
+- **Names marked by contents in `dist/`, kept for a year** (`site/_headers`).
+  Cloudflare's default asks the server about every file on every visit.
+  WebKit under Playwright doesn't use its disk cache, so not measured there.
+- **The traces' flow worked out by the build** (`tools/anatomy/flow.js`).
+- **Scrolling Targets restyles only what moves.** The figure's place was
+  written on the page's root and each section's slide on the section, and both
+  are inherited: 13,400 elements restyled in one PageDown, now 2,600. A value
+  written every frame belongs on the element that reads it.
+- **Nutrition asks for the number of meals, not for the meals, to count
+  them:** the week's key is worked out 24–47 times a frame, not 90–109.
+
+Looks: 15 screenshots with 0 pixels different before the scrolling change;
+after it, only the differences `main` shows against itself (text settling on
+another fraction of a pixel). Each part's slide checked against the old sum
+while scrolling, in the three engines: 1,741 values, none off.
+
+For Tred to decide, prototyped and not built (`docs/known-issues.md`):
+- Positions to 14 bits, normals to 11: model 891 → 718 KB; ready 1.21 → 1.08 s
+  at 10 Mbit/s, 7.0 → 6.2 s at 1.6.
+- Comments and spaces out of the published copy (esbuild): 438 → 297 KB;
+  ready 1.27 → 1.17 s at 10 Mbit/s.
+
+Ceilings measured, not worth building:
+- A tighter lossless packing of the model: an estimated 80–140 KB at best, for
+  a decoder that costs CPU. Meshopt's level 3: 1 KB.
+- `marble-sole.js` later: 34 KB, 27 ms at 10 Mbit/s and 170 ms of 7 s at 1.6, and
+  Nutrition would have to wait for it.
+- Script at rest: 9 % of a core at most, on Nutrition (before the line above).
+- Opening Training focus freezes about 300 ms on a CPU 4× slower: the first
+  layout of the page. Classing the long lists in one go: no gain, dropped.
+- Entering Nutrition: about 320 ms there, the week worked out once.
+- Memory: 57 rounds of the four stages in 75 s, heap steady at 6.2–6.5 MB, no
+  listeners or GL objects left behind.
+
+A trap: headless WebKit's screenshots lose the body once the page is at rest.
+A real WebKit window shows it, on `main` too. It is not a bug.
 
 ### 2026-12-24 · a lighter sculpture, packed for the web (with Tred, not a nightly run)
 

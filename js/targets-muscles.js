@@ -116,7 +116,7 @@
   const live = () => !!flowDoc("focus");
 
   /* ------------------------------- geometry ------------------------------- */
-  let H = 0, R = 0, max = 0, y = 0, target = 0, cur = null, skipped = false, atEnd = false, owns = false, movedAt = 0;
+  let H = 0, R = 0, reelH = 0, max = 0, y = 0, target = 0, cur = null, skipped = false, atEnd = false, owns = false, movedAt = 0;
   let hover = null, hoverM = null, undo = null, rosterP = null;
   /* The reel ends at `fold`: the program started from, or one gone to past it. */
   let fold = LAST, foldFor = null;
@@ -140,6 +140,7 @@
     });
     max = keyY.chosen;
     for (const s of SECS) secEl[s].style.height = H + "px";
+    reelH = P.querySelector(".pxr-reel").clientHeight;
     y = Math.min(y, max); target = Math.min(target, max);
     for (const k of RKEYS) shots.fit(k, top - 12, ch - 30);
     shots.fit("refine", top - 12, ch - 26);
@@ -183,7 +184,7 @@
       el.style.transform = "translateY(" + t.toFixed(1) + "px)";
       el.style.opacity = Math.max(0, Math.min(1, 1.25 - a * 1.5)).toFixed(3);
       el.style.visibility = a > 1.1 ? "hidden" : "";
-      el.style.setProperty("--p", p.toFixed(4));
+      slideParts(el, p);
     }
     holdRoster();
     const s = SEC_OF[nearestKey(y)];
@@ -275,8 +276,8 @@
      is going. */
   function holdRoster() {
     const t = Math.max(0, Math.min(fold, (y - keyY[RKEYS[0]]) / (R || 1)));
-    const reel = P.querySelector(".pxr-reel"), row = reel.clientHeight * .34;
-    for (const el of reel.querySelectorAll(".px-n")) {
+    const row = reelH * .34;
+    for (const el of P.querySelectorAll(".pxr-reel .px-n")) {
       const d = Number(el.dataset.i) - t, aa = Math.abs(d);
       const off = Math.sign(d) * (Math.min(aa, 1) + Math.max(0, aa - 1) * .5) * row;
       el.style.transform = "translateY(-50%) translateY(" + off.toFixed(1) + "px) scale(" + Math.max(.42, 1 - Math.min(aa, 1.4) * .42).toFixed(3) + ")";

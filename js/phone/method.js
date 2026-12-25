@@ -94,6 +94,7 @@ const noSculpture = () => location.replace("index.html?full");
 let sculpt;
 try { sculpt = new AnatomySculpture(document.getElementById("mount"), selection, { model: ANATOMY_MODEL_MALE_BODY, shot: "targets-front", onFail: noSculpture }); }
 catch (e) { noSculpture(); throw e; }
+meshOnce = sculpt.seamBytes;      // the geometry it has just unpacked: unpacking it is too slow to do twice (threads.js)
 sculpt.canvas.addEventListener("webglcontextrestored", () => Threads.renew());
 sculpt.setInteractive(false);
 /* The current in the lines of the muscles shown is drawn about 30 times a second while nothing else moves, as the
@@ -573,8 +574,8 @@ phone.addEventListener("pointermove", e => {
 const turns = r => !r || r === Focus && Focus.state.sec !== "work";
 /* Turns the page the way the finger goes, and the words leave that way too: nothing springs back first. True if it turned. */
 function send(dy) {
-  const was = move, r = room(); go(dy < 0 ? 1 : -1);
-  if (!r && !room() && move === was) return false;
+  const was = move, r = room(), went = go(dy < 0 ? 1 : -1);
+  if (r ? went === false : !room() && move === was) return false;
   wordsEl.style.transition = "transform .4s cubic-bezier(.22,.7,.16,1)"; wordsEl.style.transform = "translateY(" + (dy < 0 ? -44 : 44) + "px)"; return true;
 }
 function lift(e) {

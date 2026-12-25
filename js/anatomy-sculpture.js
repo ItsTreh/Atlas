@@ -176,18 +176,16 @@ const SCULPTURE_GROUP_SEAM_REACH = 1.2;
 function sculptureGroupSeams(model, bytes, groupOf) {
   const stride = model.vertexBytes, n = model.vertexCount, seamMax = model.seamMax;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const indexStart = n * stride, wide = model.wideIndices;
-  const index = i => wide ? view.getUint32(indexStart + i * 4, true) : view.getUint16(indexStart + i * 2, true);
+  const index = new (model.wideIndices ? Uint32Array : Uint16Array)(bytes.slice(n * stride).buffer);
   const { min, max } = model.bounds;
   const pos = new Float32Array(n * 3);
   for (let v = 0; v < n; v++)
     for (let k = 0; k < 3; k++) pos[v * 3 + k] = min[k] + view.getUint16(v * stride + k * 2, true) / 65535 * (max[k] - min[k]);
   // Only an edge with both ends on a region seam (seam byte 0) can be a
   // group seam, so only those vertices are welded and only those edges kept.
-  const onSeam = v => view.getUint8(v * stride + 12) === 0;
   const weld = new Int32Array(n).fill(-1), welded = new Map(), keys = [];
   for (let v = 0; v < n; v++) {
-    if (!onSeam(v)) continue;
+    if (bytes[v * stride + 12] !== 0) continue;
     const key = (view.getUint16(v * stride, true) * 65536 + view.getUint16(v * stride + 2, true)) * 65536 +
                 view.getUint16(v * stride + 4, true);
     let w = welded.get(key);
@@ -195,22 +193,24 @@ function sculptureGroupSeams(model, bytes, groupOf) {
     weld[v] = w;
   }
   const groups = new Map();
-  const group = r => { const g = groupOf(r) ?? "#" + r; if (!groups.has(g)) groups.set(g, groups.size); return groups.get(g); };
-  const region = v => view.getUint8(v * stride + 10) + view.getUint8(v * stride + 13) * 256;
+  const groupOfRegion = model.regions.map((_, r) => {
+    const g = groupOf(r) ?? "#" + r;
+    if (!groups.has(g)) groups.set(g, groups.size);
+    return groups.get(g);
+  });
   // Each welded edge: the group on its first side, -1 once two differ; and how often it was used.
   const edges = new Map(), W = keys.length;
+  const edge = (a, b, g) => {
+    if (a < 0 || b < 0) return;
+    const key = a < b ? a * W + b : b * W + a, e = edges.get(key);
+    if (!e) edges.set(key, { g, uses: 1, a, b });
+    else { e.uses++; if (e.g !== g) e.g = -1; }
+  };
   for (let t = 0; t < model.indexCount; t += 3) {
-    const tri = [index(t), index(t + 1), index(t + 2)];
-    if (weld[tri[0]] < 0 && weld[tri[1]] < 0) continue;
-    let g = null;
-    for (let k = 0; k < 3; k++) {
-      const a = weld[tri[k]], b = weld[tri[(k + 1) % 3]];
-      if (a < 0 || b < 0) continue;
-      if (g === null) g = group(region(tri[0]));
-      const key = a < b ? a * W + b : b * W + a, e = edges.get(key);
-      if (!e) edges.set(key, { g, uses: 1, a, b });
-      else { e.uses++; if (e.g !== g) e.g = -1; }
-    }
+    const v = index[t], a = weld[v], b = weld[index[t + 1]], c = weld[index[t + 2]];
+    if ((a < 0) + (b < 0) + (c < 0) > 1) continue;
+    const g = groupOfRegion[bytes[v * stride + 10] + bytes[v * stride + 13] * 256];
+    edge(a, b, g); edge(b, c, g); edge(c, a, g);
   }
   // The seams, bucketed in cubes of `reach`, so each vertex looks only at
   // the 27 cubes round it.
@@ -230,16 +230,23 @@ function sculptureGroupSeams(model, bytes, groupOf) {
     }
   });
   const toByte = d => Math.round(Math.min(1, d / seamMax) * 255);
+  // A seam within a byte of the region's own is that seam: nothing nearer
+  // changes the answer, so the search stops there. Most vertices find it in
+  // their own cube, which is looked in first.
+  const settled = Float64Array.from({ length: 256 }, (_, own) => ((own + 1.499) / 255 * seamMax) ** 2);
+  const round27 = [0];
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++)
+    if (dx || dy || dz) round27.push((dx * 1024 + dy) * 1024 + dz);
   const out = new Uint8Array(n);
   for (let v = 0; v < n; v++) {
-    const own = view.getUint8(v * stride + 12);
-    if (own / 255 * seamMax >= reach) { out[v] = own; continue; }
-    const px = pos[v * 3], py = pos[v * 3 + 1], pz = pos[v * 3 + 2];
+    const own = bytes[v * stride + 12];
+    out[v] = own;
+    if (own / 255 * seamMax >= reach) continue;
+    const px = pos[v * 3], py = pos[v * 3 + 1], pz = pos[v * 3 + 2], c = cellOf(px, py, pz), enough = settled[own];
     let best2 = reach * reach;
-    const c = cellOf(px, py, pz);
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
-      const near = grid.get(c + (dx * 1024 + dy) * 1024 + dz);
-      if (near) for (let i = 0; i < near.length; i++) {
+    for (let k = 0; k < 27 && best2 > enough; k++) {
+      const near = grid.get(c + round27[k]);
+      if (near) for (let i = 0; i < near.length && best2 > enough; i++) {
         const o = near[i] * 6, ax = seg[o], ay = seg[o + 1], az = seg[o + 2];
         const ux = seg[o + 3] - ax, uy = seg[o + 4] - ay, uz = seg[o + 5] - az, l2 = ux * ux + uy * uy + uz * uz;
         const t = l2 ? Math.min(1, Math.max(0, ((px - ax) * ux + (py - ay) * uy + (pz - az) * uz) / l2)) : 0;
@@ -247,8 +254,7 @@ function sculptureGroupSeams(model, bytes, groupOf) {
         if (d2 < best2) best2 = d2;
       }
     }
-    const byte = toByte(Math.sqrt(best2));
-    out[v] = Math.abs(byte - own) <= 1 ? own : Math.max(byte, own);
+    if (best2 > enough) out[v] = Math.max(own, toByte(Math.sqrt(best2)));
   }
   return out;
 }
@@ -489,7 +495,7 @@ class AnatomySculpture {
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, stride, 10);    // region, occlusion, seam
     // The training group's seam distance, worked out once and kept across
-    // context recovery, like the flow frames (sculptureGroupSeams). Only a
+    // context recovery (sculptureGroupSeams). Only a
     // region's traces and focus edge read it, so it waits until the body's
     // first frame is up (loadGroupSeams): until then the buffer is zeros.
     this.seamBuffer = gl.createBuffer();
@@ -511,14 +517,8 @@ class AnatomySculpture {
     this.scale = this.height / SCULPTURE_SHOT_HEIGHT;
     this.reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
 
-    // Shape frames use area-weighted samples, retained across context recovery.
-    // The samples only shape the frames and guides, which a restored context
-    // keeps; they are not held after (14,000 samples, about 0.7 MB).
-    if (!this.flowFrames || !this.flowGuides) {
-      const samples = buildAnatomyCartography(m, bytes);
-      this.flowFrames = this.flowFrames || buildAnatomyFlowFrames(m, samples);
-      this.flowGuides = this.flowGuides || buildAnatomyFlowGuides(m, samples);
-    }
+    // How the traces flow, as the build worked it out (tools/anatomy/flow.js).
+    ({ frames: this.flowFrames, guides: this.flowGuides } = anatomyFlow(m));
     // The regions' and guides' data, one texel each per row (SCULPTURE_DATA_ROWS).
     const rows = Object.keys(SCULPTURE_DATA_ROWS).length;
     const width = Math.max(1, m.regions.length, this.flowGuides.origins.length / 4);

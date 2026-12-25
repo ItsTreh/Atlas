@@ -273,7 +273,7 @@
       el.style.transform = "translateY(" + d.toFixed(1) + "px)";
       el.style.opacity = Math.max(0, Math.min(1, 1.25 - a * 1.5)).toFixed(3);
       el.style.visibility = a > 1.1 ? "hidden" : "";
-      el.style.setProperty("--p", p.toFixed(4));
+      slideParts(el, p);
       if (s.extra) {
         const off = Math.max(0, Math.min(s.extra, y - s.a)), win = el.querySelector(".tf-win");
         win.firstChild.style.transform = "translateY(" + (-off).toFixed(1) + "px)";

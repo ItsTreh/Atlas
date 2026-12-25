@@ -106,12 +106,11 @@ Line = (() => {
         || "Nothing could be placed without breaking a recovery window. Free up more hours, select more muscles, or shorten the session.";
     return r.placed > 0;
   }
-  /* Why a session can't go to a day, or null; and the hour there nearest to one asked for. */
+  /* Why a session can't go to a day, or null. */
   function whyNot(s, d) {
     const b = d === s.day ? null : routine.moveBlocker(s, d);
     return !b ? null : b.kind === "off" ? "Day off" : b.kind === "taken" ? "Has a session" : b.kind === "no-room" ? "No free time" : b.muscle.name + " still recovering";
   }
-  const startOn = (s, d, h = s.startHour) => routine.startsFor(s, d).reduce((a, b) => Math.abs(b - h) < Math.abs(a - h) ? b : a);
 
   /* ------------------------------------ the lines --------------------------------- */
   let words4 = 0;                                                      // how far down the words over the strings come
@@ -380,7 +379,7 @@ Line = (() => {
   const weekHtml = () => '<div class="rm-flow"><h1 class="rm-t wl-title" data-fit="64"></h1><p class="nu-small wl-sum"></p></div>';
   function weekSay() {
     const g = routine.sessions, sets = g.reduce((a, s) => a + (s.workout ? s.workout.sets : 0), 0), often = { 1: "once", 2: "twice", 3: "three times" }, times = [...new Set(routine.weeklyVolume().rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b), hrs = Math.round(g.reduce((a, s) => a + minutesOf(s), 0) / 30) / 2;
-    return '<b class="wl-big">' + NUMBER_WORDS[g.length] + (g.length === 1 ? " session " : " sessions ") + wordsOf("win") + ", " + hoursIn(hrs) + " and " + sets + " hard sets.</b> " +
+    return '<b class="wl-big">' + NUMBER_WORDS[g.length] + (g.length === 1 ? " session" : " sessions") + (routine.keepsWindow() ? " " + wordsOf("win") : "") + ", " + hoursIn(hrs) + " and " + sets + " hard sets.</b> " +
       (times.length ? "Each muscle " + times.map(o => often[o] || low(o) + " times").join(", ").replace(/, ([^,]*)$/, " or $1") + " a week" + (food.inWeek ? ", on " + fmt(food.kcal) + " kcal and " + food.protein + " g of protein a day" : "") + ", by estimate. " : "") +
       (notes().length ? "Some targets fall short. " + act("notes", "Why") + " " : "") + (used.carry ? "" : "<em>Touch a day to read it, or carry its colour to another.</em>");
   }

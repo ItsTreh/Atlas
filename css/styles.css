@@ -1093,6 +1093,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .ds :is(button, .cb-mix) { pointer-events: auto; }
 /* Depth: each line drifts at its own pace as the page moves, so a section
    gathers as it arrives and comes apart as it leaves. */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
 .ds [data-r] { --r: 0; translate: 0 calc(var(--p, 0) * var(--r) * 1px); }
 .ds [data-r="0"] { --r: 30; } .ds [data-r="1"] { --r: 70; } .ds [data-r="2"] { --r: 120; } .ds [data-r="3"] { --r: 170; }
 
@@ -1685,6 +1686,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 .nr-pick-v { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .nr-goals { display: flex; flex-direction: column; margin-top: 24px; }
 .nr-say { margin: 22px 0 0; font: 400 36px/1.3 var(--serif); color: var(--ink-soft); }
+.nr-say .nr-ww { white-space: nowrap; }      /* a comma stays with its word */
 .nr-plate .nr-word { padding: 0 2px; background: none; border: 0; cursor: pointer; font: italic 400 36px/1.1 var(--serif); font-variant-numeric: lining-nums; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-faint); text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .nr-plate .nr-word[aria-expanded="true"] { text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
 .nr-nums, .nr-diets, .nr-time { display: flex; align-items: baseline; min-height: 62px; margin-top: 26px; }

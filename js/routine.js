@@ -386,6 +386,8 @@ class WeeklyRoutine {
     const list = v => Array.isArray(v) ? v : [];
     this.experience = EXPERIENCE_LEVELS.some(e => e.id === snap.experience) ? snap.experience : null;
     this.selection.restore(snap.selection && typeof snap.selection === "object" ? snap.selection : {});
+    // Before the meals: how late they may be, and so whether a moved one still fits, follows the bedtime.
+    if (BED_HOURS.includes(snap.bedHour)) this.bedHour = snap.bedHour;
     this.nutrition.restore(snap.nutrition || {});
     // Seven days could be asked for until 2026-12-23: a week saved with them gets the most there is now.
     const [lo, hi] = TRAINING_DAYS_RANGE, asked = snap.sessionsPerWeek === 7 ? hi : snap.sessionsPerWeek;
@@ -393,7 +395,6 @@ class WeeklyRoutine {
     if (SESSION_LENGTH_OPTIONS.includes(snap.sessionMinutes)) this.sessionMinutes = snap.sessionMinutes;
     if (typeof snap.preferredWindow === "string" && Object.hasOwn(WINDOWS, snap.preferredWindow))
       this.preferredWindow = snap.preferredWindow;
-    if (BED_HOURS.includes(snap.bedHour)) this.bedHour = snap.bedHour;
     if (typeof snap.split === "string" && Object.hasOwn(SPLITS, snap.split)) this.split = snap.split;
     this.offDays = new Set(list(snap.offDays).filter(d => DayOfWeek.values.includes(d)));
     for (const entry of list(snap.busy))
@@ -736,6 +737,13 @@ class WeeklyRoutine {
     return help;
   }
 
+  /** Whether every session starts in the part of the day asked for: busy hours, or
+   *  the user, may have put one elsewhere, and then the week isn't said to be there. */
+  keepsWindow() {
+    const { from, to } = WINDOWS[this.preferredWindow];
+    return this.sessions.every(s => s.startHour >= from && s.startHour < to);
+  }
+
   /**
    * How the week measures up to what the chosen muscles usually need
    * (estimate.js). For each chosen muscle with exercises: its weekly sets,
@@ -808,6 +816,18 @@ class WeeklyRoutine {
   }
 
   /**
+   * Where `session` starts on `day` when the user names only the day: its own
+   * hour if that fits, else the nearest that does. One that would end in the
+   * last hour before bed, as the plan never does, only when no other fits.
+   */
+  startOn(session, day) {
+    const starts = this.startsFor(session, day), at = session.startHour;
+    if (starts.includes(at)) return at;
+    const early = starts.filter(h => this.canTrain(day, h + session.durationHours - 1));
+    return (early.length ? early : starts).reduce((a, b) => Math.abs(b - at) < Math.abs(a - at) ? b : a);
+  }
+
+  /**
    * Why `session` cannot move to `day`, or null if it can: another session
    * is already there, no free hours fit it, or a muscle would be trained
    * again before its recovery days have passed.
@@ -826,17 +846,13 @@ class WeeklyRoutine {
   }
 
   /**
-   * Moves a session, keeping its exercises. Without a start it keeps its
-   * time if that fits the new day, else the nearest that does. Returns
-   * false if it cannot go there.
+   * Moves a session, keeping its exercises, to an hour given or the one
+   * startOn finds. Returns false if it cannot go there.
    */
   moveSession(session, day, start) {
     if (this.moveBlocker(session, day)) return false;
-    const starts = this.startsFor(session, day);
-    if (start === undefined)
-      start = starts.reduce((a, b) =>
-        Math.abs(b - session.startHour) < Math.abs(a - session.startHour) ? b : a);
-    if (!starts.includes(start)) return false;
+    if (start === undefined) start = this.startOn(session, day);
+    if (!this.startsFor(session, day).includes(start)) return false;
     for (const s of this.allSlots()) if (s.session === session) s.release();
     session.day = day; session.startHour = start;
     for (let h = start; h < session.endHour(); h++) this.slot(day, h).assignTo(session);
