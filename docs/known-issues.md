@@ -17,8 +17,9 @@ looks a little is brought to Tred, not dropped.
 ## Open
 
 - **First visit on the web: the screen is empty until every script has
-  arrived** (2026-12-24). About 1.9 s at 10 Mbit/s, longer on a slow phone
-  connection. The ATLAS title could show at once and the sculpture fade in
+  arrived** (2026-12-24). About 1.2 s at 10 Mbit/s and 7 s at 1.6 Mbit/s in
+  the nightly run's container since the scripts download side by side
+  (2026-12-25; 3.3 s and 14 s before). The ATLAS title could show at once and the sculpture fade in
   when it is ready. How that looks is a design call: Tred decides it before
   it is built.
 - **Refine on the body: "The front" and "The back" only click on parts of
@@ -50,7 +51,37 @@ looks a little is brought to Tred, not dropped.
   sizes, 1 to 4 families): every bar matches `:hover` and grows to 1.22×
   across its whole width.
 
+- **For Tred to decide: the sculpture's positions a little rounder**
+  (2026-12-25). Positions kept to 0.01 cm and normals to 11 bits take 173 KB
+  (compressed) off the 891 KB model: ready 0.13 s sooner at 10 Mbit/s, 0.8 s at
+  1.6. 18 to 270 pixels of a 1440 × 900 picture move by more than 8 levels.
+- **For Tred to decide: publish without the comments** (2026-12-25). Spaces and
+  comments taken out of the published copy only: 141 KB less, ready 0.1 s
+  sooner at 10 Mbit/s. The published code would no longer be the repository's,
+  word for word.
+- **Week plan, the hours: the session's name touches the last line of the
+  sentence** at 1440 × 900 and 1180 × 760, in every engine (2026-12-25).
+- **Week plan, a day with six meals: a meal's name runs into the next dot**
+  ("Breakfast•"), and a meal eaten inside the session has no name (2026-12-25).
+- **Phone, short screens** (390 × 664, an iPhone with Safari's bars, and
+  360 × 640): "Turn the ring, a block a year" is cut off by the foot of the
+  screen, the middle meal's hour is missing on "When do you eat?", and at
+  360 × 640 a footprint sits under the big number (2026-12-25).
+- **Without WebGL, Measure hides the ring** but still says "Lift the ring, or
+  lower it." (2026-12-25).
+
 ## Fixed
+
+- **Phone: words left over the bands** after a swipe made while Programs
+  arrives (this PR, 2026-12-25).
+- **Meals the user moved lost their order** when bedtime changed, and went back
+  on a reload (this PR, 2026-12-25).
+- **A session carried to another day could land in the last hour before bed**
+  (this PR, 2026-12-25).
+- **Nutrition's rainbow didn't answer the pointer** (this PR, 2026-12-25).
+- **Nutrition with six meals: a comma alone on its line** (this PR, 2026-12-25).
+- **"Four sessions in the evening" said of a week that isn't** (this PR,
+  2026-12-25).
 
 - **Performance check: the breathing selection on Targets** (PR #164,
   2026-12-12): measured and optimized (this PR). The breathing alone now
