@@ -94,6 +94,7 @@ const noSculpture = () => location.replace("index.html?full");
 let sculpt;
 try { sculpt = new AnatomySculpture(document.getElementById("mount"), selection, { model: ANATOMY_MODEL_MALE_BODY, shot: "targets-front", onFail: noSculpture }); }
 catch (e) { noSculpture(); throw e; }
+meshOnce = sculpt.seamBytes;      // the geometry it has just unpacked: unpacking it is too slow to do twice (threads.js)
 sculpt.canvas.addEventListener("webglcontextrestored", () => Threads.renew());
 sculpt.setInteractive(false);
 /* The current in the lines of the muscles shown is drawn about 30 times a second while nothing else moves, as the
