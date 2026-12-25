@@ -97,7 +97,7 @@
 
   /* ------------------------------ the rainbow ------------------------------ */
   const R = {
-    clock: 0, bands: [], cam: null, V: null, drag: null, hover: null, roA: 0, swapT: -1e4, stepT: -1e4, hi: 0, hiFood: 0, parts: null, prints: null, move: null, moveT: 0, before: 0, walked: 0, pressed: null,
+    clock: 0, bands: [], cam: null, V: null, drag: null, hover: null, roA: 0, swapT: -1e4, stepT: -1e4, hi: 0, hiFood: 0, parts: null, prints: null, activity: null, activityT: 0, before: 0, walked: 0, pressed: null,
     get still() { return Stages.still; },
 
     /* The bands follow the meals. One is known by its colour and its place among those of that colour, so adding a snack slips it in and leaves the others standing. */
@@ -119,7 +119,7 @@
       this.sync(true); this.drag = null; this.hover = null; this.roA = 0;
       const s = N.scale(day().burn);
       for (const b of this.bands) b.th = this.still ? b.kcal * s : 0;
-      this.cam = null; this.prints = null; this.move = null;
+      this.cam = null; this.prints = null; this.activity = null;
     },
     P(x, y, z) { return MEASURE_RING.project(this.V, x, y, z); },
 
@@ -175,8 +175,8 @@
         // The foot the figure stands on; none without the sculpture.
         if (typeof ANATOMY_MODEL_MALE_BODY === "object" && typeof MARBLE_SOLE === "object") { const S = MARBLE_SOLE; this.prints.push({ i: -1, left: true, x: S.at[0], z: S.at[1], hx: S.along[0], hz: S.along[1], deep: 1.1, wear: 0, a: 0 }); }
       }
-      if (move !== this.move) { this.before = this.move ? WALK.prints[this.move] : 0; this.move = move; this.moveT = this.clock; }
-      const pace = Math.min(90, 1700 / Math.max(1, to - this.before)), since = this.clock - this.moveT;
+      if (move !== this.activity) { this.before = this.activity ? WALK.prints[this.activity] : 0; this.activity = move; this.activityT = this.clock; }
+      const pace = Math.min(90, 1700 / Math.max(1, to - this.before)), since = this.clock - this.activityT;
       this.walked = 0;
       for (const p of this.prints) {
         const on = move && p.i < to, wait = p.i < this.before ? 0 : 300 + (p.i - this.before) * pace;
