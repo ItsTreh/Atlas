@@ -498,6 +498,6 @@ Focus = (() => {
     return best && [best.p[0] - min[0] - ext[0] / 2, best.p[1], best.p[2]];
   }
   addEventListener("resize", () => { if (active) { fitNames(); Portraits.fit(); if (sec === "work") Work.fit(); } });
-  return { open, go, step, frame, ready, touch, toggle, under, park, resume, past() { this.show("work"); Work.el.hidden = false; Work.start(selection.muscles()); Work.settle(); Work.frame(.016, 1); Work.el.hidden = true; park(); }, get idle() { return idle; }, set idle(v) { idle = v; }, get active() { return active; }, get state() { return { sec, t, c, enter, busy: !!run }; },
-           show(s) { if (!active) open(); run = null; enter = 1; t = idx; sec = s; c = SECS.indexOf(sec); unpoint(); if (selection.isEmpty()) selection.applyProgram(PROGRAMS[idx]); if (sec !== "programs") started = idx; tell(); Portraits.start(); strung = false; Threads.clear(); said = ""; shown = -1; } };
+  return { open, go, step, frame, ready, touch, toggle, under, park, resume, past() { this.show("work"); Work.el.hidden = false; Work.start(selection.muscles()); Work.settle(); Work.frame(.016, 1); Work.el.hidden = true; park(); }, get idle() { return idle; }, set idle(v) { idle = v; }, get active() { return active; }, get state() { return { sec, idx, t, c, enter, busy: !!run }; },
+           show(s, program = idx) { if (!active) open(); run = null; enter = 1; t = idx = clamp(program, 0, PROGRAMS.length - 1); sec = s; c = SECS.indexOf(sec); unpoint(); if (sec !== "programs" && selection.isEmpty()) selection.applyProgram(PROGRAMS[idx]); if (sec !== "programs") started = idx; tell(); Portraits.start(); strung = false; Threads.clear(); said = ""; shown = -1; } };
 })();
