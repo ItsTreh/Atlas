@@ -67,7 +67,7 @@
 
   /* The line and the axis, through the camera the sculpture holds right
      now (axisPoint), written only when they move. */
-  let shown = null;
+  let shown = null, moved = 0;
   // Where the viewport sits, read only when it or the stage changes size:
   // read each frame, it made the browser restyle and lay out the whole page
   // every frame anything had changed (a stage's sky, its words, the figure).
@@ -76,7 +76,7 @@
   const ro = new ResizeObserver(() => { box = null; });
   ro.observe(stage); ro.observe(mount);
   (function tick() {
-    requestAnimationFrame(tick);
+    Stages.frame(tick, moved);
     if (document.hidden) return;
     const r = typeof figure === "object" && figure.renderer;
     const a = r && r.axisPoint && r.axisPoint(LINE);
@@ -85,7 +85,7 @@
     const y = box.top + a.y, x = box.left + a.x;
     const ax = a.side > 0 ? x : box.w - x;
     if (shown && Math.abs(y - shown.y) <= .5 && Math.abs(ax - shown.ax) <= .5 && a.side === shown.side) return;
-    shown = { y, ax, side: a.side };
+    shown = { y, ax, side: a.side }; moved = performance.now();
     front.style.setProperty("--knee", y.toFixed(1) + "px");
     front.style.setProperty("--axis", ax.toFixed(1) + "px");
     front.style.setProperty("--wdir", a.side > 0 ? "90deg" : "270deg");

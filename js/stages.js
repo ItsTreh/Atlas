@@ -49,6 +49,11 @@ const STAGE_WHEEL = { threshold: 260, gap: 450, quiet: 450 };
    something out for the next one (ahead). */
 const STAGE_QUIET = 500;
 
+/* A stage's drawing loop (frame) rests once nothing has moved and the user
+   has done nothing for `after` ms: longer than any arrival takes to play
+   out. Resting, it looks every `every` ms for a change nobody announced. */
+const STAGE_REST = { after: 5000, every: 250 };
+
 /* Below this width, or on a portrait tablet (where the rails would leave
    the body no room between them), the sculpture sits in a band above the
    stage. css/styles.css uses the same query. */
@@ -59,6 +64,8 @@ const Stages = {
   phase: "idle",
   busy: false,
   opening: false, // while the start screen holds the page (start.js)
+  stirred: 0,     // when the user last did something, or a stage landed
+  dozing: new Set(),   // wakes the loops at rest (frame)
   queued: null,   // a relayout asked for while busy, run when the change lands
   from: null,     // the stage a change came from, as the new one arrives
   at: null,       // where in the stage the page opens (a saved place), as it arrives
@@ -277,9 +284,10 @@ const Stages = {
     if (el) el.focus({ preventScroll: true });
   },
 
-  /** The user has done something, or a stage has landed: once they rest, the stage gets on with the next one's work (ahead). */
+  /** The user has done something, or a stage has landed: resting loops wake (frame), and once the user rests the stage gets on with the next one's work (ahead). */
   stir() {
     this.stirred = performance.now();
+    for (const wake of this.dozing) wake();
     if (!this.resting) this.resting = setTimeout(() => this.rest(), STAGE_QUIET);
   },
   rest() {
@@ -287,6 +295,19 @@ const Stages = {
     // During a change nothing is asked: landing stirs again.
     const more = left > 0 || (!this.busy && !this.opening && this.call("ahead"));
     this.resting = more ? setTimeout(() => this.rest(), left > 0 ? left : 100) : 0;
+  },
+
+  /**
+   * Asks for `loop`'s next frame, as requestAnimationFrame does, unless the
+   * page is at rest: `moved` is when the loop last drew something new. An
+   * empty loop still costs the browser a whole frame, 60 times a second.
+   */
+  frame(loop, moved) {
+    if (this.busy || this.opening || performance.now() - Math.max(this.stirred, moved) < STAGE_REST.after) return requestAnimationFrame(loop);
+    const wake = () => { clearTimeout(timer); this.dozing.delete(wake); requestAnimationFrame(loop); };
+    const timer = setTimeout(wake, STAGE_REST.every);
+    this.dozing.add(wake);
+    return timer;
   },
 
   next() {
@@ -432,8 +453,8 @@ const Stages = {
     $("foot-next").addEventListener("click", () => this.next());
     $("foot-skip").addEventListener("click", () => { if (this.call("onSkip") === undefined) this.go("plan"); });
     addEventListener("wheel", e => this.wheel(e), { passive: true });
-    for (const did of ["pointerdown", "pointermove", "pointerup", "keydown", "wheel"])
-      addEventListener(did, () => this.stir(), { passive: true });
+    for (const did of ["pointerdown", "pointermove", "pointerup", "click", "keydown", "wheel", "resize"])
+      addEventListener(did, () => this.stir(), { passive: true, capture: true });
     // A mouse or a pen holds the lamp; a finger is busy picking and turning.
     addEventListener("pointermove", e => {
       if (e.pointerType === "touch" || !this.lit || typeof figure !== "object") return;

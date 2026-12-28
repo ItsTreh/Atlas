@@ -752,15 +752,15 @@ let renderWeek;
   });
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "", moved = 0;
   function loop(now) {
     raf = 0;
     if (!live()) { if (!leftAt) leftAt = now; if (now - leftAt > 900) { leftAt = 0; last = 0; S.ws = ""; return; } } else leftAt = 0;
-    raf = requestAnimationFrame(loop);
+    raf = Stages.frame(loop, moved);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
     if (refit) { refit = false; drawn = ""; fitPlate(); }
-    try { S.palette(); S.frame(dt); const k = S.key(); if (k !== drawn) { drawn = k; S.draw(); } if (live() && !Stages.narrow) S.film(); }
+    try { S.palette(); S.frame(dt); const k = S.key(); if (k !== drawn) { drawn = k; moved = performance.now(); S.draw(); } if (live() && !Stages.narrow) S.film(); }
     catch (err) { if (!loop.err) { loop.err = 1; console.warn("Week plan: " + err.message + " " + err.stack); } }
   }
   addEventListener("resize", () => { refit = true; if (live()) paint(); });

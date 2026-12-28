@@ -603,15 +603,15 @@
   });
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "", moved = 0;
   function loop(now) {
     raf = 0;
     if (!live()) { if (!leftAt) leftAt = now; if (now - leftAt > 900) { leftAt = 0; last = 0; return; } } else leftAt = 0;
-    raf = requestAnimationFrame(loop);
+    raf = Stages.frame(loop, moved);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
     if (refit) { refit = false; drawn = ""; fitPlate(); }
-    try { routine.whileStill(() => { R.palette(); R.frame(dt); if (!Stages.narrow) { const k = R.key(); if (k !== drawn) { drawn = k; R.draw(); } if (live()) R.film(); } }); }
+    try { routine.whileStill(() => { R.palette(); R.frame(dt); if (!Stages.narrow) { const k = R.key(); if (k !== drawn) { drawn = k; moved = performance.now(); R.draw(); } if (live()) R.film(); } }); }
     catch (err) { if (!loop.err) { loop.err = 1; console.warn("Nutrition: " + err.message + " " + err.stack); } }
   }
   addEventListener("resize", () => { refit = true; if (live()) render(); });
