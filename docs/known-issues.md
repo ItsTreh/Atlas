@@ -46,6 +46,10 @@ looks a little is brought to Tred, not dropped.
   Week plan are the desktop's plate made small, so the words are tiny. Measure
   says "Lift the ring" and Nutrition "Pull the arch wider" with neither drawn,
   and on the Week plan the line runs through the sentence. It needs a design.
+- **For Tred to decide: a session's name runs into the Week plan's sentence**
+  (2026-12-28, on `main` too). At 1440 × 900 and 1680 × 1050, Full Body, Saturday:
+  "Pull + Legs + Core" lies over "I've trained". Wider screens have more room, but
+  less the later the session. Move the name, or the sentence?
 - **Phone, 320 × 568** (2026-12-28): on Measure's last screen "Spin the ring" runs
   into "Nutrition is next", and on "How much do you move?" the marks touch the
   title.
