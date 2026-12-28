@@ -616,7 +616,7 @@
       room.palette();
       room.frame(dt);
       room.placeReadout();
-      if (!Stages.narrow) { const k = room.key(); if (k !== drawn) { drawn = k; moved = performance.now(); room.draw(); } if (live()) room.film(); }
+      const k = room.key(); if (k !== drawn) { drawn = k; moved = performance.now(); if (!Stages.narrow) room.draw(); } if (live() && !Stages.narrow) room.film();
     } catch (err) { if (!loop.err) { loop.err = 1; console.warn("Measure: " + err.message); } }
   }
   const run = () => { if (!raf) raf = requestAnimationFrame(loop); };
