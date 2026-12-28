@@ -5,6 +5,10 @@
    grew no more than 3 with the same sets (docs/schedule-research.md, section 5). */
 const TRAINING_DAYS_RANGE = [1, 6];
 
+/* Week plans kept (weekPlan): going back and forth between two answers, and
+   with the meals or without, asks for the same few. */
+const PLANS_KEPT = 6;
+
 /* ------------------------------- recovery -------------------------------- */
 
 /**
@@ -85,6 +89,8 @@ class WeeklyRoutine {
       weeklySets: this.plannedWeeklySets()
     }), () => bodyMeasure,       // the facts given on the Measure stage (measure.js)
        () => this.bedHour);
+    this.plans = new Map();     // planKey → plan, the last PLANS_KEPT (weekPlan)
+    this.held = null;           // experience → plan, while whileStill() runs
     this.sessions = [];
     this.leftOut = [];          // blocks the last generate() could not give a day (see generate)
     this.plannedFor = new Set(); // ids of the muscles the last generated week was planned for
@@ -118,7 +124,8 @@ class WeeklyRoutine {
 
   /**
    * The week the planner would build for these inputs, worked out once per
-   * change of input (it is asked for by the notes, the diet and Generate):
+   * change of input (it is asked for by the notes, the diet and Generate). The
+   * last few are kept, so going back on a change asks for nothing new:
    *
    *   1. fitToTime trims the weekly targets to the time, with the planner's
    *      one time model (estimate.js), which never under-counts;
@@ -139,19 +146,59 @@ class WeeklyRoutine {
    * experience assumed) and blocks are the ones Generate places.
    */
   weekPlan(experience) {
-    const key = JSON.stringify(this.planKey(experience));
-    if (!this.planCache || this.planCache.key !== key)
-      this.planCache = { key, plan: this.computeWeekPlan() };
-    return this.planCache.plan;
+    if (this.held && this.held.has(experience)) return this.held.get(experience);
+    const key = this.planKey(experience).join("|");
+    let plan = this.plans.get(key);
+    if (!plan) {
+      if (this.plans.size >= PLANS_KEPT) this.plans.delete(this.plans.keys().next().value);
+      this.plans.set(key, plan = this.computeWeekPlan());
+    }
+    if (this.held) this.held.set(experience, plan);
+    return plan;
   }
 
-  /** Everything weekPlan() reads, as a list; the busy hours come second to last. */
+  /**
+   * Works out, while nobody is waiting for it, a plan the next stage will ask
+   * for: the week as it is, then the week with the meals in it, as taking up
+   * Nutrition makes it. One at a time: true if there was one to work out.
+   */
+  planAhead() {
+    const { nutrition } = this, { answered } = nutrition, level = this.experience || DEFAULT_EXPERIENCE;
+    try {
+      for (const meals of [answered, true]) {
+        nutrition.answered = meals;
+        if (this.plans.has(this.planKey(level).join("|"))) continue;
+        this.weekPlan(level);
+        return true;
+      }
+      return false;
+    } finally { nutrition.answered = answered; }
+  }
+
+  /**
+   * Runs `read`, which only reads: the plan is checked against the inputs
+   * once in it, however often it is asked for. For a stage drawing a frame,
+   * where one number after another goes back to the plan.
+   */
+  whileStill(read) {
+    if (this.held) return read();
+    this.held = new Map();
+    try { return read(); } finally { this.held = null; }
+  }
+
+  /**
+   * Everything weekPlan() reads, as a list of plain values; the busy hours
+   * come second to last. Written out by hand, as every question put to the
+   * plan pays for it.
+   */
   planKey(experience) {
-    const sel = this.selection.snapshot();
+    const sel = this.selection;
+    let muscles = "", busy = "";
+    for (const m of this.muscles) if (sel.has(m.id)) muscles += m.id + ":" + sel.priority(m.id) + ",";
+    for (const s of this.slots.values()) if (s.state === SlotState.BUSY) busy += s.day + s.hour + ",";
     return [experience, this.maintainsOlder, this.split, this.sessionsPerWeek, this.sessionMinutes,
-      this.preferredWindow, this.bedHour, [...this.offDays].sort(), sel.muscleIds, sel.priorities,
-      this.allSlots().filter(s => s.state === SlotState.BUSY).map(s => s.day + s.hour),
-      this.nutrition.mealsInWeek ? this.nutrition.mealHours : []];
+      this.preferredWindow, this.bedHour, [...this.offDays].sort().join(), muscles, busy,
+      this.nutrition.mealsInWeek ? this.nutrition.mealHours.join() : ""];
   }
 
   /* ------------------------- Maintain from 60 on ------------------------- */
@@ -234,18 +281,18 @@ class WeeklyRoutine {
       const sessions = placements.map((p, i) => new WorkoutSession(i, p.day, p.start, p.block, p.hours));
       return buildWeek(sessions, this.sessionMinutes, targets, priorities).sessions;
     };
-    const credit = (sessions, id) => sessions.reduce((t, s) =>
-      t + s.workout.directSets(id) + s.workout.assistedSets(id), 0);
-    const carried = id => placements.some(p => p.block.muscles.some(m => m.id === id && !p.block.riders.has(m)));
+    const credit = (sessions, id) => sessions.reduce((t, s) => t + s.workout.creditedSets(id), 0);
+    const carrying = new Set(placements.flatMap(p => p.block.muscles.filter(m => !p.block.riders.has(m)).map(m => m.id)));
+    const carried = id => carrying.has(id);
     // How far the week misses the targets, in sets: under a floor, or over a
     // ceiling (TARGET_MATCH) other than by assisting credit alone, which the
     // page shows as "Covered by the lifts above".
     const miss = sessions => muscles.map(m => {
       if (!carried(m.id)) return 0;
       const got = credit(sessions, m.id), target = targets.get(m.id);
-      const own = sessions.some(s => s.workout.entriesFor(m.id).length);
-      const assisted = sessions.reduce((a, s) => a + s.workout.assistedSets(m.id), 0);
-      const over = own || assisted < target ? Math.max(0, got - target - TARGET_MATCH.over) : 0;
+      let over = Math.max(0, got - target - TARGET_MATCH.over);
+      if (over && !sessions.some(s => s.workout.entriesFor(m.id).length) &&
+          sessions.reduce((a, s) => a + s.workout.assistedSets(m.id), 0) >= target) over = 0;
       return Math.max(0, targetFloor(m, target, priorities.get(m.id)) - got) + over;
     });
 

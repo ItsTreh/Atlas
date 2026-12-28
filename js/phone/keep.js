@@ -8,7 +8,7 @@
   /* Where the user is: the stage, and the screen within it. */
   function here() {
     if (Start.active) return null;
-    if (Focus.active) return { stage: "targets", at: Focus.state.sec };
+    if (Focus.active) { const { sec, idx } = Focus.state; return { stage: "targets", at: sec === "programs" ? sec + idx : sec }; }      // the program being looked at, not chosen yet
     if (Ring.active) return { stage: "measure", at: String(Ring.state.step) };
     if (Rainbow.active) return { stage: "nutrition", at: String(Rainbow.state.step) };
     if (Line.active) return { stage: "plan", at: String(Line.state.step) };
@@ -24,11 +24,11 @@
   /* Back to where a reload left off. */
   if (leftOff) {
     const place = leftOff, n = parseInt(place.at, 10), step = Number.isInteger(n) ? n : 0, on = { measure: () => Ring.open(null, clamp(step, 0, 4)), nutrition: () => Rainbow.at(clamp(step, -1, Rainbow.last)), plan: () => Line.at(step) }[place.stage];
-    const deep = ["programs", "yours", "chosen", "work"].includes(place.at);
+    const [, sec, nth] = /^([a-z]+)(\d*)$/.exec(place.at) || [], deep = ["programs", "yours", "chosen", "work"].includes(sec);
     if (on || deep || place.at === "focus") {
       jump(LAST);
       if (on) document.fonts.ready.then(() => { Focus.past(); on(); });
-      else if (deep) Focus.show(place.at === "work" ? "chosen" : place.at);      // the sets are pulled out of what is chosen, so they are reached from there
+      else if (deep) Focus.show(sec === "work" ? "chosen" : sec, nth ? +nth : undefined);      // the sets are pulled out of what is chosen, so they are reached from there
       if (on || deep) { for (const e of document.querySelectorAll(".mark-pos")) e.remove(); wordsEl.innerHTML = ""; ringBack.style.transition = ringFront.style.transition = "none"; }
     }
   }

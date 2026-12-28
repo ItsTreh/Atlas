@@ -781,7 +781,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 }
 .ch-bar { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); overflow: hidden; }
 .ch-bar span { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0); }
-.atlas[data-shown][data-phase="idle"][data-sub="how"] .chapter.on .ch-bar span { animation: chFill 6.2s linear forwards; }
+.atlas[data-shown][data-phase="idle"][data-stage="targets"][data-sub="how"] .chapter.on .ch-bar span { animation: chFill 6.2s linear forwards; }
 .chapters:hover .ch-bar span, .chapters:focus-within .ch-bar span { animation-play-state: paused !important; }
 @keyframes chFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .ch-n {
@@ -1111,6 +1111,7 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
 }
 .ds-cue-line { position: relative; flex: none; width: 1px; height: 38px; background: var(--line); overflow: hidden; }
 .ds-cue-line::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 40%; background: var(--ink); animation: cue 1.8s var(--ease-out) infinite; }
+.stage:not(.is-current) .ds-cue-line::after { animation-play-state: paused; }   /* hidden, it would still cost every frame of the other stages */
 @keyframes cue { from { transform: translateY(-100%); } to { transform: translateY(260%); } }
 
 /* The rolling digits of a count (the reel's, the week's total). */

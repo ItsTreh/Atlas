@@ -601,14 +601,14 @@
   ro.addEventListener("click", onClick);
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "", moved = 0;
   function loop(now) {
     raf = 0;
     if (!live()) {
       if (!leftAt) leftAt = now;
       if (now - leftAt > 900) { leftAt = 0; last = 0; return; }
     } else leftAt = 0;
-    raf = requestAnimationFrame(loop);
+    raf = Stages.frame(loop, moved);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
     if (refit) { refit = false; drawn = ""; fitPlate(); }
@@ -616,7 +616,7 @@
       room.palette();
       room.frame(dt);
       room.placeReadout();
-      if (!Stages.narrow) { const k = room.key(); if (k !== drawn) { drawn = k; room.draw(); } if (live()) room.film(); }
+      const k = room.key(); if (k !== drawn) { drawn = k; moved = performance.now(); if (!Stages.narrow) room.draw(); } if (live() && !Stages.narrow) room.film();
     } catch (err) { if (!loop.err) { loop.err = 1; console.warn("Measure: " + err.message); } }
   }
   const run = () => { if (!raf) raf = requestAnimationFrame(loop); };
@@ -645,6 +645,7 @@
       render();
       run();
     },
+    ahead: () => routine.planAhead(),
     place: () => STEPS[ui.step],
     shot: () => Stages.narrow ? "measure" : "measure-plate",
     // The wheel goes from step to step, and leaves the stage at either end.

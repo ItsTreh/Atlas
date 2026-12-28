@@ -89,9 +89,10 @@
     Object.assign(fit, { k, sx: s.left - r.left + ox, sy: s.top - r.top + oy, fx: s.left - m.left + ox, fy: s.top - m.top + oy });
     plate.style.transform = "translate(" + ox + "px," + oy + "px) scale(" + k + ")";
     // The page's own margins, where the masthead and the footer start and end, in the plate's px: a wide screen's words stand on them too.
-    const edge = $("stage-foot").getBoundingClientRect();
-    plate.style.setProperty("--l", ((edge.left - s.left - ox) / k).toFixed(1) + "px");
-    plate.style.setProperty("--r", ((s.left + vw - ox - edge.right) / k).toFixed(1) + "px");
+    // On a narrow one the footer reaches the screen's edges, and its padding is the margin.
+    const edge = $("stage-foot").getBoundingClientRect(), pad = getComputedStyle($("stage-foot"));
+    plate.style.setProperty("--l", ((edge.left + parseFloat(pad.paddingLeft) - s.left - ox) / k).toFixed(1) + "px");
+    plate.style.setProperty("--r", ((s.left + vw - ox - edge.right + parseFloat(pad.paddingRight)) / k).toFixed(1) + "px");
   }
   const toPlate = e => { const r = plate.getBoundingClientRect(), k = r.width / 1440 || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
 
@@ -156,8 +157,8 @@
         r += b.th + (b.th > .5 ? N.GAP : 0);
       }
       this.hi = tw(this.hi, ui.food >= 0 ? 1 : 0, 90); if (ui.food >= 0) this.hiFood = ui.food;
-      // The words wait until no band is on its way past them.
-      if (far < 46 || this.clock - this.swapT > 2600) this.here = true;
+      // The words wait until no band is on its way past them; on a narrow screen no band is drawn.
+      if (Stages.narrow || far < 46 || this.clock - this.swapT > 2600) this.here = true;
       this.roA = tw(this.roA, this.here && this.clock - this.swapT > 260 ? 1 : 0, 170);
       ro.style.opacity = this.roA.toFixed(3); ro.style.transform = "translateY(" + ((1 - this.roA) * 14).toFixed(1) + "px)";
       // The day's total counts as its bands come home.
@@ -603,15 +604,15 @@
   });
 
   /* -------------------------------- each frame -------------------------------- */
-  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "";
+  let raf = 0, last = 0, leftAt = 0, refit = true, drawn = "", moved = 0;
   function loop(now) {
     raf = 0;
     if (!live()) { if (!leftAt) leftAt = now; if (now - leftAt > 900) { leftAt = 0; last = 0; return; } } else leftAt = 0;
-    raf = requestAnimationFrame(loop);
+    raf = Stages.frame(loop, moved);
     if (Stages.opening) { last = 0; return; }
     const dt = clamp(now - (last || now), 0, 100); last = now;
     if (refit) { refit = false; drawn = ""; fitPlate(); }
-    try { R.palette(); R.frame(dt); if (!Stages.narrow) { const k = R.key(); if (k !== drawn) { drawn = k; R.draw(); } if (live()) R.film(); } }
+    try { routine.whileStill(() => { R.palette(); R.frame(dt); const k = R.key(); if (k !== drawn) { drawn = k; moved = performance.now(); if (!Stages.narrow) R.draw(); } if (live() && !Stages.narrow) R.film(); }); }
     catch (err) { if (!loop.err) { loop.err = 1; console.warn("Nutrition: " + err.message + " " + err.stack); } }
   }
   addEventListener("resize", () => { refit = true; if (live()) render(); });
@@ -627,6 +628,7 @@
       ui.step = clamp(ui.step, firstStep(), lastStep()); R.reset(); R.stepT = R.clock; R.swapT = R.clock - (Stages.still ? 1e4 : 0); R.here = true; ro.style.opacity = "0";
       refit = true; fitPlate(); render(); if (!raf) raf = requestAnimationFrame(loop);
     },
+    ahead: () => routine.planAhead(),
     place: () => "s" + ui.step,
     shot: () => Stages.narrow ? "nutrition" : "nutrition-arch",
     dim: () => Stages.narrow ? 0 : 1,
