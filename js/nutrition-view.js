@@ -627,6 +627,7 @@
       ui.step = clamp(ui.step, firstStep(), lastStep()); R.reset(); R.stepT = R.clock; R.swapT = R.clock - (Stages.still ? 1e4 : 0); R.here = true; ro.style.opacity = "0";
       refit = true; fitPlate(); render(); if (!raf) raf = requestAnimationFrame(loop);
     },
+    ahead: () => routine.planAhead(),
     place: () => "s" + ui.step,
     shot: () => Stages.narrow ? "nutrition" : "nutrition-arch",
     dim: () => Stages.narrow ? 0 : 1,

@@ -32,7 +32,7 @@ const EXPORTS = [
   "EVIDENCE", "EVIDENCE_BY_ID", "PLANNER_CONFIG", "PLANNER_TABLES", "CERTAINTY", "ORIGINS", "configValue",
   "bodyMeasure", "DayOfWeek", "SlotState", "FIRST_HOUR", "LAST_HOUR", "FAMILIES",
   "MUSCLES", "MUSCLE_BY_ID", "TrainingBlock",
-  "PROGRAMS", "PROGRAM_BY_ID", "PROGRAM_GROUPS", "MuscleSelection", "PRIORITY_LEVELS", "EXPERIENCE_LEVELS", "weeklyTarget", "weeklyFloor", "weeklyCeiling", "weeklyScale", "planDistribution", "maxSpread", "recoveryClash", "DEFAULT_EXPERIENCE", "BED_HOURS", "fitToTime", "SESSION_LENGTH_OPTIONS",
+  "PROGRAMS", "PROGRAM_BY_ID", "PROGRAM_GROUPS", "MuscleSelection", "PRIORITY_LEVELS", "EXPERIENCE_LEVELS", "weeklyTarget", "weeklyFloor", "weeklyCeiling", "weeklyScale", "planDistribution", "maxSpread", "recoveryClash", "DEFAULT_EXPERIENCE", "PLANS_KEPT", "BED_HOURS", "fitToTime", "SESSION_LENGTH_OPTIONS",
   "ESTIMATE", "estimateTraining", "muscleSessionMinutes", "muscleWeekMinutes", "TARGET_MATCH", "targetFloor",
   "GOALS", "ACTIVITY_LEVELS", "MEAL_PATTERNS", "MEAL_COUNTS", "KCAL_FLOOR", "NutritionPlan",
   "WEIGHT_KG_RANGE", "BURN_RANGE", "KG_PER_LB",

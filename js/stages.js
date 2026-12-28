@@ -45,6 +45,10 @@ const STAGE_TIMING = { out: 300, settle: 1250, outStill: 60, settleStill: 120, l
    wheel is left to it. */
 const STAGE_WHEEL = { threshold: 260, gap: 450, quiet: 450 };
 
+/* How long, in ms, the user must have done nothing before a stage works
+   something out for the next one (ahead). */
+const STAGE_QUIET = 500;
+
 /* Below this width, or on a portrait tablet (where the rails would leave
    the body no room between them), the sculpture sits in a band above the
    stage. css/styles.css uses the same query. */
@@ -68,6 +72,8 @@ const Stages = {
    *   place()       where the user is within the stage, saved so a reload
    *                 opens there (a string, or nothing)
    *   enter()       draw it, as it is entered or rearranged (before it is shown)
+   *   ahead()       works out one thing the next stage will ask for, true if
+   *                 there was one; asked while the user does nothing
    *   shot()        the sculpture's shot (SCULPTURE_SHOTS), default the stage
    *   dim()         how strongly the sculpture shows, 0–1, default 1
    *   highlight()   muscle ids to light, or null; or { ids, selected,
@@ -262,12 +268,25 @@ const Stages = {
    */
   landed() {
     this.remember();
+    this.stir();
     const active = document.activeElement;
     const lost = !active || active === document.body || !active.isConnected ||
       !!active.closest(".stage:not(.is-current)") || active.offsetParent === null;
     if (!lost) return;
     const el = this.call("focus") || $("stage-" + this.current).querySelector("h1");
     if (el) el.focus({ preventScroll: true });
+  },
+
+  /** The user has done something, or a stage has landed: once they rest, the stage gets on with the next one's work (ahead). */
+  stir() {
+    this.stirred = performance.now();
+    if (!this.resting) this.resting = setTimeout(() => this.rest(), STAGE_QUIET);
+  },
+  rest() {
+    const left = this.stirred + STAGE_QUIET - performance.now();
+    // During a change nothing is asked: landing stirs again.
+    const more = left > 0 || (!this.busy && !this.opening && this.call("ahead"));
+    this.resting = more ? setTimeout(() => this.rest(), left > 0 ? left : 100) : 0;
   },
 
   next() {
@@ -413,6 +432,8 @@ const Stages = {
     $("foot-next").addEventListener("click", () => this.next());
     $("foot-skip").addEventListener("click", () => { if (this.call("onSkip") === undefined) this.go("plan"); });
     addEventListener("wheel", e => this.wheel(e), { passive: true });
+    for (const did of ["pointerdown", "pointermove", "pointerup", "keydown", "wheel"])
+      addEventListener(did, () => this.stir(), { passive: true });
     // A mouse or a pen holds the lamp; a finger is busy picking and turning.
     addEventListener("pointermove", e => {
       if (e.pointerType === "touch" || !this.lit || typeof figure !== "object") return;

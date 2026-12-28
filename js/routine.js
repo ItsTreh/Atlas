@@ -5,6 +5,10 @@
    grew no more than 3 with the same sets (docs/schedule-research.md, section 5). */
 const TRAINING_DAYS_RANGE = [1, 6];
 
+/* Week plans kept (weekPlan): going back and forth between two answers, and
+   with the meals or without, asks for the same few. */
+const PLANS_KEPT = 6;
+
 /* ------------------------------- recovery -------------------------------- */
 
 /**
@@ -85,6 +89,7 @@ class WeeklyRoutine {
       weeklySets: this.plannedWeeklySets()
     }), () => bodyMeasure,       // the facts given on the Measure stage (measure.js)
        () => this.bedHour);
+    this.plans = new Map();     // planKey → plan, the last PLANS_KEPT (weekPlan)
     this.held = null;           // experience → plan, while whileStill() runs
     this.sessions = [];
     this.leftOut = [];          // blocks the last generate() could not give a day (see generate)
@@ -119,7 +124,8 @@ class WeeklyRoutine {
 
   /**
    * The week the planner would build for these inputs, worked out once per
-   * change of input (it is asked for by the notes, the diet and Generate):
+   * change of input (it is asked for by the notes, the diet and Generate). The
+   * last few are kept, so going back on a change asks for nothing new:
    *
    *   1. fitToTime trims the weekly targets to the time, with the planner's
    *      one time model (estimate.js), which never under-counts;
@@ -142,10 +148,31 @@ class WeeklyRoutine {
   weekPlan(experience) {
     if (this.held && this.held.has(experience)) return this.held.get(experience);
     const key = this.planKey(experience).join("|");
-    if (!this.planCache || this.planCache.key !== key)
-      this.planCache = { key, plan: this.computeWeekPlan() };
-    if (this.held) this.held.set(experience, this.planCache.plan);
-    return this.planCache.plan;
+    let plan = this.plans.get(key);
+    if (!plan) {
+      if (this.plans.size >= PLANS_KEPT) this.plans.delete(this.plans.keys().next().value);
+      this.plans.set(key, plan = this.computeWeekPlan());
+    }
+    if (this.held) this.held.set(experience, plan);
+    return plan;
+  }
+
+  /**
+   * Works out, while nobody is waiting for it, a plan the next stage will ask
+   * for: the week as it is, then the week with the meals in it, as taking up
+   * Nutrition makes it. One at a time: true if there was one to work out.
+   */
+  planAhead() {
+    const { nutrition } = this, { answered } = nutrition, level = this.experience || DEFAULT_EXPERIENCE;
+    try {
+      for (const meals of [answered, true]) {
+        nutrition.answered = meals;
+        if (this.plans.has(this.planKey(level).join("|"))) continue;
+        this.weekPlan(level);
+        return true;
+      }
+      return false;
+    } finally { nutrition.answered = answered; }
   }
 
   /**

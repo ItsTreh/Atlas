@@ -645,6 +645,7 @@
       render();
       run();
     },
+    ahead: () => routine.planAhead(),
     place: () => STEPS[ui.step],
     shot: () => Stages.narrow ? "measure" : "measure-plate",
     // The wheel goes from step to step, and leaves the stage at either end.
