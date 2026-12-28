@@ -150,6 +150,79 @@ Ideas not tried yet:
   10 Mbit/s): `docs/known-issues.md`.
 - A lighter mesh again on phones. Measure a real phone first.
 
+### 2026-12-28 · nightly run (PR "Nightly: the week is planned two to three times faster")
+
+(Under the 24th only so that it merges cleanly with the 25th's, still open.)
+
+Method: `main` (18a6fd8) from a worktree and the branch alternating, three
+runs, medians unless a range is given. The planner is timed inside a real page
+of each engine, never in Node: the tests' `vm` context makes every global
+lookup so slow that a faster planner looked slower there.
+
+| Planner, ms, first time / warm | `main` | Branch |
+|---|---|---|
+| Full Body, 4 × 60 min, Chromium | 70 / 32 | 42 / 11 |
+| The same, Firefox | 90 / 45 | 48 / 13 |
+| The same, WebKit | 125 / 51 | 50 / 20 |
+| 60 random weeks, Chromium / Firefox / WebKit | 816 / 1247 / 1450 | 403 / 485 / 524 |
+
+| Dishes, ms, CPU 4× slower | `main` | Branch |
+|---|---|---|
+| A day of three meals / of five | 85 / 110 | 32 / 40 |
+| A dish swapped | 56 | 20 |
+| A different day for each weekday | 567 | 203 |
+
+| At rest, 1440 × 900, draws stubbed: main thread / frames a second | `main` | Branch |
+|---|---|---|
+| Measure | 17–18 % / 120 | 2.0 % / 8 |
+| Nutrition | 30–31 % / 120 | 3.5 % / 8 |
+| Week plan | 34–37 % / 120 | 4.2 % / 8 |
+
+| Longest frames, CPU 4× slower | `main` | Branch |
+|---|---|---|
+| Entering Nutrition, the two longest | 375 + 263 ms | 281 + 157 ms |
+| Building the week | 263–290 ms | 187–287 ms |
+
+Kept:
+- **The planner reads plain tables.** Each exercise's credits are worked out
+  once (`setCredits`), each week's totals until a set changes (`weekCredit`),
+  each session's neighbours once (`elsewhere`), each block's clashes and
+  scores once (scheduler). The same 750 random weeks, and 300 more
+  with random edits, are identical to `main`'s, figure for figure.
+- **The week is worked out while the user rests** on Measure and Nutrition
+  (`planAhead`), and the last six plans are kept. On a CPU 4× slower that is one
+  180 ms piece of work, half a second after the last movement.
+- **A day's dishes are weighed from counts kept per food**, and a meal whose
+  neighbours haven't changed isn't tried again. 450 random journeys give the
+  same dishes. A day must still be summed food by food: summed by plate, equal
+  days differed in the last digit and two snacks changed places.
+- **The stages' loops rest** (`Stages.frame`): five seconds after the last
+  movement they look four times a second. Any input wakes them on the next
+  frame (2–19 ms measured). An empty `requestAnimationFrame` loop is not free:
+  the browser makes a whole frame each time. Earlier entries counted only the
+  script (2–3 %) and called it dead.
+- **Hidden CSS animations stopped:** How it works' chapters and "Scroll to
+  begin" ran on every other stage, 3–4 % of the main thread.
+
+Looks: 15 screens of the three stages after 5.6 s of rest: 0 to 45 pixels over
+8 levels, `main` against itself 0 to 17 (and as many as the branch where the
+marble still settles).
+
+For Tred to decide, prototyped and not built:
+- **Words first, body after** on a first visit, on top of PR #206: ATLAS at
+  0.7 s, not 3.5, at 10 Mbit/s; 1.4 s, not 9.3, at 1.6. The body and Begin come
+  when they do now.
+- **A lit program at 30 frames a second**, as a selection's breathing already is:
+  main thread 42 → 24 %, cores 1.45 → 0.93, half the draws.
+
+Ceilings measured, not worth building:
+- Leaving out the triangles behind the body or off the screen (clusters of
+  128): 8–20 % of a draw, over 30 % only on the torso opening.
+- Opening Training focus: about 390 ms at 4×, the page's first layout, while the
+  screen stands still between two movements. Not touched.
+- What is left of the long frames on Nutrition is the browser's own
+  compositing on a software GPU; script is 14 % of it.
+
 ### 2026-12-23 · nightly run (PR "Nightly break-and-fix 2026-12-23")
 
 Idle stages, as on 2026-12-16 (6 s to settle, 4 s of CDP task time,

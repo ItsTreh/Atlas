@@ -36,6 +36,19 @@ looks a little is brought to Tred, not dropped.
   or WebKit 26.6 either: 160 real clicks each at random points across both
   words, at 1440 × 900, 1280 × 800, 1920 × 1080 and 1180 × 800, all turned
   the body. Still open: does it show on Tred's own Firefox, and where?
+- **For Tred to decide: the title before the body** (2026-12-28). A copy shows
+  ATLAS after 0.7 s instead of 3.5 on a first visit at 10 Mbit/s, in all five
+  openings, and the sculpture fades in behind it when it arrives.
+- **For Tred to decide: a program lit on the body at 30 frames a second**
+  (2026-12-28), as a selection's breathing already is. Its lines keep their
+  speed; about 40 % less work while Your muscles stands open.
+- **Upright tablets and narrow windows** (2026-12-28): Measure, Nutrition and the
+  Week plan are the desktop's plate made small, so the words are tiny. Measure
+  says "Lift the ring" and Nutrition "Pull the arch wider" with neither drawn,
+  and on the Week plan the line runs through the sentence. It needs a design.
+- **Phone, 320 × 568** (2026-12-28): on Measure's last screen "Spin the ring" runs
+  into "Nutrition is next", and on "How much do you move?" the marks touch the
+  title.
 - **Your week, to start: the bars don't all react to hover** (Tred,
   2026-12-13). On Targets' "Your week, to start" (`.tw-band` in
   `js/targets-train.js`), the Push, Legs and Core bars show their hover
@@ -60,3 +73,8 @@ looks a little is brought to Tred, not dropped.
   and ~1.2 CPU cores while anything is selected, so whether to keep the
   always-on breathing there is flagged in the PR. Numbers in
   `docs/performance-log.md`.
+- **Phone: a reload on Programs went back to Full Body** and chose it, whatever
+  program was being looked at (this PR, 2026-12-28).
+- **Nutrition on an upright tablet: the words touched the screen's edge** and
+  came in up to two seconds late, waiting for a rainbow that isn't drawn there
+  (this PR, 2026-12-28).
