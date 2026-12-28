@@ -150,7 +150,7 @@ Ideas not tried yet:
   10 Mbit/s): `docs/known-issues.md`.
 - A lighter mesh again on phones. Measure a real phone first.
 
-### 2026-12-28 · nightly run (PR "Nightly: the week is planned two to three times faster")
+### 2026-12-28 · nightly run (PR #207)
 
 (Under the 24th only so that it merges cleanly with the 25th's, still open.)
 

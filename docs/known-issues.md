@@ -74,7 +74,7 @@ looks a little is brought to Tred, not dropped.
   always-on breathing there is flagged in the PR. Numbers in
   `docs/performance-log.md`.
 - **Phone: a reload on Programs went back to Full Body** and chose it, whatever
-  program was being looked at (this PR, 2026-12-28).
+  program was being looked at (PR #207).
 - **Nutrition on an upright tablet: the words touched the screen's edge** and
   came in up to two seconds late, waiting for a rainbow that isn't drawn there
-  (this PR, 2026-12-28).
+  (PR #207).
