@@ -173,9 +173,10 @@ class Workout {
   /** The session's time: each exercise's setup, then every set and the rest after it, plus the warm-up. */
   get minutes() {
     if (!this.entries.length) return 0;
-    const work = this.entries.reduce((t, e) =>
-      t + ESTIMATE.setupMinutes + e.sets * (ESTIMATE.workSetMinutes +
-        (e.exercise.compound ? ESTIMATE.restCompoundMinutes : ESTIMATE.restIsolationMinutes)), 0);
+    let work = 0;
+    for (const e of this.entries)
+      work = work + ESTIMATE.setupMinutes + e.sets * (ESTIMATE.workSetMinutes +
+        (e.exercise.compound ? ESTIMATE.restCompoundMinutes : ESTIMATE.restIsolationMinutes));
     return Math.round(work + ESTIMATE.warmupMinutes);
   }
 
@@ -183,14 +184,15 @@ class Workout {
       entry that also lists it as a primary (a squat done for quads also
       trains glutes). Each counts as one, unless its growth was measured
       lower (a seated calf raise, SET_CREDIT). */
-  directSets(muscleId) {
-    return this.entries.reduce((t, e) =>
-      t + (e.exercise.trainsPrimarily(muscleId) ? e.sets * setCredit(e.exercise, muscleId).credit : 0), 0);
-  }
+  directSets(muscleId) { return this.sumSets("direct", muscleId); }
   /** Sets from entries where the muscle only assists, already discounted. */
-  assistedSets(muscleId) {
-    return this.entries.reduce((t, e) =>
-      t + (e.exercise.assists(muscleId) ? e.sets * setCredit(e.exercise, muscleId).credit : 0), 0);
+  assistedSets(muscleId) { return this.sumSets("assisted", muscleId); }
+  /** Both together: what the session credits the muscle. */
+  creditedSets(muscleId) { return this.sumSets("all", muscleId); }
+  sumSets(kind, muscleId) {
+    let sets = 0;
+    for (const e of this.entries) sets += e.sets * (setCredits(e.exercise)[kind][muscleId] || 0);
+    return sets;
   }
 
   /** Another entry with the same movement as `exercise`, if there is one. */
@@ -243,6 +245,8 @@ class WorkoutBuilder {
         this.timesThisWeek.set(m.id, (this.timesThisWeek.get(m.id) || 0) + 1);
 
     this.usedThisWeek = new Map();          // muscle id → Set of exercises
+    this.weekCredits = null;                // muscle id → sets credited in the whole week (weekCredit)
+    this.elsewhereOf = new Map();           // session → the muscles other days train (elsewhere)
     this.setsThisWeek = new Map();          // muscle id → sets credited so far (direct + assisting)
     // Every muscle with work of its own somewhere this week.
     this.trainedThisWeek = new Set(this.sessions.flatMap(s =>
@@ -288,26 +292,27 @@ class WorkoutBuilder {
    * this one. Once the week is built (meetTargets), `workout` is one of its
    * sessions, and counting it again would count its sets twice.
    */
-  creditSoFar(id, workout) {
-    if (this.sessions.some(s => s.workout === workout)) return this.weekCredit(id);
-    return (this.setsThisWeek.get(id) || 0) + workout.directSets(id) + workout.assistedSets(id);
+  creditSoFar(id, workout, built = this.sessions.some(s => s.workout === workout)) {
+    if (built) return this.weekCredit(id);
+    return (this.setsThisWeek.get(id) || 0) + workout.creditedSets(id);
   }
 
-  /** Whether `id` has reached its target so far (false for a muscle without one). */
-  reached(id, workout) {
-    return !!this.targets && this.targets.has(id) && this.creditSoFar(id, workout) >= this.targets.get(id);
-  }
-
-  /** Whether the smallest dose of a lift, at `weight` credit, would take `id` past its target. */
-  wouldPassTarget(id, workout, weight) {
-    return this.targets.has(id) &&
-           this.creditSoFar(id, workout) + WORKOUT.minDirectSets * weight > this.targets.get(id);
-  }
-
-  /** What `id` is credited over the whole week: direct sets plus the credit of assisting ones. */
+  /**
+   * What `id` is credited over the whole week: direct sets plus the credit of
+   * assisting ones. Counted for every muscle at once and kept until a set
+   * changes: whatever changes one here calls recount().
+   */
   weekCredit(id) {
-    return this.sessions.reduce((t, s) => t + s.workout.directSets(id) + s.workout.assistedSets(id), 0);
+    if (!this.weekCredits) {
+      const week = this.weekCredits = {};
+      for (const s of this.sessions) for (const e of s.workout.entries) {
+        const all = setCredits(e.exercise).all;
+        for (const m in all) week[m] = (week[m] || 0) + e.sets * all[m];
+      }
+    }
+    return this.weekCredits[id] || 0;
   }
+  recount() { this.weekCredits = null; }
 
   /**
    * The sessions are built one at a time, in week order, so a muscle dosed
@@ -321,6 +326,7 @@ class WorkoutBuilder {
    */
   meetTargets() {
     if (!this.targets) return;
+    this.recount();
     const ids = [...this.targets.keys()].filter(id => this.timesThisWeek.has(id));
     for (let pass = 0; pass < 60; pass++) {
       let changed = false;
@@ -371,6 +377,7 @@ class WorkoutBuilder {
       .sort((a, b) => b.e.sets - a.e.sets);
     if (!own.length) return false;
     own[0].e.sets--;
+    this.recount();
     return true;
   }
 
@@ -382,7 +389,7 @@ class WorkoutBuilder {
     const own = this.sessions.flatMap(s => s.workout.entriesFor(id).map(e => ({ s, e })));
     const trimmable = own.filter(({ e }) => e.sets > WORKOUT.minDirectSets && this.sparesOthers(e, -1))
                          .sort((a, b) => b.e.sets - a.e.sets);
-    if (trimmable.length) { trimmable[0].e.sets--; return true; }
+    if (trimmable.length) { trimmable[0].e.sets--; this.recount(); return true; }
     if (!drop) return false;
     // Dropping a whole exercise must not take the muscle under its floor. A
     // session it leaves empty is taken out of the week (buildWorkouts).
@@ -395,6 +402,7 @@ class WorkoutBuilder {
                          .sort((a, b) => only(a.e) - only(b.e) || a.e.sets - b.e.sets);
     if (!droppable.length) return false;
     droppable[0].s.workout.remove(droppable[0].e);
+    this.recount();
     return true;
   }
 
@@ -408,7 +416,7 @@ class WorkoutBuilder {
       .sort((a, b) => a.e.sets - b.e.sets);
     for (const { s, e } of own) {
       e.sets++;
-      if (s.workout.minutes <= s.limitOf(this.sessionMinutes)) return true;
+      if (s.workout.minutes <= s.limitOf(this.sessionMinutes)) { this.recount(); return true; }
       e.sets--;
     }
     // An exercise already at its most is not "blocked" by others: more sets
@@ -420,22 +428,21 @@ class WorkoutBuilder {
     for (const s of [...carrying].sort((a, b) => a.workout.minutes - b.workout.minutes)) {
       const w = s.workout;
       if (w.directSets(id) + WORKOUT.minDirectSets > WORKOUT.maxSetsPerSession) continue;
-      const tried = new Set();
-      for (let ex; (ex = this.bestFor(muscle, s.block, w, tried)); ) {
-        tried.add(ex);
+      // Ranked once: a lift turned away leaves the session as it was.
+      for (const ex of this.ranked(muscle, s.block, w)) {
         const entry = new WorkoutEntry(ex, id, WORKOUT.minDirectSets);
         // Room made for a lift that is then not taken is given back, so it
         // can't free time a better lift was turned away for.
-        const before = this.setsNow();
-        if (!this.sparesOthers(entry, WORKOUT.minDirectSets) && !this.makeRoom(entry, WORKOUT.minDirectSets)) {
+        const before = this.sparesOthers(entry, WORKOUT.minDirectSets) ? null : this.setsNow();
+        if (before && !this.makeRoom(entry, WORKOUT.minDirectSets)) {
           this.restoreSets(before);
           continue;
         }
         const last = w.entries.map(x => x.muscleId).lastIndexOf(id);
         w.entries.splice(last < 0 ? w.entries.length : last + 1, 0, entry);
-        if (w.minutes <= s.limitOf(this.sessionMinutes)) return true;
+        if (w.minutes <= s.limitOf(this.sessionMinutes)) { this.recount(); return true; }
         w.remove(entry);
-        this.restoreSets(before);
+        if (before) this.restoreSets(before);
       }
     }
     return false;
@@ -450,6 +457,7 @@ class WorkoutBuilder {
       w.entries = entries;
       entries.forEach((e, i) => { e.sets = sets[i]; });
     }
+    this.recount();
   }
 
   /**
@@ -493,7 +501,7 @@ class WorkoutBuilder {
     for (const muscle of order) {
       const room = setsThatFit(available - workMinutes());
       if (room < WORKOUT.minDirectSets) { workout.skipped.push(muscle); continue; }
-      const credit = workout.directSets(muscle.id) + workout.assistedSets(muscle.id);
+      const credit = workout.creditedSets(muscle.id);
       let need;
       if (block.splitDay) {
         need = this.doseSets(muscle, workout, credit, block);
@@ -530,8 +538,7 @@ class WorkoutBuilder {
     // Romanian deadlift credits the forearms trained on Pull days too.
     // and every chosen muscle, with a session of its own or not.
     for (const id of new Set([...this.timesThisWeek.keys(), ...(this.targets ? this.targets.keys() : [])]))
-      this.setsThisWeek.set(id, (this.setsThisWeek.get(id) || 0) +
-        workout.directSets(id) + workout.assistedSets(id));
+      this.setsThisWeek.set(id, (this.setsThisWeek.get(id) || 0) + workout.creditedSets(id));
     return workout;
   }
 
@@ -664,63 +671,111 @@ class WorkoutBuilder {
     return parts.filter(p => !this.lent(p) && !held.some(e => this.trainsPart(e.exercise, muscleId, p)));
   }
 
+  /** The first of ranked(), or null when the session has no more for `muscle`. */
+  bestFor(muscle, block, workout) { return this.ranked(muscle, block, workout, true)[0] || null; }
+
   /**
-   * The best exercise for `muscle` that this session does not already have,
-   * and whose movement it does not already have. Ranked by, in order:
+   * What the lifts already chosen leave for muscle `id`, as ranked() asks it:
+   * whether it has reached its target, whether a lift that trains it fully or
+   * one that helps it (half) would take it past its ceiling or its target.
+   */
+  leftFor(id, got) {
+    const target = this.targets && this.targets.has(id) ? this.targets.get(id) : Infinity;
+    const room = this.timesThisWeek.has(id) || target < Infinity ? this.ceilingFor(id) - got : Infinity;
+    const dose = WORKOUT.minDirectSets, half = dose * WORKOUT.secondaryCredit;
+    return { reached: got >= target,
+             fullOver: room < dose, fullPast: got + dose > target,
+             helpOver: room < half, helpPast: got + half > target };
+  }
+
+  /**
+   * The muscles a lift in `session` should not also work fully: `soon`, those
+   * another day trains before their recovery days have passed, and `away`,
+   * every one with work of its own on another day. The days are set before
+   * the first lift is chosen, so each session is asked once.
+   */
+  elsewhere(session, block) {
+    const key = session || block;
+    if (!this.elsewhereOf.has(key)) {
+      const here = new Set(block.muscles.map(m => m.id)), soon = new Set();
+      if (session) for (const s of this.sessions) {
+        if (s.day === session.day) continue;
+        const gap = DayOfWeek.distance(session.day, s.day);
+        for (const m of s.block.muscles)
+          if (!here.has(m.id) && !s.block.riders.has(m) && gap < m.recoveryDays) soon.add(m.id);
+      }
+      this.elsewhereOf.set(key, { soon, away: new Set([...this.trainedThisWeek].filter(id => !here.has(id))) });
+    }
+    return this.elsewhereOf.get(key);
+  }
+
+  /**
+   * The exercises for `muscle` that this session does not already have, and
+   * whose movement it does not already have, best first. Ranked by, in order:
    *   1. its step (CHOICE_STEPS), lower down if already used for this muscle
    *      this week, or while the week misses a part of the muscle it does
    *      not train
    *   2. how many of the session's other muscles it also trains
    *   3. its place in the muscle's list (exercisesFor)
+   * That list goes by step, and everything else only moves an exercise down,
+   * so for the best alone (`best`) it stops where the steps pass it.
    */
-  bestFor(muscle, block, workout, skip = null) {
-    const day = (this.sessions.find(s => s.block === block && s.workout === workout) || this.building || {}).day;
+  ranked(muscle, block, workout, best = false) {
+    const session = this.sessions.find(s => s.block === block && s.workout === workout) || this.building;
+    const { soon, away } = this.elsewhere(session, block);
     const used = this.usedThisWeek.get(muscle.id) || new Set();
-    const others = block.muscles.filter(m => m !== muscle).map(m => m.id);
-    let best = null, bestKey = null;
-    const parts = MUSCLE_PARTS[muscle.id] || [], missed = this.missedParts(muscle.id, workout);
+    const missed = this.missedParts(muscle.id, workout), mainMissed = missed.some(p => p.main);
+    const movements = new Set(workout.entries.map(e => e.exercise.movement));
+    const started = workout.entries.some(e => e.muscleId === muscle.id);
 
-    exercisesFor(muscle.id).forEach((ex, order) => {
-      const step = choiceStep(ex, muscle.id);
-      if (step === CHOICE_STEPS.swapOnly) return;        // the user can swap it in; the plan never picks it
-      if (workout.has(ex) || workout.clashWith(ex) || (skip && skip.has(ex))) return;
-      const part = parts.find(p => this.trainsPart(ex, muscle.id, p));
-      const waits = missed.some(p => p.main) ? !part || !part.main : missed.length && !missed.includes(part);
-      const partSteps = (waits ? WORKOUT.partDemotion : 0) +
-                        (part && this.lent(part) ? WORKOUT.partDemotion : 0);
-      const elsewhere = ex.primary.some(id => id !== muscle.id && !block.muscles.some(m => m.id === id) &&
-                                              this.trainedThisWeek.has(id));
+    // Nothing is added while the exercises are ranked, so what each muscle
+    // still takes is worked out once.
+    const built = this.sessions.some(s => s.workout === workout), left = new Map();
+    const leftFor = id => {
+      let l = left.get(id);
+      if (!l) left.set(id, l = this.leftFor(id, this.creditSoFar(id, workout, built)));
+      return l;
+    };
+    const wanting = block.muscles.filter(m => m !== muscle && !leftFor(m.id).reached).map(m => m.id);
+
+    const found = [], list = exercisesFor(muscle.id);
+    let least = Infinity;
+    for (let order = 0; order < list.length; order++) {
+      const ex = list[order], step = choiceStep(ex, muscle.id);
+      if (step === CHOICE_STEPS.swapOnly || best && step > least) break;   // the user can swap those in; the plan never picks them
+      if (movements.has(ex.movement)) continue;
       // A lift that also works, fully, a muscle another session trains before
       // its recovery days have passed goes last (no wide row for the traps the
       // day before the upper back).
-      const tooSoon = day && ex.primary.some(id => !block.muscles.some(m => m.id === id) && this.sessions.some(s =>
-        s.day !== day && s.block.muscles.some(m => m.id === id && !s.block.riders.has(m)) &&
-        DayOfWeek.distance(day, s.day) < MUSCLE_BY_ID.get(id).recoveryDays));
-      if (tooSoon && workout.entriesFor(muscle.id).length) return;   // the muscle has an exercise here already
+      const tooSoon = ex.primary.some(id => soon.has(id));
+      if (tooSoon && started) continue;                  // the muscle has an exercise here already
+      const part = partOf(ex, muscle.id);
+      const waits = mainMissed ? !part || !part.main : missed.length && !missed.includes(part);
+      const partSteps = (waits ? WORKOUT.partDemotion : 0) +
+                        (part && this.lent(part) ? WORKOUT.partDemotion : 0);
+      const also = ex.primary.filter(id => id !== muscle.id);
       // On a split day, so does a lift that would take another muscle it trains
       // past its weekly maximum: a leg extension before a leg press once the
       // glutes have had enough.
       const overloads = tooSoon || block.splitDay &&
-        (ex.primary.some(id => id !== muscle.id && this.headroom(id, workout) < WORKOUT.minDirectSets) ||
-         ex.secondary.some(id => this.headroom(id, workout) < WORKOUT.minDirectSets * WORKOUT.secondaryCredit));
+        (also.some(id => leftFor(id).fullOver) || ex.secondary.some(id => leftFor(id).helpOver));
       // A lift whose credit would take another muscle past its target ranks one
       // step lower, so an alternative of the same step that does not goes first
       // (a leg curl before a Romanian deadlift once the glutes have had theirs).
-      const pastTarget = this.targets && (
-        ex.primary.some(id => id !== muscle.id && this.wouldPassTarget(id, workout, 1)) ||
-        ex.secondary.some(id => this.wouldPassTarget(id, workout, WORKOUT.secondaryCredit)));
+      const pastTarget = also.some(id => leftFor(id).fullPast) || ex.secondary.some(id => leftFor(id).helpPast);
       const key = [
         step + partSteps + (used.has(ex) ? WORKOUT.repeatDemotion : 0) +
-          (elsewhere ? WORKOUT.offDayDemotion : 0) + (overloads ? CHOICE_STEPS.swapOnly + 1 : 0) +
-          (pastTarget ? OVERSHOOT_DEMOTION : 0),
+          (also.some(id => away.has(id)) ? WORKOUT.offDayDemotion : 0) +
+          (overloads ? CHOICE_STEPS.swapOnly + 1 : 0) + (pastTarget ? OVERSHOOT_DEMOTION : 0),
         // Sharing the session with the muscles that still need sets is a plus;
         // sharing it with ones that have reached their target is not.
-        -others.filter(id => (ex.trainsPrimarily(id) || ex.assists(id)) && !this.reached(id, workout)).length,
+        -wanting.filter(id => ex.trains.includes(id)).length,
         order
       ];
-      if (!bestKey || compareKeys(key, bestKey) < 0) { best = ex; bestKey = key; }
-    });
-    return best;
+      found.push({ ex, key });
+      least = Math.min(least, key[0]);
+    }
+    return found.sort((a, b) => compareKeys(a.key, b.key)).map(f => f.ex);
   }
 }
 

@@ -119,6 +119,26 @@ function setCredit(exercise, muscleId) {
   return { credit: 0, tier: null, how: "", row: null };
 }
 
+/**
+ * The same credits as plain numbers, by muscle id: `direct` for a muscle the
+ * exercise trains fully, `assisted` for one it only helps, `all` for both;
+ * a muscle it does not train is missing. Worked out once per exercise: the
+ * planner adds these up tens of thousands of times a week plan.
+ */
+function setCredits(exercise) {
+  if (!exercise.credits) {
+    const credits = { direct: {}, assisted: {}, all: {} };
+    for (const id of exercise.trains) {
+      const { credit } = setCredit(exercise, id);
+      if (exercise.trainsPrimarily(id)) credits.direct[id] = credit;
+      if (exercise.assists(id)) credits.assisted[id] = credit;
+      credits.all[id] = (credits.direct[id] || 0) + (credits.assisted[id] || 0);
+    }
+    exercise.credits = credits;
+  }
+  return exercise.credits;
+}
+
 /* ============================== validation =============================== */
 
 (function checkSetCredit() {

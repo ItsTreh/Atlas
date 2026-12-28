@@ -113,6 +113,11 @@ class Scheduler {
     // The grid is only read, so what is open on it is worked out once.
     this.gaps = new Map(DayOfWeek.values.map(day => [day, this.longestGap(day)]));
     this.starts = new Map();
+    // So are each block's hours and minutes, the days with a gap for it, and
+    // which blocks clash how many days apart (clashes).
+    this.sizes = new Map(blocks.map(b => [b, { hours: b.durationHours, minutes: b.minutes }]));
+    this.fits = new Map(blocks.map(b => [b, new Set(this.openStarts(this.sizes.get(b).hours).map(s => s.day))]));
+    this.clashing = new Map(blocks.map(b => [b, new Map()]));
   }
 
   /**
@@ -149,20 +154,20 @@ class Scheduler {
     for (const round of [...new Set(open.map(uses))].sort((a, b) => a - b)) {
       let best = null, bestScore = -Infinity;
       for (const block of open.filter(b => uses(b) === round)) {
-        const starts = this.openStarts(block.durationHours)
-          .filter(({ day }) => !days.has(day));
-        if (starts.length) sawRoom = true;
-        const keeps = new Map();         // day → does placing here keep the week reachable?
-        for (const { day, start, hours } of starts) {
+        const keeps = new Map();         // day → does placing here keep recovery, and the week reachable?
+        for (const spot of this.openStarts(this.sizes.get(block).hours)) {
+          const { day, start, hours } = spot;
+          if (days.has(day)) continue;
+          sawRoom = true;
+          if (keeps.get(day) === false) continue;
           const candidate = new Placement(day, start, block, hours);
-          if (!this.respectsRecovery(candidate, placements)) continue;
           if (!keeps.has(day)) {
             const next = [...placements, candidate];
-            keeps.set(day, next.length + this.mostSessions(next, this.reachable - next.length)
-                           >= this.reachable);
+            keeps.set(day, this.respectsRecovery(candidate, placements) &&
+              next.length + this.mostSessions(next, this.reachable - next.length) >= this.reachable);
+            if (!keeps.get(day)) continue;
           }
-          if (!keeps.get(day)) continue;
-          const score = this.score(candidate, placements);
+          const score = this.score(candidate, placements, spot);
           if (score > bestScore) { best = candidate; bestScore = score; }
         }
       }
@@ -180,8 +185,6 @@ class Scheduler {
     if (want <= 0) return 0;
     const used = new Set(placements.map(p => p.day));
     const days = DayOfWeek.values.filter(d => !used.has(d));
-    const fits = new Map(this.blocks.map(b => [b,
-      new Set(this.openStarts(b.durationHours).map(s => s.day))]));
     const uses = new Map(this.blocks.map(b => [b, placements.filter(p => p.block === b).length]));
     const placed = placements.map(p => ({ day: p.day, block: p.block }));
     let best = 0;
@@ -191,8 +194,8 @@ class Scheduler {
       if (best >= want || i === days.length || count + days.length - i <= best) return;
       const day = days[i];
       for (const block of this.blocks) {
-        if (uses.get(block) >= this.maxUses || !fits.get(block).has(day)) continue;
-        if (placed.some(p => this.routine.clash(block, day, p.block, p.day))) continue;
+        if (uses.get(block) >= this.maxUses || !this.fits.get(block).has(day)) continue;
+        if (placed.some(p => this.clashes(block, day, p.block, p.day))) continue;
         uses.set(block, uses.get(block) + 1); placed.push({ day, block });
         search(i + 1, count + 1);
         uses.set(block, uses.get(block) - 1); placed.pop();
@@ -216,7 +219,8 @@ class Scheduler {
 
   /**
    * Every place a session of `wanted` hours could go: { day, start, hours },
-   * where `hours` is the day's longest gap when that is shorter.
+   * where `hours` is the day's longest gap when that is shorter. Each keeps
+   * its own part of the score once that is asked for (`own`, spotScore).
    */
   openStarts(wanted) {
     if (this.starts.has(wanted)) return this.starts.get(wanted);
@@ -227,7 +231,7 @@ class Scheduler {
       for (let start = r.firstHour; start + hours - 1 <= r.lastHour; start++) {
         let ok = true;
         for (let h = start; h < start + hours && ok; h++) ok = r.canTrain(day, h);
-        if (ok) out.push({ day, start, hours });
+        if (ok) out.push({ day, start, hours, own: null });
       }
     }
     this.starts.set(wanted, out);
@@ -236,10 +240,38 @@ class Scheduler {
 
   /** No muscle may be trained again before its recovery window has passed (WeeklyRoutine.clash). */
   respectsRecovery(candidate, placements) {
-    return !placements.some(p => this.routine.clash(candidate.block, candidate.day, p.block, p.day));
+    return !placements.some(p => this.clashes(candidate.block, candidate.day, p.block, p.day));
+  }
+  /** Whether WeeklyRoutine.clash finds a muscle: it goes by the days between, so it is asked once for each. */
+  clashes(a, dayA, b, dayB) {
+    const gap = DayOfWeek.distance(dayA, dayB), known = this.clashing.get(a);
+    if (!known.has(b)) known.set(b, []);
+    return known.get(b)[gap] ??= !!this.routine.clash(a, dayA, b, dayB);
   }
 
-  score(c, placements) {
+  /** What a placement scores: its spot's own part, then the rest of the week around it. */
+  score(c, placements, spot = { own: null }) {
+    let score = spot.own ??= this.spotScore(c);
+
+    let uses = 0, habit = false;
+    for (const other of placements) {
+      const gap = DayOfWeek.distance(c.day, other.day);
+      if (gap === 1) {
+        score -= SCORE.nextDay;
+        score -= SCORE.muscleNextDay * c.block.muscles.filter(m => other.trains(m)).length;
+      }
+      if (other.start === c.start) habit = true;
+      if (other.block === c.block) uses++;
+    }
+    if (habit) score += SCORE.sameStart;
+    score -= SCORE.reuse * uses;
+    score += SCORE.volume * this.sizes.get(c.block).minutes;
+
+    return score;
+  }
+
+  /** The part of a score that the day and the hour decide, whatever else the week holds. */
+  spotScore(c) {
     let score = 0;
 
     // --- the day itself -------------------------------------------------
@@ -268,24 +300,7 @@ class Scheduler {
     }
 
     const last = Math.max(...this.mainHours.filter(h => h < c.start));
-    score -= SCORE.fullStomach * Math.max(0, AFTER_MAIN_MEAL - (c.start - last));
-
-    // --- the rest of the week -------------------------------------------
-    let uses = 0, habit = false;
-    for (const other of placements) {
-      const gap = DayOfWeek.distance(c.day, other.day);
-      if (gap === 1) {
-        score -= SCORE.nextDay;
-        score -= SCORE.muscleNextDay * c.block.muscles.filter(m => other.trains(m)).length;
-      }
-      if (other.start === c.start) habit = true;
-      if (other.block === c.block) uses++;
-    }
-    if (habit) score += SCORE.sameStart;
-    score -= SCORE.reuse * uses;
-    score += SCORE.volume * c.block.minutes;
-
-    return score;
+    return score - SCORE.fullStomach * Math.max(0, AFTER_MAIN_MEAL - (c.start - last));
   }
 
   /** Busy in the grid the user painted. Hours off the grid count as free. */

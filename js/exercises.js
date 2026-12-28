@@ -532,13 +532,14 @@ class Exercise {
     this.steps = {};              // muscle id → its choice step (choiceStep)
     this.note = EXERCISE_NOTES[name] || "";
     this.reps = EXERCISE_REPS[name] || null;   // null: the usual for its kind
+    this.compound = COMPOUND_MOVEMENTS.has(movement);
+    /** Every muscle a set of it counts for. */
+    this.trains = Object.freeze([...primary, ...secondary, ...minor]);
+    this.credits = null;          // what a set counts for each of them (setCredits, set-credit.js)
   }
-  get compound() { return COMPOUND_MOVEMENTS.has(this.movement); }
   trainsPrimarily(muscleId) { return this.primary.includes(muscleId); }
   /** Whether the muscle only helps: half a set's worth, or a little. */
   assists(muscleId) { return this.secondary.includes(muscleId) || this.minor.includes(muscleId); }
-  /** Every muscle a set of it counts for. */
-  get trains() { return [...this.primary, ...this.secondary, ...this.minor]; }
 }
 
 /** The weighted sum of an exercise's grades. */
