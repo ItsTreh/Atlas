@@ -39,9 +39,10 @@ describe("a stage that has been left", () => {
       .filter(s => /Stages\.register\(/.test(s) && /createElement\("canvas"\)/.test(s));
     expect(views.length).toBe(3);
     for (const s of views) {
-      expect(s).toMatch(/\n    rest\(\) \{ away = true; emptyCanvases\([^)]+\);/);
-      expect(s).toMatch(/\n    arrive\(\) \{\s*away = false;/);
-      expect(s).toMatch(/\n    draw\(\) \{\s*if \(away\) return;/);
+      expect(s).toMatch(/\n    rest\(\) \{ emptyCanvases\([^)]+\);/);
+      // Nothing is drawn, and no canvas given its size again, while the stage can't be seen; the first frame that can be is.
+      expect(s).toMatch(/\n    draw\(\) \{\s*if \(!live\(\) \|\| !Stages\.seen\) \{[^}]*drawn = ""; return;/);
+      expect(s).toMatch(/drawn = k; \w+\.draw\(\);/);
     }
     expect(fs.readFileSync(path.join(JS, "stages.js"), "utf8")).toMatch(/if \(name !== this\.current\) this\.call\("rest", name\);/);
   });

@@ -152,7 +152,6 @@ let renderWeek;
   /* ------------------------------ the plate ------------------------------ */
   weekEl.innerHTML = '<div class="nr-plate" id="ln-plate"><div class="nr-pad ln-pad" id="ln-pad"></div><div class="ln-ro" id="ln-ro"></div></div>';
   const plate = $("ln-plate"), pad = $("ln-pad"), ro = $("ln-ro"), cv = document.createElement("canvas");
-  let away = false;   // another stage has landed, and the canvas is given back
   cv.className = "ln-canvas"; cv.setAttribute("aria-hidden", "true"); stage.querySelector(".flow-ground").before(cv);
   const fit = { k: 1, sx: 0, sy: 0, fx: 0, fy: 0, ox: 0, oy: 0, vw: 1440, vh: 900 };
   function fitPlate() {
@@ -405,7 +404,7 @@ let renderWeek;
         line && [b.sa, b.told, b.fams, b.name, this.ha, this.tags, [this.rise, b.off, b.s0, b.s1, this.sw, this.e0, this.e1, this.hx, ...b.wire.w].map(v => v * 100)],
         arcs && [this.lead, D.map(d => [isOff(d), H.runs(routine, d), (W.meals[d] || []).map(m => [m.hour, m.name])]), this.p.map(p => ({ ...p, v: 0, x: 0 }))], day && ui.day);
     },
-    draw() { if (away) return; const c = this.canvas(); this.stripes(c); this.shadow(c); this.large(c); for (const p of this.p) this.lane(c, p); this.hours(c); },
+    draw() { if (!live() || !Stages.seen) { drawn = ""; return; } const c = this.canvas(); this.stripes(c); this.shadow(c); this.large(c); for (const p of this.p) this.lane(c, p); this.hours(c); },
 
     /* ------------------------------- the hand ------------------------------- */
     /* The hour a point of the plate is over, when it is on the line. A stroke under way keeps to the line wherever the hand goes. */
@@ -772,7 +771,6 @@ let renderWeek;
   SCULPTURE_SHOTS["plan-stripes"] = { az: 0, el: 0, ty: 79, d: 700, sx: .4, sy: .52, fov: 34 };
   Stages.register("plan", {
     arrive() {
-      away = false;
       // A reload opens where the user was; any other arrival starts at the hours, a week already built or not (the footer's index reaches it).
       const at = /^(?:s([01])|d([A-Z]{3}))$/.exec(Stages.at || "");
       Object.assign(ui, { step: 0, hoverDay: null, front: null, hoverEx: -1, moveHover: null, notes: false, open: null, preview: null, peek: null });
@@ -792,6 +790,6 @@ let renderWeek;
     },
     onNext() { walk(1); return true; },
     onBack() { if (walk(-1)) return true; },
-    rest() { away = true; emptyCanvases(cv); }
+    rest() { emptyCanvases(cv); }
   });
 })();

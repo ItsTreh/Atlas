@@ -79,11 +79,17 @@ const Stages = {
    *   wheel()       false while the stage needs the wheel for itself
    *   focus()       the element to focus once it is shown
    *   rest()        another stage has landed: give back what only showing
-   *                 this one needs (its canvases), until arrive()
+   *                 this one needs (its canvases)
    */
   register(name, view) { this.views[name] = view; },
 
   get root() { return $("atlas"); },
+  /**
+   * False while the camera travels and the stage's own canvases are still
+   * clear (css: [data-shown]): a frame drawn then is seen by nobody, and
+   * slows the move.
+   */
+  get seen() { return this.phase !== "moving" || "shown" in this.root.dataset; },
   get narrow() { return matchMedia(STAGE_NARROW).matches; },
   get wide() { return matchMedia("(min-width: 1240px)").matches; },
   get still() { return matchMedia("(prefers-reduced-motion: reduce)").matches; },
@@ -264,7 +270,8 @@ const Stages = {
    */
   landed() {
     this.remember();
-    for (const name of Object.keys(this.views)) if (name !== this.current) this.call("rest", name);
+    // Once the last of it has faded (.25 s, css: the stages' canvases).
+    setTimeout(() => { for (const name of Object.keys(this.views)) if (name !== this.current) this.call("rest", name); }, STAGE_TIMING.out);
     const active = document.activeElement;
     const lost = !active || active === document.body || !active.isConnected ||
       !!active.closest(".stage:not(.is-current)") || active.offsetParent === null;
