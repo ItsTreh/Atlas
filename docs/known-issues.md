@@ -16,6 +16,19 @@ looks a little is brought to Tred, not dropped.
 
 ## Open
 
+- **For Tred to decide: draw only the side of the body that faces you**
+  (2026-12-30). 25 to 36 % off every drawing of the body (78 to 52 ms on the
+  software GPU). In a 2880 × 1800 picture 162 pixels change by more than 8
+  levels: dark specks along the neck's cut and the outline go away. The
+  outline itself stays. One line in `js/anatomy-sculpture.js`.
+- **For Tred to decide: ATLAS open in two tabs** (2026-12-30, every browser).
+  Each tab saves everything it holds, so a change in the older tab puts back
+  its own muscles, meals and measure over what the newer one saved. Should a
+  tab take up what another saved when it is come back to, or say so?
+- **For Tred to decide: the drawing techniques no longer chosen between**
+  (2026-12-30). Nothing calls `setTechnique` or `setCast`
+  (`js/anatomy-sculpture.js`, `tests/sculpture-technique.test.js`);
+  `docs/redesign.md` keeps them until the direction is accepted. Is it?
 - **First visit on the web: the screen is empty until every script has
   arrived** (2026-12-24). About 1.9 s at 10 Mbit/s, longer on a slow phone
   connection. The ATLAS title could show at once and the sculpture fade in
@@ -52,6 +65,9 @@ looks a little is brought to Tred, not dropped.
 
 ## Fixed
 
+- **With the keyboard, "Hide calories" lost your place** (this PR, 2026-12-30),
+  as did every press that changed what stands above its own button on Measure,
+  Nutrition or the Week plan, and on the phone page with a screen reader.
 - **Performance check: the breathing selection on Targets** (PR #164,
   2026-12-12): measured and optimized (this PR). The breathing alone now
   draws about 30 times a second instead of every frame, with the sway's
