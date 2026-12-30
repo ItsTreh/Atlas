@@ -235,6 +235,8 @@ class SoftGround {
     return [(R[0] * v[0] - F[0] / flat * v[2]) / l, v[1] / l, (R[2] * v[0] - F[2] / flat * v[2]) / l];
   }
   size(W, H) { const c = this.canvas; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } }
+  /** Nothing to see: wipes the picture and keeps everything, so it costs nothing in the middle of a move. */
+  clear() { if (!this.ready) return; const gl = this.gl; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
   /** Nothing to see until the next press: gives back the drawing and the ground, and keeps the programs. */
   rest() {
     this.size(0, 0);

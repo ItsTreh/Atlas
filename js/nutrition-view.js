@@ -307,7 +307,7 @@
       const cb = this.canvas(backC), cf = this.canvas(frontC), ground = this.walked || made ? softGround() : null;
       if (ground && (this.walked || this.pressed)) {
         if (this.walked !== this.pressed) { ground.press(this.prints || [], WALK.box()); this.pressed = this.walked; }
-        if (this.walked) ground.see(this.V, [...this.o, this.sf], backC.width, backC.height, this.c.dark); else ground.rest();
+        if (this.walked) ground.see(this.V, [...this.o, this.sf], backC.width, backC.height, this.c.dark); else ground.clear();
       }
       this.shadow(cb);
       const far = this.bands.slice().sort((p, q) => p.z - q.z);

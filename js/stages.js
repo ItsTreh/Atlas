@@ -37,8 +37,9 @@ const STAGE_NAMES = { targets: "Targets", measure: "Measure", nutrition: "Nutrit
 const STAGE_NUMERALS = { targets: "I", measure: "II", nutrition: "III", plan: "IV" };
 
 /* Phase lengths in ms; with reduced motion, just long enough to swap.
-   `landBy` is the longest a change waits for the camera to land. */
-const STAGE_TIMING = { out: 300, settle: 1250, outStill: 60, settleStill: 120, landBy: 5000 };
+   `landBy` is the longest a change waits for the camera to land; `rest`, how
+   long after it the stages that were left give back what they hold. */
+const STAGE_TIMING = { out: 300, settle: 1250, outStill: 60, settleStill: 120, landBy: 5000, rest: 2500 };
 
 /* The wheel: how far (deltaY, summed while the gestures keep coming within
    `gap` ms) counts as meaning it, and how long after a pane scrolled the
@@ -269,8 +270,9 @@ const Stages = {
    * the new screen when it was left behind on the old one.
    */
   landed() {
-    // The stage that was left rests once the last of it has faded (.25 s, css: the stages' canvases).
-    setTimeout(() => { for (const name of Object.keys(this.views)) if (name !== this.current) this.call("rest", name); }, STAGE_TIMING.out);
+    // The stages that were left rest once the new one stands still: giving a canvas back waits for all the
+    // graphics card has yet to draw, half a second on a slow one. If the user moves on before, the next landing does it.
+    setTimeout(() => { if (this.phase === "idle") for (const name of Object.keys(this.views)) if (name !== this.current) this.call("rest", name); }, STAGE_TIMING.rest);
     this.remember();
     const active = document.activeElement;
     const lost = !active || active === document.body || !active.isConnected ||
