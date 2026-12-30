@@ -175,7 +175,7 @@ const Portraits = (() => {
       u = a.length ? "Back to " + q : r.length > 1 ? "Bring them back" : "Bring it back";
     } else if (n) t = "Your own selection.";
     const plain = src.kind === "program";
-    quietAt = 0; put(what, t); put(undo, u); undo.hidden = plain; hint.hidden = !plain; put(hint, "Swipe up to go on.");
+    quietAt = 0; put(what, t); put(undo, u); if (plain && undo === document.activeElement) { title.tabIndex = -1; title.focus({ preventScroll: true }); } undo.hidden = plain; hint.hidden = !plain; put(hint, "Swipe up to go on.");
     put(onward, n ? "Go on with " + COUNT[n] : "Choose at least one muscle to go on");
     for (const b of el.querySelectorAll("[data-id]")) b.setAttribute("aria-pressed", String(chosen.has(b.dataset.id)));
   }
