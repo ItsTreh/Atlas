@@ -156,7 +156,10 @@ class SoftGround {
     };
     const bytes = Uint8Array.from(atob(S.data), c => c.charCodeAt(0));
     this.soleMap = texture(gl.R16F, S.w, S.h, gl.RED, gl.FLOAT, Float32Array.from(new Uint16Array(bytes.buffer), v => v / 65535 * S.most), gl.LINEAR);
-    this.map = texture(gl.RG16F, this.cells, this.cells, gl.RG, gl.HALF_FLOAT, null, gl.LINEAR_MIPMAP_LINEAR); this.mapAt = target(this.map);
+    // The ground itself is up to 90 MB of the graphics card: held from the first press until rest().
+    this.map = null;
+    this.lay = () => { this.map = texture(gl.RG16F, this.cells, this.cells, gl.RG, gl.HALF_FLOAT, null, gl.LINEAR_MIPMAP_LINEAR); this.mapAt = target(this.map); };
+    this.lay();
     this.wear = texture(gl.R16F, 256, 256, gl.RED, gl.HALF_FLOAT, null, gl.LINEAR); this.wearAt = target(this.wear);
     const early = this.begun && !gl.isContextLost() ? this.begun.programs : []; this.begun = null;      // a context given back wants new ones
     [this.pressing, this.wearing, this.seeing] = GROUND_PROGRAMS.map(([v, f], i) => this.program(early[i] || SoftGround.start(gl, v, f)));
@@ -175,6 +178,7 @@ class SoftGround {
   press(prints, box) {
     if (!this.ready) return;
     const gl = this.gl, S = this.sole, on = prints.filter(p => p.a > .01), rows = depth => new Float32Array(on.flatMap(p => [p.x, p.z, p.hx, p.hz, p.left ? 1 : -1, depth(p) * p.a]));
+    if (!this.map) this.lay();
     this.box = box;
     gl.bindVertexArray(this.printsOf); gl.bindBuffer(gl.ARRAY_BUFFER, this.prints);
     for (const [i, size, from] of [[0, 4, 0], [1, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 24, from); gl.vertexAttribDivisor(i, 1); }
@@ -194,7 +198,7 @@ class SoftGround {
 
   /** Films it into a W x H canvas through MEASURE_RING.view(). `plate` is [left, top, scale] in canvas px. */
   see(view, plate, W, H, dark) {
-    if (!this.ready || !this.box) return;
+    if (!this.ready || !this.box || !this.map) return;
     const gl = this.gl, { p, u } = this.seeing;
     this.size(W, H);
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -211,5 +215,10 @@ class SoftGround {
     return [(R[0] * v[0] - F[0] / flat * v[2]) / l, v[1] / l, (R[2] * v[0] - F[2] / flat * v[2]) / l];
   }
   size(W, H) { const c = this.canvas; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } }
-  clear() { if (!this.ready) return; const gl = this.gl; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  /** Nothing to see until the next press: gives back the drawing and the ground, and keeps the programs. */
+  rest() {
+    this.size(0, 0);
+    if (!this.ready || !this.map) return;
+    this.gl.deleteFramebuffer(this.mapAt); this.gl.deleteTexture(this.map); this.map = this.mapAt = null;
+  }
 }

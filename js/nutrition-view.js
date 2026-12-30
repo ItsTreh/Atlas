@@ -73,7 +73,7 @@
   const groundC = layer(), backC = layer(), frontC = layer();
   mount.before(groundC); mount.before(backC); mount.after(frontC);
   /* The ground, made the first time it is walked on; null where the browser can't, or the sole is missing (ASSETS-LICENSE.md). Then the step is its words and the figure. */
-  let made;
+  let made, away = false;   // away: another stage has landed, and the canvases are given back
   function softGround() {
     if (made !== undefined) return made;
     // Twice as fine where the screen shows more than about one and a half cells of the coarser one.
@@ -299,10 +299,11 @@
         this.bands.map(b => [b.key, b.hue, b.on, b.i, b.name, b.hour, b.kcal, b.th, b.z, b.r, b.sp, b.yaw]));
     },
     draw() {
+      if (away) return;
       const cb = this.canvas(backC), cf = this.canvas(frontC), ground = this.walked || made ? softGround() : null;
       if (ground && (this.walked || this.pressed)) {
         if (this.walked !== this.pressed) { ground.press(this.prints || [], WALK.box()); this.pressed = this.walked; }
-        if (this.walked) ground.see(this.V, [...this.o, this.sf], backC.width, backC.height, this.c.dark); else ground.clear();
+        if (this.walked) ground.see(this.V, [...this.o, this.sf], backC.width, backC.height, this.c.dark); else ground.rest();
       }
       this.shadow(cb);
       const far = this.bands.slice().sort((p, q) => p.z - q.z);
@@ -620,6 +621,7 @@
   SCULPTURE_SHOTS["nutrition-arch"] = { az: 0, el: 0, ty: 80, d: 700, sx: .647, sy: .7, fov: 34 };
   Stages.register("nutrition", {
     arrive() {
+      away = false;
       const at = /^s(-?\d+)$/.exec(Stages.at || "");
       Object.assign(ui, { step: at ? clamp(+at[1], firstStep(), lastStep()) : Stages.from === "plan" ? lastStep() : firstStep(), sum: false, make: false, hoverGoal: null, hoverMove: null, food: -1, note: "" });
     },
@@ -639,6 +641,7 @@
     },
     onNext() { if (ui.step < lastStep()) { go(ui.step + 1); return true; } takeUp(); },
     onSkip() { takeUp(false); },
-    onBack() { if (ui.step > firstStep()) { go(ui.step - 1); return true; } }
+    onBack() { if (ui.step > firstStep()) { go(ui.step - 1); return true; } },
+    rest() { away = true; emptyCanvases(backC, frontC); if (made) made.rest(); R.pressed = null; }
   });
 })();

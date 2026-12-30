@@ -370,6 +370,7 @@
         this.rotP, this.ph1, this.ph2, this.rest, this.fl, this.cam);
     },
     draw() {
+      if (away) return;
       this.palette();
       this.cb = this.canvas(backC); this.cf = this.canvas(frontC);
       this.hits = { band: [], stops: [], arcs: [] };
@@ -628,10 +629,10 @@
   /* The camera a change of stage travels to; filmAt moves its end onto the room's camera as it goes. */
   SCULPTURE_SHOTS["measure-plate"] = { az: -9, el: -5, ty: 79, d: 480, sx: .34, sy: .52, fov: 34 };
   SCULPTURE_SHOTS["measure"] = SCULPTURE_SHOTS["targets-front"];
-  let from = null, openAt = null;
+  let from = null, openAt = null, away = false;   // away: another stage has landed, and the canvases are given back
 
   Stages.register("measure", {
-    arrive() { from = Stages.from; openAt = ["four", "mark", "seal", "dial"].includes(Stages.at) ? "rest" : Stages.at; },
+    arrive() { away = false; from = Stages.from; openAt = ["four", "mark", "seal", "dial"].includes(Stages.at) ? "rest" : Stages.at; },
     enter() {
       // Stepping back from Nutrition lands on the sum; any other arrival starts at the first fact still to give.
       const firstMissing = () => { const i = KEYS.findIndex(k => room.stored(k) == null); return i < 0 ? 4 : i; };
@@ -661,6 +662,7 @@
     },
     onNext() { if (ui.step < STEPS.length - 1) room.go(ui.step + 1); else if (!Stages.busy) Stages.go("nutrition"); return true; },
     onBack() { if (ui.step > 0) room.go(ui.step - 1); else Stages.go("targets"); return true; },
-    onSkip() { Stages.go("nutrition"); return true; }
+    onSkip() { Stages.go("nutrition"); return true; },
+    rest() { away = true; emptyCanvases(backC, frontC); }
   });
 })();

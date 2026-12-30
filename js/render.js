@@ -60,6 +60,14 @@ function sessionMinutes(session) {
 const frameKey = (...parts) => JSON.stringify(parts, (k, v) => typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
 
 /**
+ * Gives back what canvases hold: at two pixels a point, each one the size of
+ * the screen is tens of megabytes, kept (and carried through every frame) for
+ * as long as it has its size, shown or not. Whatever draws on them next gives
+ * them their size again.
+ */
+const emptyCanvases = (...canvases) => { for (const c of canvases) if (c.width || c.height) c.width = c.height = 0; };
+
+/**
  * Brings `el`'s children in line with `html`, keeping every element that
  * is still there: a button keeps its focus, a bar its transition.
  */

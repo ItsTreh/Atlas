@@ -78,6 +78,8 @@ const Stages = {
    *   onBack(), onNext(), onSkip()   what those do, default the stages either side
    *   wheel()       false while the stage needs the wheel for itself
    *   focus()       the element to focus once it is shown
+   *   rest()        another stage has landed: give back what only showing
+   *                 this one needs (its canvases), until arrive()
    */
   register(name, view) { this.views[name] = view; },
 
@@ -262,6 +264,7 @@ const Stages = {
    */
   landed() {
     this.remember();
+    for (const name of Object.keys(this.views)) if (name !== this.current) this.call("rest", name);
     const active = document.activeElement;
     const lost = !active || active === document.body || !active.isConnected ||
       !!active.closest(".stage:not(.is-current)") || active.offsetParent === null;
