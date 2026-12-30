@@ -269,9 +269,9 @@ const Stages = {
    * the new screen when it was left behind on the old one.
    */
   landed() {
-    this.remember();
-    // Once the last of it has faded (.25 s, css: the stages' canvases).
+    // The stage that was left rests once the last of it has faded (.25 s, css: the stages' canvases).
     setTimeout(() => { for (const name of Object.keys(this.views)) if (name !== this.current) this.call("rest", name); }, STAGE_TIMING.out);
+    this.remember();
     const active = document.activeElement;
     const lost = !active || active === document.body || !active.isConnected ||
       !!active.closest(".stage:not(.is-current)") || active.offsetParent === null;
