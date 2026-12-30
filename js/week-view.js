@@ -404,7 +404,7 @@ let renderWeek;
         line && [b.sa, b.told, b.fams, b.name, this.ha, this.tags, [this.rise, b.off, b.s0, b.s1, this.sw, this.e0, this.e1, this.hx, ...b.wire.w].map(v => v * 100)],
         arcs && [this.lead, D.map(d => [isOff(d), H.runs(routine, d), (W.meals[d] || []).map(m => [m.hour, m.name])]), this.p.map(p => ({ ...p, v: 0, x: 0 }))], day && ui.day);
     },
-    draw() { const c = this.canvas(); this.stripes(c); this.shadow(c); this.large(c); for (const p of this.p) this.lane(c, p); this.hours(c); },
+    draw() { if (!live() || !Stages.seen) { drawn = ""; return; } const c = this.canvas(); this.stripes(c); this.shadow(c); this.large(c); for (const p of this.p) this.lane(c, p); this.hours(c); },
 
     /* ------------------------------- the hand ------------------------------- */
     /* The hour a point of the plate is over, when it is on the line. A stroke under way keeps to the line wherever the hand goes. */
@@ -789,6 +789,7 @@ let renderWeek;
       return { back: s === 0 ? "Nutrition" : s === 1 ? "Your hours" : days[i - 1] || "Your week", next: s === 0 ? (rebuild() ? "Build your week" : "Your week") : s === 1 ? days[0] || "" : days[i + 1] || "", hint: s < 2 ? "or scroll" : "" };
     },
     onNext() { walk(1); return true; },
-    onBack() { if (walk(-1)) return true; }
+    onBack() { if (walk(-1)) return true; },
+    rest() { emptyCanvases(cv); }
   });
 })();

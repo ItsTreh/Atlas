@@ -60,10 +60,27 @@ function sessionMinutes(session) {
 const frameKey = (...parts) => JSON.stringify(parts, (k, v) => typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
 
 /**
+ * Gives back what canvases hold: at two pixels a point, each one the size of
+ * the screen is tens of megabytes, kept (and carried through every frame) for
+ * as long as it has its size, shown or not. Whatever draws on them next gives
+ * them their size again.
+ */
+const emptyCanvases = (...canvases) => { for (const c of canvases) if (c.width || c.height) c.width = c.height = 0; };
+
+/* What a control is, wherever it stands: two buttons of the same press are the same button. */
+const PRESS_KEYS = ["act", "k", "i", "j", "d", "v"];
+const samePress = (a, b) => PRESS_KEYS.every(k => a[k] === b[k]);
+
+/**
  * Brings `el`'s children in line with `html`, keeping every element that
- * is still there: a button keeps its focus, a bar its transition.
+ * is still there: a button keeps its focus, a bar its transition. Children
+ * are matched by their place, so where something came or went above the
+ * button in focus, the focus is taken to where that button stands now; and
+ * where it is gone with its screen, to the new one's title, as at the end of
+ * a change of stage (Stages.landed).
  */
 function morph(el, html) {
+  const held = document.activeElement, press = held && held.dataset.act && el.contains(held) ? { ...held.dataset } : null;
   const t = document.createElement("div");
   t.innerHTML = html;
   (function kids(a, b) {
@@ -81,6 +98,9 @@ function morph(el, html) {
     });
     while (a.childNodes.length > bn.length) a.lastChild.remove();
   })(el, t);
+  if (!press || (held.isConnected && samePress(held.dataset, press))) return;
+  const now = [...el.querySelectorAll("[data-act]")].find(b => samePress(b.dataset, press)) || (held.isConnected ? null : el.querySelector("h1[tabindex]"));
+  if (now) now.focus({ preventScroll: true });
 }
 
 /**

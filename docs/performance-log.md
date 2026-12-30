@@ -190,6 +190,47 @@ Measured, not changed:
 
 Tried and dropped: none.
 
+### 2026-12-30 · nightly run (PR "Nightly: the Week plan holds half the graphics memory")
+
+**Method, new.** Headless Chromium lets the processor put the page together,
+which a visitor's browser leaves to the graphics card. A headed one under
+`xvfb-run` with `--ignore-gpu-blocklist --enable-gpu-rasterization
+--use-angle=swiftshader` does it the visitor's way: use it for memory and for
+anything about layers. Memory: the PSS of each browser process, 1440 × 900 at
+2x, 7 s after the stage has landed.
+
+| | `main` | Branch |
+|---|---|---|
+| Graphics process on the Week plan, after all four stages | 1054, 1039 MB | 534, 527 MB |
+| Whole browser, same moment | 1399, 1384 MB | 882, 874 MB |
+| Nutrition usable, first visit, processor draws the page | 6.3 s ×3 | 3.4, 3.4, 3.3 s |
+| The same, graphics card (software) puts it together | 5.9, 5.8, 5.8 s | 5.1, 5.8, 5.1 s |
+| Body drawings during that move (the two setups) | 8 / 10 | 21–23 / 14–17 |
+| The footprints' ground, one frame: Chromium / WebKit / Firefox | 440–535 / 24 / 46 ms | 297–333 / 19 / 40 ms |
+
+- **Canvases of stages that were left** (six of the screen's size, and the
+  ground's map of up to 90 MB) are given back 2.5 s after the next stage has
+  landed (`rest()`, `js/stages.js`). At once, it waited half a second for what
+  the software GPU had yet to draw; after 2.5 s it takes 9 ms.
+- **A stage draws nothing until it can be seen.** Nutrition's ground was drawn
+  83 times under an invisible stage on the way in, now 26 in all.
+- **The ground's shader** leaves out noise and shadow steps that can't change
+  the result: 0 pixels differ in 16 pictures in each engine.
+- Looks: 15 pictures of a journey through all stages, 0 pixels differ.
+
+Tried and dropped:
+- Working out the group seams after the shader's early return: no gain.
+- A smaller search round each print, a lookup for the rim alone: no gain.
+- Nutrition's ground programs made in the background, as the phone does: they
+  take 15 to 30 ms here in all. A Windows driver may take far longer, so
+  measure `new SoftGround()` on a real PC before building it.
+- Waiting for the muscle under the pointer on Targets: it never waits (0
+  reads in 160 moves).
+- Fonts: about 75 KB in use. The pause after the first frame (383 ms) is
+  SwiftShader making its own programs.
+- Drawing the body's front and back in two passes: no gain. Leaving the back
+  out altogether is a gain, and Tred's to decide (`docs/known-issues.md`).
+
 ### 2026-12-21 · nightly run (PR "Nightly break-and-fix 2026-12-21")
 
 Measured on `main` at 3e7bf05 (PRs #181 and #190 still open, so neither of

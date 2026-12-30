@@ -62,13 +62,26 @@ float noise(vec2 p) {
 }
 vec2 cell(vec2 w) { return (w - uBox.xy) / uBox.z + .5; }
 float worn(vec2 t) { float s = min(texture(uWear, t).r, 1.); return 2.6 * s * s * (3. - 2. * s); }
-float ground(vec2 w, float l) {
+// How high the ground stands at w before it is roughened, and how rough it is there.
+vec2 pressed(vec2 w, float l) {
   vec2 t = cell(w);
-  if (t.x < 0. || t.y < 0. || t.x > 1. || t.y > 1.) return 0.;
+  if (t.x < 0. || t.y < 0. || t.x > 1. || t.y > 1.) return vec2(0.);
   vec2 m = textureLod(uMap, t, l).rg;
-  float s = worn(t), h = m.r - m.g * smoothstep(-1.4, -.1, m.r) - s, near = clamp(-m.r * .6 - m.g * 2. + s * .5, 0., 1.);
-  // Ground that was stepped on is never quite smooth.
-  return near > 0. ? h + near * (noise(w * .3) * .3 + noise(w * 1.1) * .1 + noise(w * 3.6) * .035) : h;
+  float s = worn(t);
+  return vec2(m.r - m.g * smoothstep(-1.4, -.1, m.r) - s, clamp(-m.r * .6 - m.g * 2. + s * .5, 0., 1.));
+}
+// Ground that was stepped on is never quite smooth: up to ROUGH higher or lower.
+float rough(vec2 w, vec2 g) { return g.y > 0. ? g.x + g.y * (noise(w * .3) * .3 + noise(w * 1.1) * .1 + noise(w * 3.6) * .035) : g.x; }
+float ground(vec2 w, float l) { return rough(w, pressed(w, l)); }
+/* Most of the work is asking whether a point is under the ground, and the
+   roughness is most of that: it is worked out only where it could change the
+   answer. No ground stands higher than TOP (a rim is at most a fifth of the
+   deepest print: tests/soft-ground.test.js). */
+const float ROUGH = .22, TOP = .9;
+bool under(vec3 q) {
+  if (q.y > TOP) return false;
+  vec2 g = pressed(q.xz, 0.);
+  return abs(q.y - g.x) > ROUGH * g.y ? q.y < g.x : q.y < rough(q.xz, g);
 }
 void main() {
   vec2 p = vec2((gl_FragCoord.x - uPlate.x) / uPlate.z, (uPlate.w - gl_FragCoord.y - uPlate.y) / uPlate.z);
@@ -81,15 +94,22 @@ void main() {
   if (-about.r - about.g < 1e-4 && worn(flat0) < 1e-3) discard;
 
   float t0 = (1.2 - uEye.y) / d.y, t1 = (-6.5 - uEye.y) / d.y, st = (t1 - t0) / 40., t = t0; vec3 q;
-  for (int i = 0; i < 40; i++) { q = uEye + d * t; if (q.y < ground(q.xz, 0.)) break; t += st; }
+  for (int i = 0; i < 40; i++) { q = uEye + d * t; if (under(q)) break; t += st; }
   float a = t - st, b = t;
-  for (int i = 0; i < 6; i++) { float m = (a + b) * .5; q = uEye + d * m; if (q.y < ground(q.xz, 0.)) b = m; else a = m; }
+  for (int i = 0; i < 6; i++) { float m = (a + b) * .5; q = uEye + d * m; if (under(q)) b = m; else a = m; }
   q = uEye + d * b;
   float h = ground(q.xz, 0.), e = max(b / uLens.z / uPlate.z, .16) * 1.1, l = log2(max(1., e / 1.1 * uCells / uBox.z));
   vec3 n = normalize(vec3(ground(q.xz - vec2(e, 0), l) - ground(q.xz + vec2(e, 0), l), 2. * e, ground(q.xz - vec2(0, e), l) - ground(q.xz + vec2(0, e), l)));
 
   float lit = 1.;
-  for (int i = 1; i <= 22; i++) { float s = float(i) * float(i) * .035 + .12; vec3 r = q + uLight * s; lit = min(lit, 1. - clamp((ground(r.xz, 1.) - r.y) / (.07 + s * .12), 0., 1.)); }
+  for (int i = 1; i <= 22; i++) {
+    float s = float(i) * float(i) * .035 + .12, soft = .07 + s * .12; vec3 r = q + uLight * s;
+    if (r.y > TOP) break;                                    // over everything, and rising
+    vec2 g = pressed(r.xz, 1.);
+    if (g.x + ROUGH * g.y < r.y) continue;                         // in the light here, however rough
+    if (g.x - ROUGH * g.y - r.y > soft) { lit = 0.; break; }       // in the dark, and it can't get darker
+    lit = min(lit, 1. - clamp((rough(r.xz, g) - r.y) / soft, 0., 1.));
+  }
   float wide = log2(uCells / uBox.z);   // the levels a cell is about 6 cm and 2 cm at
   float open = 1. - clamp((ground(q.xz, wide + 2.57) - h) * .16, 0., .42) - clamp((ground(q.xz, wide + 1.07) - h) * .14, 0., .3);
   float k = max(0., dot(n, uLight)) / uLight.y, v = (.44 * (.6 + .4 * n.y) + .56 * k * lit) * open - 1.;
@@ -156,7 +176,10 @@ class SoftGround {
     };
     const bytes = Uint8Array.from(atob(S.data), c => c.charCodeAt(0));
     this.soleMap = texture(gl.R16F, S.w, S.h, gl.RED, gl.FLOAT, Float32Array.from(new Uint16Array(bytes.buffer), v => v / 65535 * S.most), gl.LINEAR);
-    this.map = texture(gl.RG16F, this.cells, this.cells, gl.RG, gl.HALF_FLOAT, null, gl.LINEAR_MIPMAP_LINEAR); this.mapAt = target(this.map);
+    // The ground itself is up to 90 MB of the graphics card: held from the first press until rest().
+    this.map = null;
+    this.lay = () => { this.map = texture(gl.RG16F, this.cells, this.cells, gl.RG, gl.HALF_FLOAT, null, gl.LINEAR_MIPMAP_LINEAR); this.mapAt = target(this.map); };
+    this.lay();
     this.wear = texture(gl.R16F, 256, 256, gl.RED, gl.HALF_FLOAT, null, gl.LINEAR); this.wearAt = target(this.wear);
     const early = this.begun && !gl.isContextLost() ? this.begun.programs : []; this.begun = null;      // a context given back wants new ones
     [this.pressing, this.wearing, this.seeing] = GROUND_PROGRAMS.map(([v, f], i) => this.program(early[i] || SoftGround.start(gl, v, f)));
@@ -175,6 +198,7 @@ class SoftGround {
   press(prints, box) {
     if (!this.ready) return;
     const gl = this.gl, S = this.sole, on = prints.filter(p => p.a > .01), rows = depth => new Float32Array(on.flatMap(p => [p.x, p.z, p.hx, p.hz, p.left ? 1 : -1, depth(p) * p.a]));
+    if (!this.map) this.lay();
     this.box = box;
     gl.bindVertexArray(this.printsOf); gl.bindBuffer(gl.ARRAY_BUFFER, this.prints);
     for (const [i, size, from] of [[0, 4, 0], [1, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 24, from); gl.vertexAttribDivisor(i, 1); }
@@ -194,7 +218,7 @@ class SoftGround {
 
   /** Films it into a W x H canvas through MEASURE_RING.view(). `plate` is [left, top, scale] in canvas px. */
   see(view, plate, W, H, dark) {
-    if (!this.ready || !this.box) return;
+    if (!this.ready || !this.box || !this.map) return;
     const gl = this.gl, { p, u } = this.seeing;
     this.size(W, H);
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -211,5 +235,12 @@ class SoftGround {
     return [(R[0] * v[0] - F[0] / flat * v[2]) / l, v[1] / l, (R[2] * v[0] - F[2] / flat * v[2]) / l];
   }
   size(W, H) { const c = this.canvas; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } }
+  /** Nothing to see: wipes the picture and keeps everything, so it costs nothing in the middle of a move. */
   clear() { if (!this.ready) return; const gl = this.gl; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  /** Nothing to see until the next press: gives back the drawing and the ground, and keeps the programs. */
+  rest() {
+    this.size(0, 0);
+    if (!this.ready || !this.map) return;
+    this.gl.deleteFramebuffer(this.mapAt); this.gl.deleteTexture(this.map); this.map = this.mapAt = null;
+  }
 }

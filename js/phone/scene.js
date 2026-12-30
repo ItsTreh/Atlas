@@ -135,12 +135,12 @@ const Scene = (() => {
 
   /* ----------------------------------- words --------------------------------- */
   /* One card at a time: the old one goes, the new one comes once `wait` has passed. */
-  let card = null;
+  let card = null, orphan = null;      // a card with the focus on it that went before there was another: the next one takes it on
   function say(html, cls = "", wait = 260) {
     wake(4);
     const old = card, now = document.createElement("section");
     if (old) { old.classList.add("out"); old.inert = true; setTimeout(() => old.remove(), 420); }
-    const had = old && old.contains(document.activeElement);
+    const at = document.activeElement, had = old && old.contains(at) || orphan && (at === document.body || orphan.contains(at)); orphan = null;
     now.className = "rm-s pre " + cls; now.innerHTML = html; el.appendChild(now); card = now; fitTitles(now); hands();
     if (had) { const t = now.querySelector("h1") || now.querySelector("p"); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } }      // the focus goes on with the words
     const come = () => { void now.offsetWidth; now.classList.remove("pre"); };
@@ -168,7 +168,7 @@ const Scene = (() => {
     const key = [cls, html, W, H, document.fonts.status].join("|"); if (setBefore.has(key)) return false; if (setBefore.size > 80) setBefore.clear(); setBefore.add(key);
     const box = document.createElement("section"); box.className = "rm-s pre " + cls; box.style.visibility = "hidden"; box.innerHTML = html; el.appendChild(box); fitTitles(box); if (more) more(box); void box.offsetHeight; box.remove(); return true;
   }
-  const quiet = () => { wake(4); if (card) { const old = card; card = null; old.classList.add("out"); setTimeout(() => old.remove(), 420); } };
+  const quiet = () => { wake(4); if (card) { const old = card; card = null; orphan = old.contains(document.activeElement) ? old : null; old.classList.add("out"); setTimeout(() => old.remove(), 420); } };
   /* What can be touched among the words: anything with data-act, its nearest one. */
   function hit(x, y, pad = 11) {
     let best = null, d = Infinity;
@@ -189,8 +189,16 @@ const Scene = (() => {
   }
   /* Changes a word where it stands, so that the finger on it keeps it. */
   function put(name, html) { for (const b of (card || el).querySelectorAll('[data-act="' + name + '"]')) if (b.innerHTML !== html && b.firstElementChild?.innerHTML !== html) b.innerHTML = '<span class="rm-w">' + html + "</span>"; }
-  const press = b => { if (b && room() && room().act) room().act(b.dataset.act, b); };
-  el.addEventListener("click", e => { const b = handOf(e), k = b && b.type === "button" && b.dataset.hand; if (k) return k === "next" ? go(1) : k === "back" ? go(-1) : room().hand(k); if (e.detail === 0) press(e.target.closest("[data-act]")); });      // the keyboard's way, and a screen reader's; a finger's is hit()
+  /* A press can set again the words its own button stands in: whoever pressed it with a keyboard or a screen reader is on it still, or on the title where it is gone. */
+  function keep(b, fn) {
+    const q = b.dataset.act ? '[data-act="' + b.dataset.act + '"]' : '[data-hand="' + b.dataset.hand + '"]', had = b === document.activeElement, i = had && card ? [...card.querySelectorAll(q)].indexOf(b) : -1;
+    fn();
+    if (!had || !card || document.activeElement !== document.body) return;
+    const all = card.querySelectorAll(q), to = all[i] || all[0] || card.querySelector("h1") || card.querySelector("p");
+    if (to) { if (to.tabIndex < 0) to.tabIndex = -1; to.focus({ preventScroll: true }); }
+  }
+  const press = b => { if (b && room() && room().act) keep(b, () => room().act(b.dataset.act, b)); };
+  el.addEventListener("click", e => { const b = handOf(e), k = b && b.type === "button" && b.dataset.hand; if (k) return keep(b, () => k === "next" ? go(1) : k === "back" ? go(-1) : room().hand(k)); if (e.detail === 0) press(e.target.closest("[data-act]")); });      // the keyboard's way, and a screen reader's; a finger's is hit()
   el.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("span[data-act]")) { e.preventDefault(); e.stopPropagation(); press(e.target); } });
 
   /* A page of words: the room goes down out of sight and it takes the screen. A swipe goes on down a long one; the next closes it. */

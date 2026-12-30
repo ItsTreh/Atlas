@@ -21,6 +21,19 @@ looks a little is brought to Tred, not dropped.
   connection. The ATLAS title could show at once and the sculpture fade in
   when it is ready. How that looks is a design call: Tred decides it before
   it is built.
+- **For Tred to decide: draw only the side of the body that faces you**
+  (2026-12-30). 25 to 36 % off every drawing of the body (78 to 52 ms on the
+  software GPU). In a 2880 × 1800 picture 162 pixels change by more than 8
+  levels: dark specks along the neck's cut and the outline go away. The
+  outline itself stays. One line in `js/anatomy-sculpture.js`.
+- **For Tred to decide: ATLAS open in two tabs** (2026-12-30, every browser).
+  Each tab saves everything it holds, so a change in the older tab puts back
+  its own muscles, meals and measure over what the newer one saved. Should a
+  tab take up what another saved when it is come back to, or say so?
+- **For Tred to decide: the drawing techniques no longer chosen between**
+  (2026-12-30). Nothing calls `setTechnique` or `setCast`
+  (`js/anatomy-sculpture.js`, `tests/sculpture-technique.test.js`);
+  `docs/redesign.md` keeps them until the direction is accepted. Is it?
 - **Refine on the body: "The front" and "The back" only click on parts of
   their text** (Tred, 2026-12-13). On Targets, in the Refine step, the two
   side buttons (`.rf-f` in `js/targets-muscles.js`) don't react across their

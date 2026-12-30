@@ -37,8 +37,9 @@ const STAGE_NAMES = { targets: "Targets", measure: "Measure", nutrition: "Nutrit
 const STAGE_NUMERALS = { targets: "I", measure: "II", nutrition: "III", plan: "IV" };
 
 /* Phase lengths in ms; with reduced motion, just long enough to swap.
-   `landBy` is the longest a change waits for the camera to land. */
-const STAGE_TIMING = { out: 300, settle: 1250, outStill: 60, settleStill: 120, landBy: 5000 };
+   `landBy` is the longest a change waits for the camera to land; `rest`, how
+   long after it the stages that were left give back what they hold. */
+const STAGE_TIMING = { out: 300, settle: 1250, outStill: 60, settleStill: 120, landBy: 5000, rest: 2500 };
 
 /* The wheel: how far (deltaY, summed while the gestures keep coming within
    `gap` ms) counts as meaning it, and how long after a pane scrolled the
@@ -78,10 +79,18 @@ const Stages = {
    *   onBack(), onNext(), onSkip()   what those do, default the stages either side
    *   wheel()       false while the stage needs the wheel for itself
    *   focus()       the element to focus once it is shown
+   *   rest()        another stage has landed: give back what only showing
+   *                 this one needs (its canvases)
    */
   register(name, view) { this.views[name] = view; },
 
   get root() { return $("atlas"); },
+  /**
+   * False while the camera travels and the stage's own canvases are still
+   * clear (css: [data-shown]): a frame drawn then is seen by nobody, and
+   * slows the move.
+   */
+  get seen() { return this.phase !== "moving" || "shown" in this.root.dataset; },
   get narrow() { return matchMedia(STAGE_NARROW).matches; },
   get wide() { return matchMedia("(min-width: 1240px)").matches; },
   get still() { return matchMedia("(prefers-reduced-motion: reduce)").matches; },
@@ -261,6 +270,9 @@ const Stages = {
    * the new screen when it was left behind on the old one.
    */
   landed() {
+    // The stages that were left rest once the new one stands still: giving a canvas back waits for all the
+    // graphics card has yet to draw, half a second on a slow one. If the user moves on before, the next landing does it.
+    setTimeout(() => { if (this.phase === "idle") for (const name of Object.keys(this.views)) if (name !== this.current) this.call("rest", name); }, STAGE_TIMING.rest);
     this.remember();
     const active = document.activeElement;
     const lost = !active || active === document.body || !active.isConnected ||

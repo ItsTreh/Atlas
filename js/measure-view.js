@@ -370,6 +370,7 @@
         this.rotP, this.ph1, this.ph2, this.rest, this.fl, this.cam);
     },
     draw() {
+      if (!live() || !Stages.seen) { drawn = ""; return; }
       this.palette();
       this.cb = this.canvas(backC); this.cf = this.canvas(frontC);
       this.hits = { band: [], stops: [], arcs: [] };
@@ -661,6 +662,7 @@
     },
     onNext() { if (ui.step < STEPS.length - 1) room.go(ui.step + 1); else if (!Stages.busy) Stages.go("nutrition"); return true; },
     onBack() { if (ui.step > 0) room.go(ui.step - 1); else Stages.go("targets"); return true; },
-    onSkip() { Stages.go("nutrition"); return true; }
+    onSkip() { Stages.go("nutrition"); return true; },
+    rest() { emptyCanvases(backC, frontC); }
   });
 })();

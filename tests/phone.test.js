@@ -63,6 +63,14 @@ describe("what the phone takes from the rest of the app", () => {
       expect(phone("method.js"), name).toMatch(new RegExp("\\bsculpt\\." + name + "\\b"));
     }
   });
+  test("a press by keyboard or screen reader keeps its place when the words are set again", () => {
+    // Every way in goes through keep(): a room sets the words round the button again, and the button with them.
+    const s = phone("scene.js");
+    expect(s).toMatch(/const press = b => \{[^\n]*keep\(b, \(\) => room\(\)\.act\(/);
+    expect(s).toMatch(/if \(k\) return keep\(b, \(\) =>/);
+    expect(s.match(/room\(\)\.act\(/g).length).toBe(2);      // press, and the finger that slides along a word
+  });
+
   test("the planner still has the parts scene.js remembers its weeks by, and rainbow.js its dishes", () => {
     for (const name of ["planKey", "computeWeekPlan"]) { expect(routine).toMatch(new RegExp("^  " + name + "\\(", "m")); expect(phone("scene.js")).toContain("routine." + name + "("); }
     expect(routine).toContain("this.extraDayCache = {");

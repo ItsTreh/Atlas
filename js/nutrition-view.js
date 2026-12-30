@@ -299,6 +299,11 @@
         this.bands.map(b => [b.key, b.hue, b.on, b.i, b.name, b.hour, b.kcal, b.th, b.z, b.r, b.sp, b.yaw]));
     },
     draw() {
+      if (!live() || !Stages.seen) {
+        // The ground is made meanwhile, so that its first frame seen doesn't wait for it.
+        if (live() && this.walked) softGround();
+        drawn = ""; return;
+      }
       const cb = this.canvas(backC), cf = this.canvas(frontC), ground = this.walked || made ? softGround() : null;
       if (ground && (this.walked || this.pressed)) {
         if (this.walked !== this.pressed) { ground.press(this.prints || [], WALK.box()); this.pressed = this.walked; }
@@ -639,6 +644,7 @@
     },
     onNext() { if (ui.step < lastStep()) { go(ui.step + 1); return true; } takeUp(); },
     onSkip() { takeUp(false); },
-    onBack() { if (ui.step > firstStep()) { go(ui.step - 1); return true; } }
+    onBack() { if (ui.step > firstStep()) { go(ui.step - 1); return true; } },
+    rest() { emptyCanvases(backC, frontC); if (made) made.rest(); R.pressed = null; }
   });
 })();
