@@ -79,6 +79,9 @@ looks a little is brought to Tred, not dropped.
   drawn with a background: the week's line, the chosen options, the line under
   the stage you are in, the blocks of sets. Keeping them means drawing them in
   the system's colours.
+- **For Tred to decide: keep the edits to a built week** (2027-01-01). A swapped
+  exercise, a moved session or a removed one is gone after a reload, as the
+  README says, and nothing on the page says so. Keep them, or leave it?
 - **For Tred to decide: the week printed** (2027-01-01) on A4 across loses half
   of Saturday and all of Sunday. There is no print layout.
 
