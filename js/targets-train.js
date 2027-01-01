@@ -431,7 +431,7 @@
     target = Math.max(0, Math.min(max, v));
     movedAt = performance.now();
     clearTimeout(snapTimer);
-    snapTimer = setTimeout(() => { target = snapOf(target); wake(); }, 200);
+    snapTimer = setTimeout(() => { if (Stages.held) return; target = snapOf(target); wake(); }, 200);
     wake();
   }
 

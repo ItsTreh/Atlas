@@ -496,7 +496,7 @@
     target = Math.max(0, Math.min(lim, v));
     movedAt = performance.now();
     clearTimeout(snapTimer);
-    snapTimer = setTimeout(() => { target = Math.min(limit(), keyY[nearestKey(target)]); wake(); }, 200);
+    snapTimer = setTimeout(() => { if (Stages.held) return; target = Math.min(limit(), keyY[nearestKey(target)]); wake(); }, 200);
     wake();
   }
   /* Off the reel, once a program is chosen, it ends at the program it was turned to: the page scrolls on from there. */

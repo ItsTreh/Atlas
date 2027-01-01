@@ -830,6 +830,7 @@ Stages.register("targets", {
   interactive: () => flow.sub !== "how",
   // A page takes the wheel while it can still move; at either end, the stages have it.
   wheel: () => { const doc = flowDoc(); return doc && doc.owns() ? false : undefined; },
+  follows: () => !!flowDoc(),
   focus() {
     const doc = flowDoc();
     return doc ? doc.focus() : $({ how: "how-title", focus: "targets-title", train: "train-title" }[flow.sub]);
