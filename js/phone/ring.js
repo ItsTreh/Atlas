@@ -125,7 +125,7 @@ Ring = (() => {
     field.value = ""; phone.classList.add("typing"); field.focus();
   }
   const read = () => { const t = field.value.replace(",", "."), n = t.match(/[\d.]+/g); if (!n) return null; const K = KEYS[step];
-    if (K === "stature" && imp()) { const [ft, inch] = typedFeet(field.value); return (ft * 12 + (inch || 0)) * 2.54; } return K === "stature" ? typedHeight(n[0]) : K === "mass" && imp() ? +n[0] * KG : +n[0]; };
+    return K === "stature" ? (imp() ? typedFeetCm : typedHeight)(field.value) : K === "mass" ? typedWeight(field.value, imp()) : +n[0]; };
   const LIMIT = { stature: [120, 230], mass: [30, 250], years: [14, 99] };
   field.addEventListener("input", () => { const v = read(), K = KEYS[step]; if (v != null && v >= LIMIT[K][0] && v <= LIMIT[K][1]) set(K, v); });
   function typed(keep) { if (field.hidden) return; const v = read(); if (keep && v != null && isFinite(v)) set(KEYS[step], v); field.hidden = true; phone.classList.remove("typing"); }

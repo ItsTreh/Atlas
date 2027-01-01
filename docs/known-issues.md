@@ -87,7 +87,8 @@ looks a little is brought to Tred, not dropped.
 - **A tablet turned, or a window narrowed and back, lost its place** on both of
   Targets' pages (this PR, 2027-01-01).
 - **A height typed as 1.80, 5'11 or 5.11** became the shortest allowed, or the
-  wrong one (this PR, 2027-01-01).
+  wrong one, and "154 lbs" typed where kg are asked was 154 kg (this PR,
+  2027-01-01).
 - **Nutrition read a day out with less protein than it shows** (this PR, 2027-01-01).
 - **Begin again deleted everything** when the window was left while its key was
   held (this PR, 2027-01-01).

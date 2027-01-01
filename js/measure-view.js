@@ -284,9 +284,9 @@
         // Already taken as typed: once more would read the other field off the height it made (6 ft 13 in is 7 ft 1 in) and count it twice.
         const same = this.tookFt && this.tookFt.f === f && this.tookFt.text === text; this.tookFt = null;
         if (commit && same) return;
-        const [ft0, in0] = s.cm != null ? fi(s.cm) : [5, 2], [ft, own] = f === "ft" ? typedFeet(text) : [ft0, null], inch = f === "in" ? (blank ? 0 : n) : own ?? in0;
-        if (!isFinite(ft) || !isFinite(inch)) return; const cm = (ft * 12 + inch) * 2.54; if (ok(cm, 120, 230)) { this.setState({ cm: clamp(cm, 120, 230) }); if (!commit) this.tookFt = { f, text }; }
-      } else if (f === "kg") { if (blank) { if (commit) this.setState({ kg: null }); return; } const kg = imp ? n * KG : Math.round(n * 10) / 10; if (isFinite(kg) && ok(kg, 30, 250)) this.setState({ kg: clamp(kg, 30, 250) }); }
+        const [ft0, in0] = s.cm != null ? fi(s.cm) : [5, 2], cm = f === "ft" ? typedFeetCm(text, in0) : (ft0 * 12 + (blank ? 0 : n)) * 2.54;
+        if (!isFinite(cm)) return; if (ok(cm, 120, 230)) { this.setState({ cm: clamp(cm, 120, 230) }); if (!commit) this.tookFt = { f, text }; }
+      } else if (f === "kg") { if (blank) { if (commit) this.setState({ kg: null }); return; } const kg = typedWeight(text, imp); if (isFinite(kg) && ok(kg, 30, 250)) this.setState({ kg: clamp(kg, 30, 250) }); }
       else if (f === "age") { if (blank) { if (commit) this.setState({ age: null }); return; } if (isFinite(n) && ok(n, 14, 99)) this.setState({ age: clamp(Math.round(n), 14, 99) }); }
     },
 
