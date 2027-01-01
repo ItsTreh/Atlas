@@ -472,11 +472,11 @@
 
   /* ------------------------------- the stage ------------------------------- */
   FLOW_DOCS.train = {
-    enter(from) {
+    enter(from, at) {
       if (builtKey !== keyOf()) build();
       paint(); measure();
       // From Your muscles (or a fresh arrival) the page opens at the top; back from a later stage, at the week.
-      y = target = from === "train" ? stop.week.a : 0;
+      y = target = KEYS.includes(at) ? stop[at].a : from === "train" ? stop.week.a : 0;
       cur = null; pointKey = ""; hoverRow = null;
       render(); settleFigure();
     },
@@ -485,6 +485,7 @@
       delete Stages.root.dataset.docAt;
     },
     shot: () => shots.name(nearestKey(y)).replace(/-front$/, ""),
+    at: () => nearestKey(target),
     owns: () => owns,
     atEnd: () => atEnd,
     hint: () => "Scroll down",

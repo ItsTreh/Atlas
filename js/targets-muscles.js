@@ -578,13 +578,13 @@
 
   /* ------------------------------- the stage ------------------------------- */
   FLOW_DOCS.focus = {
-    enter(from) {
+    enter(from, at) {
       resetPrograms();
       foldFor = applied();
       fold = foldFor ? PROGRAMS.indexOf(foldFor) : LAST;
       measure();
       // From Training focus the page opens at what is chosen; otherwise at the top.
-      y = target = keyY[from === "train" ? "chosen" : "intro"];
+      y = target = Math.min(limit(), keyY[at || (from === "train" ? "chosen" : "intro")]);
       turnFrom = turnGoal = 0; setTurn(0);
       cur = null;
       render(); paintRefine(); renderBoard(); settleFigure();
@@ -596,6 +596,7 @@
       delete Stages.root.dataset.docAt;
     },
     shot: () => shots.name(nearestKey(y)).replace(/-front$/, ""),
+    at: () => nearestKey(target),
     owns: () => owns,
     atEnd: () => atEnd,
     hint: () => limit() < max ? "" : "Scroll down",

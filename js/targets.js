@@ -395,8 +395,10 @@ function paintSub() {
    a phone, or with the flat SVG figure, they stay the panels above. Each
    registers here as FLOW_DOCS[movement]:
 
-     enter(from)  the movement opens as a page; `from` is the movement
-                  before it (null on a fresh arrival)
+     enter(from, at)  the movement opens as a page; `from` is the movement
+                  before it (null on a fresh arrival), `at` the part of it
+                  to open on, when only the screen's shape has changed
+     at()         the part of it in view
      leave()      it closes, or stops being a page
      shot()       the framing the camera rests on now
      owns()       true while the wheel moves the page, not the stages
@@ -407,6 +409,7 @@ const FLOW_DOCS = {};
 const DOC_FIT = 455;          // the body's height on screen is DOC_FIT / d of the viewport
 const docMount = document.querySelector("[data-anatomy-mount]");
 let docOpen = null, docFace = null;
+let docPlace = null;          // { sub, at }: where a page stood when a narrower screen closed it
 let docH = 0;                 // the viewport's height, read as a page measures itself (docRoom): read while it scrolls, it would lay the page out in every frame
 
 /** The page the movement `sub` is now, or null while it is a panel (or off stage). */
@@ -414,9 +417,15 @@ function flowDoc(sub = flow.sub) {
   return Stages.current === "targets" && docOpen === sub && flow.sub === sub ? FLOW_DOCS[sub] : null;
 }
 
-/** Opens the movement's page, after closing the one open, as the movement and the screen allow. */
-function paintDocs(from = null) {
+/**
+ * Opens the movement's page, after closing the one open, as the movement and
+ * the screen allow. `reshaped`: only the screen has changed (a tablet turned,
+ * a window narrowed), so a page comes back where it stood.
+ */
+function paintDocs(from = null, reshaped = false) {
   const want = !Stages.narrow && figure.moves && FLOW_DOCS[flow.sub] ? flow.sub : null;
+  if (!reshaped) docPlace = null;
+  else if (docOpen) docPlace = { sub: docOpen, at: FLOW_DOCS[docOpen].at() };
   if (docOpen) {
     FLOW_DOCS[docOpen].leave();
     pinGhost(null);
@@ -426,7 +435,7 @@ function paintDocs(from = null) {
   docFace = null;
   delete Stages.root.dataset.face;
   if (want) Stages.root.dataset.doc = want; else delete Stages.root.dataset.doc;
-  if (want) FLOW_DOCS[want].enter(from);
+  if (want) FLOW_DOCS[want].enter(from, docPlace && docPlace.sub === want ? docPlace.at : null);
   paintGhost();
 }
 
@@ -866,4 +875,4 @@ Stages.register("targets", {
 });
 
 /* Crossing to a phone's layout (or back) turns the pages into panels (or back). */
-matchMedia(STAGE_NARROW).addEventListener("change", () => { if (Stages.current === "targets") paintDocs(); });
+matchMedia(STAGE_NARROW).addEventListener("change", () => { if (Stages.current === "targets") paintDocs(null, true); });
