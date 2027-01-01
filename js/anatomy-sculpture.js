@@ -723,6 +723,8 @@ class AnatomySculpture {
     this.frame = requestAnimationFrame(now => {
       this.frame = 0;
       const dt = this.lastFrame ? Math.min(now - this.lastFrame, 200) : 16;
+      // A window carried to a finer screen keeps its size, and no event says so.
+      if (this.dots !== window.devicePixelRatio) { this.dots = window.devicePixelRatio; this.needsLayout = true; }
       const asked = this.asked || this.needsLayout;
       this.asked = false;
       if (this.needsLayout) { this.needsLayout = false; this.layout(); }
@@ -937,7 +939,7 @@ class AnatomySculpture {
     }
     if (this.drag || this.offTween || this.between) return;
     const c = this.cur;
-    if (c && !this.off && Object.keys(s).every(k => Math.abs(c[k] - s[k]) < 1e-5)) return;
+    if (c && !this.off && this.dots === window.devicePixelRatio && Object.keys(s).every(k => Math.abs(c[k] - s[k]) < 1e-5)) return;
     this.cur = s;
     this.off = 0;
     this.schedule();
