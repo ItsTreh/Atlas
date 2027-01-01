@@ -494,6 +494,14 @@
     ro.dataset.kind = ui.step === MOVE ? "move" : ui.step === 0 ? "goal" : ui.step === 1 ? "meals" : ui.step === end ? "day" : "meal";
     ro.dataset.side = N.side(ui.step, count()) > 0 ? "right" : "left";
     morph(ro, ui.step === MOVE ? moveHtml(n) : ui.step === 0 ? goalHtml(n) : ui.step === 1 ? mealsHtml(n) : ui.step === end ? dayHtml(n) : mealHtml(n, i));
+    keepDishes();
+  }
+  /* A new weight or program changes the numbers, and with them the dishes, before anything is pressed here:
+     they are saved as they are shown, or a reload would work the day out again from the dishes before. */
+  let kept = "";
+  function keepDishes() {
+    const now = JSON.stringify(nutrition().days.map(d => d.shown));
+    if (now !== kept && nutrition().answered) { kept = now; saveRoutine(routine); }
   }
 
   /* -------------------------------- changes --------------------------------- */

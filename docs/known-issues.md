@@ -37,6 +37,8 @@ looks a little is brought to Tred, not dropped.
   or WebKit 26.6 either: 160 real clicks each at random points across both
   words, at 1440 × 900, 1280 × 800, 1920 × 1080 and 1180 × 800, all turned
   the body. Still open: does it show on Tred's own Firefox, and where?
+  *Nightly 2027-01-01:* not reproduced at Windows' usual scales (125 % and
+  150 %) in Firefox, Chromium or WebKit either.
 - **Your week, to start: the bars don't all react to hover** (Tred,
   2026-12-13). On Targets' "Your week, to start" (`.tw-band` in
   `js/targets-train.js`), the Push, Legs and Core bars show their hover
@@ -96,6 +98,8 @@ looks a little is brought to Tred, not dropped.
   (this PR, 2027-01-01).
 - **The body stayed blurred** when the window was moved to a finer screen (this
   PR, 2027-01-01).
+- **Nutrition: a new weight, then a reload, served other dishes** than the ones
+  just shown (this PR, 2027-01-01).
 - **Phone: a screen reader was stuck on the first page,** read every digit of
   each estimate, and words no longer there (this PR, 2027-01-01).
 - **Phone: going home, or a call, turned the page** or pressed what was under
