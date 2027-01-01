@@ -242,7 +242,7 @@ js/                      ── data and logic: no page code, all tested ──
 
                          ── the figure ──
   anatomy-model-male-body.js  the sculpture, packed (generated)
-  anatomy-decode.js      unpacks it (meshoptimizer's codecs, MIT)
+  anatomy-decode.js      unpacks it (tools/anatomy/pack.js packs it)
   anatomy-regions.js     region → app muscle
   anatomy-sculpture.js   the WebGL2 renderer, its camera shots and the lamp
   anatomy-cartography.js how the traces run along the surface, unpacked from the model
