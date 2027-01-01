@@ -50,7 +50,7 @@ Focus = (() => {
   /* --------------------------------- layers -------------------------------- */
   const root = document.createElement("div");
   root.className = "fx"; root.hidden = true;
-  root.innerHTML = '<svg class="fx-let" aria-hidden="true"></svg><div class="fx-names">' + PROGRAMS.map(p => {
+  root.innerHTML = '<svg class="fx-let" aria-hidden="true"></svg><div class="fx-names" aria-hidden="true">' + PROGRAMS.map(p => {
       const w = p.name.split(" "), lines = w.length === 1 ? [p.name] : [w[0], w.slice(1).join(" ")];
       return '<div class="fx-n">' + lines.map(l => "<span>" + l.replace("&", "&amp;") + "</span>").join("") + "</div>";
     }).join("") + "</div>";
@@ -108,7 +108,7 @@ Focus = (() => {
   /* The line of a name that the next name's first line stands level with: both stand on the same ground, and one line alone is as tall as two. */
   const level = el => { const q = nameEls[nameEls.indexOf(el) + 1], l = [...el.children]; return q && (q.children.length > 1 && l.length > 1 ? l[0] : l.reduce((a, b) => b.offsetWidth > a.offsetWidth ? b : a)); };
   let peekAt = [], tallest = [], placedBy = "", turned = false;
-  const across = document.createElement("p"); across.className = "rm-across"; across.textContent = "Swipe across"; across.style.opacity = 0; phone.appendChild(across);
+  const across = document.createElement("p"); across.className = "rm-across"; across.ariaHidden = "true"; across.textContent = "Swipe across"; across.style.opacity = 0; phone.appendChild(across);
 
   /* How wide each family's band is: part of it the same for all, so its names
      can be read, the rest by how many muscles it has. The counts are written. */

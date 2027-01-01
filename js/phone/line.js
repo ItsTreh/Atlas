@@ -313,12 +313,12 @@ Line = (() => {
 
   /* -------------------------------------- words ------------------------------------ */
   /* The hours down the line: every third, and the ones a busy stretch starts and ends on. */
-  const hoursEl = document.createElement("div"); hoursEl.className = "wl-hrs"; hoursEl.innerHTML = Array.from({ length: HN + 1 }, (_, i) => "<span>" + HH(H0 + i) + "</span>").join(""); Scene.el.appendChild(hoursEl);
+  const hoursEl = document.createElement("div"); hoursEl.className = "wl-hrs"; hoursEl.ariaHidden = "true"; hoursEl.innerHTML = Array.from({ length: HN + 1 }, (_, i) => "<span>" + HH(H0 + i) + "</span>").join(""); Scene.el.appendChild(hoursEl);
   const ticks = document.createElement("div"); ticks.className = "fx-ticks wl-ticks"; ticks.style.opacity = 0; ticks.innerHTML = "<span>" + D.map(() => "<i></i>").join("") + "</span>"; Scene.el.appendChild(ticks);
 
   /* The day after the one in view stands at the edge, pale and cut off by it: there is more that way. */
-  const nextDays = D.map((d, i) => { const el = document.createElement("div"); el.className = "wl-tom"; el.textContent = NAME[d]; el.hidden = !i; Scene.el.appendChild(el); return el; });
-  const across = document.createElement("p"); across.className = "rm-across wl-across"; across.textContent = "Swipe across"; Scene.el.appendChild(across); let tomIn = 0;
+  const nextDays = D.map((d, i) => { const el = document.createElement("div"); el.className = "wl-tom"; el.ariaHidden = "true"; el.textContent = NAME[d]; el.hidden = !i; Scene.el.appendChild(el); return el; });
+  const across = document.createElement("p"); across.className = "rm-across wl-across"; across.ariaHidden = "true"; across.textContent = "Swipe across"; Scene.el.appendChild(across); let tomIn = 0;
   function tomorrow(on) {
     tomIn = near(tomIn, on ? 1 : 0, on ? 7 : 14, 1 / 60); nextDays.forEach((el, i) => { const d = i - t, a = tomIn * clamp(1.25 - Math.abs(d - 1) * 1.7, 0, 1); el.style.visibility = a < .01 ? "hidden" : ""; el.style.opacity = (a * .24).toFixed(3); el.style.transform = "translateX(" + ((d - 1) * Scene.W * .8).toFixed(1) + "px)"; });
     across.a = near(across.a || 0, on && !used.day && sel < 6 ? 1 : 0, 8, 1 / 60); across.style.opacity = across.a.toFixed(3);

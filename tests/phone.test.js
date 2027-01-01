@@ -94,3 +94,15 @@ describe("what the phone takes from the rest of the app", () => {
     week.sessionsPerWeek = 4; week.clearSlot(DayOfWeek.values[0], 18); expect(JSON.stringify(week.planKey(week.experience))).toBe(key); expect(made()).toBe(first);
   });
 });
+
+describe("what a screen reader gets", () => {
+  test("a rolling number is read as the number, not as every digit of its wheels", () => {
+    const src = read("js/phone/scene.js"), at = src.indexOf("function roll("), attrs = {};
+    const num = { dataset: {}, setAttribute(k, v) { attrs[k] = v; }, querySelectorAll: () => [] };
+    vm.runInNewContext(src.slice(at, src.indexOf("\n  }", at) + 4) + 'roll(num, "1,780")', { num });
+    expect(attrs).toEqual({ role: "img", "aria-label": "about 1,780" });
+  });
+  test("the tour and Targets can be walked by buttons", () => {
+    expect(read("phone.html")).toMatch(/id="ways"><input type="range"[^>]*aria-label="Program"><button type="button">Next<\/button><button type="button">Back<\/button>/);
+  });
+});

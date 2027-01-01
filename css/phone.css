@@ -106,7 +106,7 @@ body { -webkit-font-smoothing: antialiased; }
 .phone .words .tag { margin-top: 9px; }
 
 .words > :not(.shape) { transition: opacity .7s ease, transform .9s var(--out), filter .7s ease; }
-.words.out > :not(.shape) { opacity: 0; transform: translateY(-10px); filter: blur(6px); transition-duration: .38s, .45s, .38s; }
+.words.out > :not(.shape) { opacity: 0; transform: translateY(-10px); filter: blur(6px); visibility: hidden; transition: opacity .38s ease, transform .45s var(--out), filter .38s ease, visibility .38s; }      /* hidden once it has faded, or a screen reader goes on reading it */
 .words.pre > :not(.shape) { opacity: 0; transform: translateY(16px); filter: blur(6px); transition: none; }
 .words > :nth-child(3) { transition-delay: .1s; } .words > :nth-child(4) { transition-delay: .2s; } .words > :nth-child(5) { transition-delay: .3s; }
 .words.out > * { transition-delay: 0s !important; }
@@ -146,7 +146,8 @@ body { -webkit-font-smoothing: antialiased; }
 .rm-a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 /* The sliders and buttons that stand in for the shapes, for a keyboard or a screen reader; the title's last word is underlined while one has the focus. */
 .rm-hands, .rm-hands > * { position: absolute; left: 20px; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.rm-s.handled h1 em { text-decoration: underline 2px; text-underline-offset: .14em; }
+.rm-hands#ways { top: 50%; }
+:is(.rm-s, .phone).handled h1 em, .phone.handled :is(.words h2, .wk-t em, .fx-n span:last-child) { text-decoration: underline 2px; text-underline-offset: .14em; }
 .rm-s h1:focus, .rm-s p:focus { outline: none; }
 .rm-big { position: absolute; left: 20px; top: calc(env(safe-area-inset-top) + 10.5vh); }
 .rm-num { display: flex; width: max-content; line-height: .86; letter-spacing: -.03em; }

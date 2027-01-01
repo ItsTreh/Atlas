@@ -360,11 +360,11 @@ Rainbow = (() => {
   function openPage(name) { Scene.settle(); page = name; Scene.page(PAGES[name](), () => { page = null; words(420); }, "nu"); }
   function repage() { Scene.card.querySelector(".rm-page").innerHTML = PAGES[page](); }
 
-  const NAMES = LEVELS.map(k => { const w = ACTIVITY_LEVELS[k].label.split(" "), el = document.createElement("div"); el.className = "nu-name"; el.style.visibility = "hidden"; el.innerHTML = w.map(x => "<span>" + x + "</span>").join(""); Scene.under.appendChild(el); return el; });
+  const NAMES = LEVELS.map(k => { const w = ACTIVITY_LEVELS[k].label.split(" "), el = document.createElement("div"); el.className = "nu-name"; el.ariaHidden = "true"; el.style.visibility = "hidden"; el.innerHTML = w.map(x => "<span>" + x + "</span>").join(""); Scene.under.appendChild(el); return el; });
   const ticks = document.createElement("div"); ticks.className = "fx-ticks nu-ticks"; ticks.style.opacity = 0; ticks.innerHTML = "<span>" + LEVELS.map(() => "<i></i>").join("") + "</span>"; Scene.el.appendChild(ticks);
   const num = document.createElement("div"); num.className = "rm-num nu-num"; Scene.el.appendChild(num);
   let nameIn = 0, peekAt = [];                                          // the next level's name stands at the edge beside this one's first word, pale and cut off by it
-  const across = document.createElement("p"); across.className = "rm-across"; across.textContent = "Swipe across"; across.style.opacity = 0; Scene.el.appendChild(across);
+  const across = document.createElement("p"); across.className = "rm-across"; across.ariaHidden = "true"; across.textContent = "Swipe across"; across.style.opacity = 0; Scene.el.appendChild(across);
   /* As wide as the screen; but the words level with the marble end a little way behind it, never so far that a letter is lost. */
   let namesFor = "";
   function fitNames() {
@@ -468,7 +468,7 @@ Rainbow = (() => {
   let sumWas = "", cards = 0;
   function total() {
     const day = isDay(), on = valid() && !page && (step === MOVE || step === 0 || day && bands.every(b => b.over < .42)), c = Scene.card;      // the day's waits until the arches have gone down past it
-    num.style.opacity = on ? 1 : 0; if (!on || !c) return;
+    num.style.opacity = on ? 1 : 0; num.ariaHidden = String(!on); if (!on || !c) return;
     const v = day ? Math.round(bands.reduce((a, b) => a + (b.on ? b.kcal * b.land : 0), 0) / 50) * 50 : hold.kcal ? Math.round(hold.kcal / 10) * 10 : step === MOVE ? burn() : now4().kcal;
     if (num.dataset.v !== String(v)) { num.dataset.v = v; Scene.roll(num, fmt(v)); sumWas = ""; }
     const p = c.querySelector(".nu-foot, .nu-door"), key = [c._n = c._n || ++cards, Scene.W, Scene.H, p && p.offsetTop, num.dataset.n, step ? 0 : low].join(); if (key === sumWas) return; sumWas = key;
@@ -549,7 +549,7 @@ Rainbow = (() => {
     active = true; Scene.show(true); fitNames(); reset(first()); prints = null; laid = null; since = 0; ride.a = 0; nameIn = 0; used = {}; reels = {};
     if (from) {
       cam = { ...from.cam }; fig = { s: from.s }; sink = reduce ? 0 : 1;
-      if (from.num && valid()) { const r = from.num, v = r.v; num.style.transition = "none"; num.dataset.v = ""; Scene.roll(num, v); num.style.opacity = 1; num.style.transform = "translate(" + r.x + "px," + r.y + "px) scale(" + r.px / 100 + ")"; void num.offsetWidth; num.style.transition = ""; }
+      if (from.num && valid()) { const r = from.num, v = r.v; num.style.transition = "none"; num.ariaHidden = "false"; num.dataset.v = ""; Scene.roll(num, v); num.style.opacity = 1; num.style.transform = "translate(" + r.x + "px," + r.y + "px) scale(" + r.px / 100 + ")"; void num.offsetWidth; num.style.transition = ""; }
     }
     for (const b of bands) b.th = 0; words(reduce || !from ? 60 : 900);
   }
@@ -560,7 +560,7 @@ Rainbow = (() => {
   /* Out by either end: back into Measure's ring, at rest or at a fact it asks for, or on to the week. */
   function leave(d, ask) {
     const arcs = d > 0 && isDay() ? arcsNow() : null; if (d > 0) leftAt = step;
-    const from = { cam: { ...cam }, s: fig.s, arcs }; Scene.quiet(); num.style.opacity = 0; ticks.style.opacity = 0; across.style.opacity = across.a = 0; NAMES.forEach(n => { n.style.visibility = "hidden"; }); groundC.hidden = true; page = null; Scene.shut(true); active = false;
+    const from = { cam: { ...cam }, s: fig.s, arcs }; Scene.quiet(); num.style.opacity = 0; num.ariaHidden = "true"; ticks.style.opacity = 0; across.style.opacity = across.a = 0; NAMES.forEach(n => { n.style.visibility = "hidden"; }); groundC.hidden = true; page = null; Scene.shut(true); active = false;
     if (d < 0) Ring.back(from, ask); else if (Line.open) Line.open(from); else active = true;
   }
 

@@ -350,7 +350,7 @@ const Work = (() => {
     const h = H(), w = W(), un = unit(), gone = clamp(1 - q * 7, 0, 1);
     fams.forEach((x, p) => {
       const d = p - s, inn = p ? 1 : clamp(k * 2.6 - 1.4, 0, 1);
-      x.el.style.visibility = Math.abs(d) > .6 ? "hidden" : "";
+      x.el.style.visibility = Math.abs(d) > .6 || !gone ? "hidden" : "";
       x.el.style.transform = "translateY(" + (d * STEP * h + (1 - inn) * 18).toFixed(1) + "px)";
       x.el.style.opacity = (gone * inn * clamp(1 - Math.abs(d) * 2.6, 0, 1)).toFixed(3);
       x.rows.forEach((r, i) => {

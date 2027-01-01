@@ -478,7 +478,7 @@ function setStage(s) {
 
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt;
-  readyNext(now);
+  readyNext(now); Ways.keep();
   if (wrapDue) wrap();
   if (!(paused || held || move)) T += dt;
   let p = Math.min(1, T / DUR[at]);
@@ -629,6 +629,32 @@ addEventListener("keydown", e => {
   else return;
   e.preventDefault();
 });
+
+/* The tour and Targets have nothing a keyboard or a screen reader could take hold of to go on, or to take another program: here it is,
+   out of sight and never met by a finger. From Measure on, the controls stand beside the words (hands, in scene.js). */
+const Ways = (() => {
+  const box = document.getElementById("ways"), [pick, on, back, says] = box.children;
+  let key = "", last = null, n = 0;
+  pick.max = PROGRAMS.length - 1;
+  const name = () => { pick.value = n; pick.setAttribute("aria-valuetext", PROGRAMS[n].name); };
+  pick.addEventListener("input", () => { const d = +pick.value - n; n += d; name(); Focus.step(d); });
+  on.addEventListener("click", () => go(1)); back.addEventListener("click", () => go(-1));
+  addEventListener("focusin", e => { last = e.target; phone.classList.toggle("handled", box.contains(last) && last.matches(":focus-visible")); });
+  addEventListener("focusout", () => phone.classList.remove("handled"));
+  function keep() {
+    const r = room(), s = r === Focus ? Focus.state : null, now = [r ? [Start, Focus].indexOf(r) : 2, s && s.sec, s && (s.busy ? n : Math.round(s.t)), s && s.sec === "work" && [Work.page, Work.state.end]].join();
+    if (now === key) return; key = now;
+    const away = r && r !== Start && r !== Focus, lost = document.activeElement === document.body && last;
+    box.hidden = away; pick.hidden = !s || s.sec !== "programs"; back.setAttribute("aria-disabled", String(r === Start));
+    if (s && !s.busy) { n = Math.round(s.t); name(); }
+    const page = s && s.sec === "work" && Work.el.querySelectorAll(Work.state.end ? ".wk-say" : ".wk-p h2")[Work.state.end ? 0 : Work.page];
+    says.textContent = page ? (Work.state.end ? "About " + Work.state.total + " " : "") + page.textContent : "";
+    /* The focus goes on with the page: to the words of a stage that has its own controls, and back here from one. */
+    if (away && box.contains(last)) { const t = Scene.card && Scene.card.querySelector("h1, p"); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } else key = ""; }
+    else if (!away && lost && Scene.el.contains(last)) on.focus({ preventScroll: true });
+  }
+  return { keep };
+})();
 
 /* ----------------------------------- start --------------------------------- */
 setWords(LAYOUTS[0]);
