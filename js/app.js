@@ -212,6 +212,7 @@ begin.addEventListener("keyup", e => {
   e.preventDefault();
   lamp.stop();
 });
+addEventListener("blur", () => lamp.stop());                       // letting go in another window says nothing here
 begin.addEventListener("contextmenu", e => e.preventDefault());   // a long touch is the hold, not a menu
 begin.addEventListener("click", e => {
   if (e.detail !== 0) return;   // a pointer: the hold decides
