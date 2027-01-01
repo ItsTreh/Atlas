@@ -550,6 +550,7 @@ Line = (() => {
       else if (D0 && D0.stripe != null && !flow[D0.stripe]) D0.dx = dx;
     },
     get undo() { return carry ? () => { carry = null; line(); } : undefined; },      // a flick that began on a session turns the page and leaves it where it is
+    cancel() { if (carry) { carry = null; line(); } else if (D0 && D0.range) { D0 = null; ACTS.undo(); } else touch.drop(0, 1e4); },
     pull() { if (G) { G.drop(); G = null; } }, up() {},
     drop(dx, ms) {
       if (G) { G.drop(); G = null; return line(); }

@@ -95,6 +95,24 @@ describe("what the phone takes from the rest of the app", () => {
   });
 });
 
+describe("a finger the phone takes away", () => {
+  /* lift() of js/phone/method.js: what ends a touch, on a screen whose page is turned by a pull. */
+  const ends = (type, down) => {
+    const src = read("js/phone/method.js"), at = src.indexOf("function lift(e)"), did = [];
+    const touch = { tap: () => did.push("tap"), drop: dx => did.push("drop " + dx), up() {} };
+    vm.runInNewContext("let move = null, held = false, paused = false, leanTo, at = 0;" + src.slice(at, src.indexOf("\n}", at) + 2) + "lift(e)", {
+      e: { type, clientX: 200, clientY: 300 }, down: { x: 200, y: 800, t: 0, ...down }, room: () => ({ touch }), turns: () => false, go: d => did.push("go " + d), send: () => did.push("send"),
+      Threads: { press: {} }, touchEl: {}, wordsEl: { style: {} }, performance: { now: () => 100 }, clearTimeout() {}, setTimeout() {} });
+    return did;
+  };
+  test("turns no page and presses nothing, as when it is on its way home", () => {
+    expect(ends("pointerup", { mode: "pull" })).toEqual(["go 1"]);
+    expect(ends("pointercancel", { mode: "pull" })).toEqual([]);
+    expect(ends("pointerup", { mode: null })).toEqual(["tap"]);
+    expect(ends("pointercancel", { mode: null })).toEqual(["drop 0"]);
+  });
+});
+
 describe("what a screen reader gets", () => {
   test("a rolling number is read as the number, not as every digit of its wheels", () => {
     const src = read("js/phone/scene.js"), at = src.indexOf("function roll("), attrs = {};

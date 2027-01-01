@@ -582,7 +582,8 @@ function lift(e) {
   Threads.press.to = 0;
   if (!down) return;
   clearTimeout(down.hold);
-  const dy = e.clientY - down.y, ms = performance.now() - down.t;
+  const gone = e.type === "pointercancel";      // the phone took the finger away: it was on its way home, or a call came. Nothing was meant by it
+  const dy = gone ? 0 : e.clientY - down.y, ms = gone ? 1e4 : performance.now() - down.t;
   const r = room();
   if (turns(r) && down.mode === "pull" && Math.abs(dy) / ms > .5 && send(dy)) down.mode = "gone";
   if (down.mode === "pull" && turns(r) && !move) {      // not far enough
@@ -593,6 +594,7 @@ function lift(e) {
   /* On a shape that is pulled up and down, a quick flick still turns the page: let go of at speed, it was never aimed at a number. */
   const past = down.trail && down.trail[0], speed = past && performance.now() - down.at < 70 ? Math.abs(e.clientY - past[1]) / Math.max(8, down.at - past[0]) : 0;
   if (down.mode === "gone") { /* it has turned already */ }
+  else if (gone) { if (r && down.mode !== "pull") r.touch.cancel ? r.touch.cancel() : r.touch.drop(0, ms, 0); }
   else if (down.mode === "own" && down.moved && r && r.touch.undo && ms < 480 && Math.abs(dy) > 90 && Math.abs(dy) > 1.6 * Math.abs(e.clientX - down.x) && speed > .4) { r.touch.undo(); go(dy < 0 ? 1 : -1); }
   else if (down.mode === "own") { if (r) down.moved ? r.touch.drop(e.clientX - down.x, ms, dy) : r.touch.tap(e.clientX, e.clientY); }
   else if (r && r.scrubs) { if (down.mode === "turn") r.touch.drop(e.clientX - down.x, ms); else if (!down.mode) r.touch.tap(e.clientX, e.clientY); }
