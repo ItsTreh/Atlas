@@ -39,7 +39,7 @@ Start = (() => {
   /* Drawn like cards from a shuffled pack: all five before any comes again. */
   function draw() {
     const asked = new URLSearchParams(location.search).get("start");
-    if (SETS[asked]) return asked;
+    if (Object.hasOwn(SETS, asked)) return asked;
     let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
     let deck = (kept.deck || []).filter(n => SETS[n]);
     if (!deck.length) { deck = NAMES.slice(); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } if (deck[0] === kept.last) deck.push(deck.shift()); }
