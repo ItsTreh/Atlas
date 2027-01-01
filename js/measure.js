@@ -104,6 +104,15 @@ function restingBurn({ cm = null, kg = null, age = null, sex = null } = {}) {
            range: parts.every(p => p.own) ? [total * (1 - R.within), total * (1 + R.within)] : null };
 }
 
+/** A number as people type it, with a comma or a point; NaN when it isn't one. */
+function typedNumber(text) { return parseFloat(String(text).replace(",", ".")); }
+
+/** A height typed where cm are asked, in cm. Most people say theirs in metres: 1.80 is 180 cm, not too short to count. */
+function typedHeight(text) {
+  const n = typedNumber(text), [lo, hi] = MEASURE_LIMITS.cm;
+  return n * 100 >= lo && n * 100 <= hi ? Math.round(n * 1000) / 10 : n;
+}
+
 /** A height in cm as [feet, inches], to the nearest inch. */
 function feetInches(cm) {
   const t = Math.round(cm / 2.54);

@@ -277,7 +277,7 @@
     },
 
     typed(f, text, commit) {
-      const s = this.state, imp = this.imp(), blank = !String(text).trim(), n = parseFloat(String(text).replace(",", "."));
+      const s = this.state, imp = this.imp(), blank = !String(text).trim(), n = f === "cm" ? typedHeight(text) : typedNumber(text);
       const ok = (v, lo, hi) => commit || (v >= lo && v <= hi);
       if (f === "cm") { if (blank) { if (commit) this.setState({ cm: null }); return; } if (isFinite(n) && ok(n, 120, 230)) this.setState({ cm: clamp(n, 120, 230) }); }
       else if (f === "ft" || f === "in") {

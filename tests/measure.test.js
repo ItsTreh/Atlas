@@ -114,6 +114,14 @@ describe("the resting-burn estimate", () => {
   });
 });
 
+test("a height typed in metres is taken as metres, one in cm as cm", () => {
+  const { typedHeight } = loadApp({ exports: ["typedHeight"] });
+  for (const [text, cm] of [["180", 180], ["180,5", 180.5], ["1.80", 180], ["1,80", 180], ["1.8", 180], ["1,8 m", 180], ["1.755", 175.5], ["2.3", 230], ["120", 120]])
+    expect(typedHeight(text), text).toBe(cm);
+  for (const text of ["1", "18", "1.1"]) expect(typedHeight(text), text).toBeLessThan(120);      // not a height yet: still being typed
+  for (const text of ["", "tall"]) expect(typedHeight(text), text).toBeNaN();
+});
+
 /* The figures Measure, Nutrition and the Week plan print (render.js). */
 test("thousands writes a number as toLocaleString does in en-US and en-GB", () => {
   const { thousands } = loadApp({ extra: ["js/render.js"], exports: ["thousands"], globals: { document: { addEventListener() {} } } });
