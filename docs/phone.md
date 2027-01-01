@@ -66,7 +66,13 @@ them: every number comes from the app's own `routine`, `bodyMeasure` and planner
   its own 0.3 seconds after the finger pauses (`lend`, `settle`).
 - **Hidden controls.** Each screen lists its sliders and buttons in `hands()`;
   they are real ones, out of sight, for a keyboard or a screen reader. The
-  title's last word is underlined while one has the focus.
+  title's last word is underlined while one has the focus. The tour and Targets
+  have theirs in `Ways` (`method.js`): Next, Back and the program.
+- **Words that have gone are hidden, not only faded,** and what is only drawn
+  (the hours, the next day's name, "Swipe across") is `aria-hidden`: a screen
+  reader goes on reading whatever is merely see-through.
+- **A touch the phone takes away** (`pointercancel`: going home, a call) turns
+  no page and presses nothing.
 
 ## Rules for every screen
 

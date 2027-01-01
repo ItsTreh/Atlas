@@ -52,9 +52,9 @@ looks a little is brought to Tred, not dropped.
   across its whole width.
 
 - **For Tred to decide: the sculpture's positions a little rounder**
-  (2026-12-25). Positions kept to 0.01 cm and normals to 11 bits take 173 KB
-  (compressed) off the 891 KB model: ready 0.13 s sooner at 10 Mbit/s, 0.8 s at
-  1.6. 18 to 270 pixels of a 1440 × 900 picture move by more than 8 levels.
+  (2026-12-25). Positions kept to 0.01 cm and normals to 11 bits take 144 KB
+  (compressed) off the 632 KB model (2027-01-01): about 0.1 s sooner at
+  10 Mbit/s, 0.7 s at 1.6. 18 to 270 pixels of a 1440 × 900 picture move by more than 8 levels.
 - **For Tred to decide: publish without the comments** (2026-12-25). Spaces and
   comments taken out of the published copy only: 141 KB less, ready 0.1 s
   sooner at 10 Mbit/s. The published code would no longer be the repository's,
@@ -69,9 +69,36 @@ looks a little is brought to Tred, not dropped.
   360 × 640 a footprint sits under the big number (2026-12-25).
 - **Without WebGL, Measure hides the ring** but still says "Lift the ring, or
   lower it." (2026-12-25).
+- **For Tred to decide: small letters on laptop windows** (2027-01-01). The page
+  shrinks with the window, its smallest words too: 8.9 px at 1536 × 730, 7.8 at
+  1366 × 641, 7.2 at 1280 × 585, 6.8 at 960 × 560 (a 200 % zoom). A floor of
+  10 or 11 px would move some lines.
+- **For Tred to decide: Windows' high contrast** (2027-01-01) takes away what is
+  drawn with a background: the week's line, the chosen options, the line under
+  the stage you are in, the blocks of sets. Keeping them means drawing them in
+  the system's colours.
+- **For Tred to decide: the week printed** (2027-01-01) on A4 across loses half
+  of Saturday and all of Sunday. There is no print layout.
 
 ## Fixed
 
+- **A finger couldn't scroll Your muscles or Training focus** on a tablet or a
+  touchscreen laptop (this PR, 2027-01-01).
+- **A tablet turned, or a window narrowed and back, lost its place** on both of
+  Targets' pages (this PR, 2027-01-01).
+- **A height typed as 1.80, 5'11 or 5.11** became the shortest allowed, or the
+  wrong one (this PR, 2027-01-01).
+- **Nutrition read a day out with less protein than it shows** (this PR, 2027-01-01).
+- **Begin again deleted everything** when the window was left while its key was
+  held (this PR, 2027-01-01).
+- **Alt or Cmd with an arrow turned a step** where the browser should go back
+  (this PR, 2027-01-01).
+- **The body stayed blurred** when the window was moved to a finer screen (this
+  PR, 2027-01-01).
+- **Phone: a screen reader was stuck on the first page,** read every digit of
+  each estimate, and words no longer there (this PR, 2027-01-01).
+- **Phone: going home, or a call, turned the page** or pressed what was under
+  the finger (this PR, 2027-01-01).
 - **Phone: words left over the bands** after a swipe made while Programs
   arrives (this PR, 2026-12-25).
 - **Meals the user moved lost their order** when bedtime changed, and went back

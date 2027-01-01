@@ -154,8 +154,8 @@ For Tred to decide, prototyped and not built (`docs/known-issues.md`):
   ready 1.27 → 1.17 s at 10 Mbit/s.
 
 Ceilings measured, not worth building:
-- A tighter lossless packing of the model: an estimated 80–140 KB at best, for
-  a decoder that costs CPU. Meshopt's level 3: 1 KB.
+- A tighter lossless packing of the model: wrong, see 2027-01-01. Meshopt's
+  level 3: 1 KB.
 - `marble-sole.js` later: 34 KB, 27 ms at 10 Mbit/s and 170 ms of 7 s at 1.6, and
   Nutrition would have to wait for it.
 - Script at rest: 9 % of a core at most, on Nutrition (before the line above).
@@ -167,6 +167,59 @@ Ceilings measured, not worth building:
 
 A trap: headless WebKit's screenshots lose the body once the page is at rest.
 A real WebKit window shows it, on `main` too. It is not a bug.
+
+### 2027-01-01 · nightly run (PR "Nightly: the sculpture downloads a third smaller…")
+
+Built on the branch of PR #206, since both rebuild the model. Method as on
+2026-12-25; "before" is #206, alternating, at least three runs each.
+
+| The sculpture's file, compressed | Before | After |
+|---|---|---|
+| brotli 9 / brotli 11 / gzip | 917 / 891 / 921 KB | 651 / 617 / 647 KB |
+| On disk | 1.30 MB | 1.09 MB |
+
+| Ready, first visit | Before | After |
+|---|---|---|
+| Chromium, 10 Mbit/s, desktop / phone.html | 1.25 / 1.24 s | 1.06 / 1.05 s |
+| Chromium, 1.6 Mbit/s / the same with a CPU 4× slower | 6.91 / 7.05 s | 5.56 / 5.86 s |
+| phone.html, 10 Mbit/s, CPU 4× slower | 1.45 s | 1.36 s |
+| WebKit / Firefox, 10 Mbit/s | 1.30 / 1.35 s | 1.14 / 1.23 s |
+| **What it costs:** return visit, Chromium | 181–196 ms | 222 ms |
+| Unpacking, Chromium / CPU 4× slower | 34 / 115–134 ms | 58 / 215 ms |
+
+Kept:
+- **A packing of our own, without loss** (`tools/anatomy/pack.js`,
+  `js/anatomy-decode.js`). Each triangle and point is guessed from those
+  before it, and each normal from the faces round it; only how far off the
+  guess was is stored. It replaces meshoptimizer's codecs in the page. The
+  build and `tests/anatomy-decode.test.js` check every byte, and Chromium,
+  Firefox and WebKit unpack the same bytes. The 2026-12-25 estimate (80 to
+  140 KB at best) was too low: it is 266 KB.
+- **Training focus opens in two thirds of the time:** its longest task 303 →
+  193 ms on a CPU 4× slower. A value set on the page (`--foot`) and sections
+  hidden after they had been measured styled its 1,000 elements three times.
+  Eleven screenshots, 0 pixels different.
+
+The rounding Tred was asked about on 2026-12-25 now takes 144 KB more off, not
+173: 632 → 488 KB (positions alone 582, normals alone 539).
+
+Ceilings measured, not worth building:
+- The model is close to the floor without loss: 619 KB, of which shading
+  detail (the low bits) 256, positions 139, normals 97, triangles 59.
+  Arithmetic coding gains little over brotli; a better order of the triangles
+  would move the traces.
+- All other scripts and styles are about 360 KB. What is left to gain there
+  needs Tred's yes (comments out, words first).
+- `marble-sole.js` tighter: 15 KB, about 16 ms at 10 Mbit/s.
+- Unpacking while it downloads; leaving out the WebGL probe: nothing.
+- Nutrition's ground programs made ahead: no gain here, where the software GPU
+  takes 700 ms to draw the ground anyway. Time it on a real GPU.
+- The start screen's move, styled from a value on the root: 1 ms a frame on a
+  CPU 4× slower.
+- The phone's page turns: no task of script, style or layout over 64 ms on a
+  CPU 4× slower. Its double draw of the body happens only while the camera
+  moves, and needs a real phone to judge.
+- Memory: seven rounds of both pages, nodes and listeners steady.
 
 ### 2026-12-24 · a lighter sculpture, packed for the web (with Tred, not a nightly run)
 
@@ -191,8 +244,8 @@ Kept:
 - **The procedural figure deleted** (Tred's call): 0.45 MB compressed that no
   visitor ever saw. The 2026-12-14 run had dropped the idea as "no
   measurable change", true only from disk.
-- **The geometry packed** by meshoptimizer's codecs, unpacked in the page by
-  `js/anatomy-decode.js`. Lossless: the build and
+- **The geometry packed** by meshoptimizer's codecs (our own since 2027-01-01),
+  unpacked in the page by `js/anatomy-decode.js`. Lossless: the build and
   `tests/anatomy-decode.test.js` check every byte. Raw geometry as base64
   hardly compresses, so on its own this halves the download.
 - **150,000 triangles** (`targetTriangles`), region borders locked. The
