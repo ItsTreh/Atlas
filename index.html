@@ -8,6 +8,8 @@
      scripts, nothing fetched from elsewhere. Inline styles stay allowed:
      the views set style attributes in the HTML they write. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- The sculpture is two thirds of the download, so it is asked for first. -->
+<link rel="preload" as="script" href="js/anatomy-model-male-body.js">
 <script src="js/boot.js"></script>
 <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -229,47 +231,49 @@
 
 <!-- Classic scripts, loaded in dependency order. They share the global scope,
      so the page still works when opened straight from disk (file://), which
-     ES modules would not. -->
-<script src="js/model.js"></script>
-<script src="js/programs.js"></script>
-<script src="js/selection.js"></script>
-<script src="js/evidence.js"></script>
-<script src="js/estimate.js"></script>
-<script src="js/nutrition.js"></script>
-<script src="js/foods.js"></script>
-<script src="js/day-menu.js"></script>
-<script src="js/measure.js"></script>
-<script src="js/measure-ring.js"></script>
-<script src="js/nutrition-rainbow.js"></script>
-<script src="js/nutrition-walk.js"></script>
-<script src="js/marble-sole.js"></script>
-<script src="js/week-line.js"></script>
-<script src="js/exercises.js"></script>
-<script src="js/set-credit.js"></script>
-<script src="js/workouts.js"></script>
-<script src="js/distribution.js"></script>
-<script src="js/routine.js"></script>
-<script src="js/scheduler.js"></script>
-<script src="js/anatomy-decode.js"></script>
-<script src="js/anatomy-model-male-body.js"></script>
-<script src="js/anatomy-regions.js"></script>
-<script src="js/anatomy.js"></script>
-<script src="js/anatomy-cartography.js"></script>
-<script src="js/anatomy-sculpture.js"></script>
-<script src="js/anatomy-stage.js"></script>
-<script src="js/render.js"></script>
-<script src="js/storage.js"></script>
-<script src="js/stages.js"></script>
-<script src="js/targets.js"></script>
-<script src="js/targets-muscles.js"></script>
-<script src="js/targets-train.js"></script>
-<script src="js/flow-front.js"></script>
-<script src="js/workout-view.js"></script>
-<script src="js/measure-view.js"></script>
-<script src="js/soft-ground.js"></script>
-<script src="js/nutrition-view.js"></script>
-<script src="js/week-view.js"></script>
-<script src="js/start.js"></script>
-<script src="js/app.js"></script>
+     ES modules would not. `defer` keeps that order and lets them download side
+     by side: Chrome reads no further ahead than a Content-Security-Policy in
+     the page, so without it each script waited for the one before to arrive. -->
+<script src="js/model.js" defer></script>
+<script src="js/programs.js" defer></script>
+<script src="js/selection.js" defer></script>
+<script src="js/evidence.js" defer></script>
+<script src="js/estimate.js" defer></script>
+<script src="js/nutrition.js" defer></script>
+<script src="js/foods.js" defer></script>
+<script src="js/day-menu.js" defer></script>
+<script src="js/measure.js" defer></script>
+<script src="js/measure-ring.js" defer></script>
+<script src="js/nutrition-rainbow.js" defer></script>
+<script src="js/nutrition-walk.js" defer></script>
+<script src="js/marble-sole.js" defer></script>
+<script src="js/week-line.js" defer></script>
+<script src="js/exercises.js" defer></script>
+<script src="js/set-credit.js" defer></script>
+<script src="js/workouts.js" defer></script>
+<script src="js/distribution.js" defer></script>
+<script src="js/routine.js" defer></script>
+<script src="js/scheduler.js" defer></script>
+<script src="js/anatomy-decode.js" defer></script>
+<script src="js/anatomy-model-male-body.js" defer></script>
+<script src="js/anatomy-regions.js" defer></script>
+<script src="js/anatomy.js" defer></script>
+<script src="js/anatomy-cartography.js" defer></script>
+<script src="js/anatomy-sculpture.js" defer></script>
+<script src="js/anatomy-stage.js" defer></script>
+<script src="js/render.js" defer></script>
+<script src="js/storage.js" defer></script>
+<script src="js/stages.js" defer></script>
+<script src="js/targets.js" defer></script>
+<script src="js/targets-muscles.js" defer></script>
+<script src="js/targets-train.js" defer></script>
+<script src="js/flow-front.js" defer></script>
+<script src="js/workout-view.js" defer></script>
+<script src="js/measure-view.js" defer></script>
+<script src="js/soft-ground.js" defer></script>
+<script src="js/nutrition-view.js" defer></script>
+<script src="js/week-view.js" defer></script>
+<script src="js/start.js" defer></script>
+<script src="js/app.js" defer></script>
 </body>
 </html>

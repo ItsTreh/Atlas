@@ -212,7 +212,7 @@ const Scene = (() => {
       num.dataset.n = shape;
       num.innerHTML = about + [...t].map(ch => /\d/.test(ch) ? '<span class="rd"><span style="--d:' + ch + '">' + [..."0123456789"].map(d => "<i>" + d + "</i>").join("") + "</span></span>" : '<span class="rs">' + ch + "</span>").join("");
     } else num.querySelectorAll(".rd > span").forEach((c, i) => c.style.setProperty("--d", digits[i]));
-    num.setAttribute("aria-label", "about " + t);
+    num.setAttribute("role", "img"); num.setAttribute("aria-label", "about " + t);      // or every digit of every wheel is read
   }
   /* The next stage, named at the foot of a stage's last screen, and nowhere else. */
   const next = (n, name) => '<p class="rm-next"><b>' + n + "</b> " + name + " <em>is next.</em></p>";

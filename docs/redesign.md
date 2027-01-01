@@ -317,7 +317,9 @@ the leg nearer the eye and stays behind the other, woven through the figure
 at the shins (`--gyl`), so they cross the legs. The way on, its label over a line
 that ends in a barb (`#foot-next`, css/styles.css), only shows at the foot of a page.
 Until then the footer says "Scroll down", and past either end the wheel
-moves between movements as before. On a phone, or with the flat SVG figure,
+moves between movements as before. A finger drawn up or down on a
+tablet or a touchscreen laptop is sent on as the wheel (`Stages.finger`,
+`js/stages.js`), so it scrolls these pages and turns a step elsewhere. On a phone, or with the flat SVG figure,
 the panels above stay.
 - *Your muscles* (`js/targets-muscles.js`, framings `targets-doc-…`): an
   opening; every program on one reel, turned by the scroll, the body

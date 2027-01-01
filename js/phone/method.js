@@ -94,6 +94,7 @@ const noSculpture = () => location.replace("index.html?full");
 let sculpt;
 try { sculpt = new AnatomySculpture(document.getElementById("mount"), selection, { model: ANATOMY_MODEL_MALE_BODY, shot: "targets-front", onFail: noSculpture }); }
 catch (e) { noSculpture(); throw e; }
+meshOnce = sculpt.seamBytes;      // the geometry it has just unpacked: unpacking it is too slow to do twice (threads.js)
 sculpt.canvas.addEventListener("webglcontextrestored", () => Threads.renew());
 sculpt.setInteractive(false);
 /* The current in the lines of the muscles shown is drawn about 30 times a second while nothing else moves, as the
@@ -477,7 +478,7 @@ function setStage(s) {
 
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt;
-  readyNext(now);
+  readyNext(now); Ways.keep();
   if (wrapDue) wrap();
   if (!(paused || held || move)) T += dt;
   let p = Math.min(1, T / DUR[at]);
@@ -573,15 +574,16 @@ phone.addEventListener("pointermove", e => {
 const turns = r => !r || r === Focus && Focus.state.sec !== "work";
 /* Turns the page the way the finger goes, and the words leave that way too: nothing springs back first. True if it turned. */
 function send(dy) {
-  const was = move, r = room(); go(dy < 0 ? 1 : -1);
-  if (!r && !room() && move === was) return false;
+  const was = move, r = room(), went = go(dy < 0 ? 1 : -1);
+  if (r ? went === false : !room() && move === was) return false;
   wordsEl.style.transition = "transform .4s cubic-bezier(.22,.7,.16,1)"; wordsEl.style.transform = "translateY(" + (dy < 0 ? -44 : 44) + "px)"; return true;
 }
 function lift(e) {
   Threads.press.to = 0;
   if (!down) return;
   clearTimeout(down.hold);
-  const dy = e.clientY - down.y, ms = performance.now() - down.t;
+  const gone = e.type === "pointercancel";      // the phone took the finger away: it was on its way home, or a call came. Nothing was meant by it
+  const dy = gone ? 0 : e.clientY - down.y, ms = gone ? 1e4 : performance.now() - down.t;
   const r = room();
   if (turns(r) && down.mode === "pull" && Math.abs(dy) / ms > .5 && send(dy)) down.mode = "gone";
   if (down.mode === "pull" && turns(r) && !move) {      // not far enough
@@ -592,6 +594,7 @@ function lift(e) {
   /* On a shape that is pulled up and down, a quick flick still turns the page: let go of at speed, it was never aimed at a number. */
   const past = down.trail && down.trail[0], speed = past && performance.now() - down.at < 70 ? Math.abs(e.clientY - past[1]) / Math.max(8, down.at - past[0]) : 0;
   if (down.mode === "gone") { /* it has turned already */ }
+  else if (gone) { if (r && down.mode !== "pull") r.touch.cancel ? r.touch.cancel() : r.touch.drop(0, ms, 0); }
   else if (down.mode === "own" && down.moved && r && r.touch.undo && ms < 480 && Math.abs(dy) > 90 && Math.abs(dy) > 1.6 * Math.abs(e.clientX - down.x) && speed > .4) { r.touch.undo(); go(dy < 0 ? 1 : -1); }
   else if (down.mode === "own") { if (r) down.moved ? r.touch.drop(e.clientX - down.x, ms, dy) : r.touch.tap(e.clientX, e.clientY); }
   else if (r && r.scrubs) { if (down.mode === "turn") r.touch.drop(e.clientX - down.x, ms); else if (!down.mode) r.touch.tap(e.clientX, e.clientY); }
@@ -617,6 +620,7 @@ addEventListener("wheel", e => {
   wheelAt = now; go(e.deltaY > 0 ? 1 : -1);
 }, { passive: false });
 addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;      // the browser's own: Alt or Cmd with an arrow goes back a page
   if (document.activeElement.type === "range" && /^Arrow|Home|End/.test(e.key)) return;      // a muscle's own level
   if (/^(input|textarea)$/i.test(document.activeElement.tagName) && document.activeElement.type !== "range") return;      // a number being typed
   const r = room();
@@ -628,6 +632,32 @@ addEventListener("keydown", e => {
   else return;
   e.preventDefault();
 });
+
+/* The tour and Targets have nothing a keyboard or a screen reader could take hold of to go on, or to take another program: here it is,
+   out of sight and never met by a finger. From Measure on, the controls stand beside the words (hands, in scene.js). */
+const Ways = (() => {
+  const box = document.getElementById("ways"), [pick, on, back, says] = box.children;
+  let key = "", last = null, n = 0;
+  pick.max = PROGRAMS.length - 1;
+  const name = () => { pick.value = n; pick.setAttribute("aria-valuetext", PROGRAMS[n].name); };
+  pick.addEventListener("input", () => { const d = +pick.value - n; n += d; name(); Focus.step(d); });
+  on.addEventListener("click", () => go(1)); back.addEventListener("click", () => go(-1));
+  addEventListener("focusin", e => { last = e.target; phone.classList.toggle("handled", box.contains(last) && last.matches(":focus-visible")); });
+  addEventListener("focusout", () => phone.classList.remove("handled"));
+  function keep() {
+    const r = room(), s = r === Focus ? Focus.state : null, now = [r ? [Start, Focus].indexOf(r) : 2, s && s.sec, s && (s.busy ? n : Math.round(s.t)), s && s.sec === "work" && [Work.page, Work.state.end]].join();
+    if (now === key) return; key = now;
+    const away = r && r !== Start && r !== Focus, lost = document.activeElement === document.body && last;
+    box.hidden = away; pick.hidden = !s || s.sec !== "programs"; back.setAttribute("aria-disabled", String(r === Start));
+    if (s && !s.busy) { n = Math.round(s.t); name(); }
+    const page = s && s.sec === "work" && Work.el.querySelectorAll(Work.state.end ? ".wk-say" : ".wk-p h2")[Work.state.end ? 0 : Work.page];
+    says.textContent = page ? (Work.state.end ? "About " + Work.state.total + " " : "") + page.textContent : "";
+    /* The focus goes on with the page: to the words of a stage that has its own controls, and back here from one. */
+    if (away && box.contains(last)) { const t = Scene.card && Scene.card.querySelector("h1, p"); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } else key = ""; }
+    else if (!away && lost && Scene.el.contains(last)) on.focus({ preventScroll: true });
+  }
+  return { keep };
+})();
 
 /* ----------------------------------- start --------------------------------- */
 setWords(LAYOUTS[0]);

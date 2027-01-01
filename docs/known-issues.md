@@ -17,8 +17,9 @@ looks a little is brought to Tred, not dropped.
 ## Open
 
 - **First visit on the web: the screen is empty until every script has
-  arrived** (2026-12-24). About 1.9 s at 10 Mbit/s, longer on a slow phone
-  connection. The ATLAS title could show at once and the sculpture fade in
+  arrived** (2026-12-24). About 1.2 s at 10 Mbit/s and 7 s at 1.6 Mbit/s in
+  the nightly run's container since the scripts download side by side
+  (2026-12-25; 3.3 s and 14 s before). The ATLAS title could show at once and the sculpture fade in
   when it is ready. How that looks is a design call: Tred decides it before
   it is built.
 - **Refine on the body: "The front" and "The back" only click on parts of
@@ -32,6 +33,8 @@ looks a little is brought to Tred, not dropped.
   doesn't react? Tred (2026-12-15): it shows in Firefox. *Nightly
   2026-12-16:* not checked, as no Firefox is installed in the run's
   container.
+  *Nightly 2027-01-01:* not reproduced at Windows' usual scales (125 % and
+  150 %) in Firefox, Chromium or WebKit either.
   *Nightly 2026-12-18:* not reproduced in Firefox 1543 (headed, WebGL on)
   or WebKit 26.6 either: 160 real clicks each at random points across both
   words, at 1440 × 900, 1280 × 800, 1920 × 1080 and 1180 × 800, all turned
@@ -50,7 +53,70 @@ looks a little is brought to Tred, not dropped.
   sizes, 1 to 4 families): every bar matches `:hover` and grows to 1.22×
   across its whole width.
 
+- **For Tred to decide: the sculpture's positions a little rounder**
+  (2026-12-25). Positions kept to 0.01 cm and normals to 11 bits take 144 KB
+  (compressed) off the 632 KB model (2027-01-01): about 0.1 s sooner at
+  10 Mbit/s, 0.7 s at 1.6. 18 to 270 pixels of a 1440 × 900 picture move by more than 8 levels.
+- **For Tred to decide: publish without the comments** (2026-12-25). Spaces and
+  comments taken out of the published copy only: 141 KB less, ready 0.1 s
+  sooner at 10 Mbit/s. The published code would no longer be the repository's,
+  word for word.
+- **Week plan, the hours: the session's name touches the last line of the
+  sentence** at 1440 × 900 and 1180 × 760, in every engine (2026-12-25).
+- **Week plan, a day with six meals: a meal's name runs into the next dot**
+  ("Breakfast•"), and a meal eaten inside the session has no name (2026-12-25).
+- **Phone, short screens** (390 × 664, an iPhone with Safari's bars, and
+  360 × 640): "Turn the ring, a block a year" is cut off by the foot of the
+  screen, the middle meal's hour is missing on "When do you eat?", and at
+  360 × 640 a footprint sits under the big number (2026-12-25).
+- **Without WebGL, Measure hides the ring** but still says "Lift the ring, or
+  lower it." (2026-12-25).
+- **For Tred to decide: small letters on laptop windows** (2027-01-01). The page
+  shrinks with the window, its smallest words too: 8.9 px at 1536 × 730, 7.8 at
+  1366 × 641, 7.2 at 1280 × 585, 6.8 at 960 × 560 (a 200 % zoom). A floor of
+  10 or 11 px would move some lines.
+- **For Tred to decide: Windows' high contrast** (2027-01-01) takes away what is
+  drawn with a background: the week's line, the chosen options, the line under
+  the stage you are in, the blocks of sets. Keeping them means drawing them in
+  the system's colours.
+- **For Tred to decide: keep the edits to a built week** (2027-01-01). A swapped
+  exercise, a moved session or a removed one is gone after a reload, as the
+  README says, and nothing on the page says so. Keep them, or leave it?
+- **For Tred to decide: the week printed** (2027-01-01) on A4 across loses half
+  of Saturday and all of Sunday. There is no print layout.
+
 ## Fixed
+
+- **A finger couldn't scroll Your muscles or Training focus** on a tablet or a
+  touchscreen laptop (this PR, 2027-01-01).
+- **A tablet turned, or a window narrowed and back, lost its place** on both of
+  Targets' pages (this PR, 2027-01-01).
+- **A height typed as 1.80, 5'11 or 5.11** became the shortest allowed, or the
+  wrong one, and "154 lbs" typed where kg are asked was 154 kg (this PR,
+  2027-01-01).
+- **Nutrition read a day out with less protein than it shows** (this PR, 2027-01-01).
+- **Begin again deleted everything** when the window was left while its key was
+  held (this PR, 2027-01-01).
+- **Alt or Cmd with an arrow turned a step** where the browser should go back
+  (this PR, 2027-01-01).
+- **The body stayed blurred** when the window was moved to a finer screen (this
+  PR, 2027-01-01).
+- **Nutrition: a new weight, then a reload, served other dishes** than the ones
+  just shown (this PR, 2027-01-01).
+- **Phone: a screen reader was stuck on the first page,** read every digit of
+  each estimate, and words no longer there (this PR, 2027-01-01).
+- **Phone: going home, or a call, turned the page** or pressed what was under
+  the finger (this PR, 2027-01-01).
+- **Phone: words left over the bands** after a swipe made while Programs
+  arrives (this PR, 2026-12-25).
+- **Meals the user moved lost their order** when bedtime changed, and went back
+  on a reload (this PR, 2026-12-25).
+- **A session carried to another day could land in the last hour before bed**
+  (this PR, 2026-12-25).
+- **Nutrition's rainbow didn't answer the pointer** (this PR, 2026-12-25).
+- **Nutrition with six meals: a comma alone on its line** (this PR, 2026-12-25).
+- **"Four sessions in the evening" said of a week that isn't** (this PR,
+  2026-12-25).
 
 - **Performance check: the breathing selection on Targets** (PR #164,
   2026-12-12): measured and optimized (this PR). The breathing alone now

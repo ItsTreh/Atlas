@@ -279,7 +279,7 @@ programsEl.addEventListener("click", e => {
    end, as a tab list should. */
 programsEl.addEventListener("keydown", e => {
   const tab = e.target.closest(".tab[data-group]");
-  if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  if (!tab || e.metaKey || e.ctrlKey || e.altKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
   e.preventDefault();
   const tabs = [...programsEl.querySelectorAll(".tab[data-group]")], i = tabs.indexOf(tab);
   const to = e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] :
@@ -395,8 +395,10 @@ function paintSub() {
    a phone, or with the flat SVG figure, they stay the panels above. Each
    registers here as FLOW_DOCS[movement]:
 
-     enter(from)  the movement opens as a page; `from` is the movement
-                  before it (null on a fresh arrival)
+     enter(from, at)  the movement opens as a page; `from` is the movement
+                  before it (null on a fresh arrival), `at` the part of it
+                  to open on, when only the screen's shape has changed
+     at()         the part of it in view
      leave()      it closes, or stops being a page
      shot()       the framing the camera rests on now
      owns()       true while the wheel moves the page, not the stages
@@ -407,15 +409,23 @@ const FLOW_DOCS = {};
 const DOC_FIT = 455;          // the body's height on screen is DOC_FIT / d of the viewport
 const docMount = document.querySelector("[data-anatomy-mount]");
 let docOpen = null, docFace = null;
+let docPlace = null;          // { sub, at }: where a page stood when a narrower screen closed it
+let docH = 0;                 // the viewport's height, read as a page measures itself (docRoom): read while it scrolls, it would lay the page out in every frame
 
 /** The page the movement `sub` is now, or null while it is a panel (or off stage). */
 function flowDoc(sub = flow.sub) {
   return Stages.current === "targets" && docOpen === sub && flow.sub === sub ? FLOW_DOCS[sub] : null;
 }
 
-/** Opens the movement's page, after closing the one open, as the movement and the screen allow. */
-function paintDocs(from = null) {
+/**
+ * Opens the movement's page, after closing the one open, as the movement and
+ * the screen allow. `reshaped`: only the screen has changed (a tablet turned,
+ * a window narrowed), so a page comes back where it stood.
+ */
+function paintDocs(from = null, reshaped = false) {
   const want = !Stages.narrow && figure.moves && FLOW_DOCS[flow.sub] ? flow.sub : null;
+  if (!reshaped) docPlace = null;
+  else if (docOpen) docPlace = { sub: docOpen, at: FLOW_DOCS[docOpen].at() };
   if (docOpen) {
     FLOW_DOCS[docOpen].leave();
     pinGhost(null);
@@ -425,7 +435,7 @@ function paintDocs(from = null) {
   docFace = null;
   delete Stages.root.dataset.face;
   if (want) Stages.root.dataset.doc = want; else delete Stages.root.dataset.doc;
-  if (want) FLOW_DOCS[want].enter(from);
+  if (want) FLOW_DOCS[want].enter(from, docPlace && docPlace.sub === want ? docPlace.at : null);
   paintGhost();
 }
 
@@ -461,21 +471,40 @@ function holdFigure(shots, a, b, e, live) {
   const sx = A.sx + (B.sx - A.sx) * e, sy = A.sy + (B.sy - A.sy) * e;
   const daz = ((B.az - A.az) % 360 + 540) % 360 - 180, az = A.az + daz * e;
   const turned = docFaceTo(Math.cos(az * Math.PI / 180) < 0 ? "back" : "front");
-  Stages.root.style.setProperty("--gx", sx.toFixed(4));
-  Stages.root.style.setProperty("--gy", (sy - .07).toFixed(4));
-  Stages.root.style.setProperty("--gs", (2 * Math.min(sx, 1 - sx) * 100 / 3.9).toFixed(2) + "vw");
   // The pages write their words low, at the shins, where they cross the
   // legs (flow-front.js weaves them through): --gyl, the line a fifth of
   // the body's height below its middle, and --gbw, how far the legs reach
   // either side of its axis, so the small meta line can stand beside them.
   const bh = DOC_FIT / (A.d + (B.d - A.d) * e);
-  Stages.root.style.setProperty("--gyl", (sy + bh * .2).toFixed(4));
-  Stages.root.style.setProperty("--gbw", Math.round(bh * (docMount.clientHeight || innerHeight) * .13) + "px");
+  setGround({
+    "--gx": sx.toFixed(4), "--gy": (sy - .07).toFixed(4), "--gs": (2 * Math.min(sx, 1 - sx) * 100 / 3.9).toFixed(2) + "vw",
+    "--gyl": (sy + bh * .2).toFixed(4), "--gbw": Math.round(bh * docH * .13) + "px"
+  });
   if (!live || Stages.phase !== "idle") return turned;
   if (a === b || e <= 0) figure.scrubShot(shots.name(a), shots.name(a), 1);
   else if (e >= 1) figure.scrubShot(shots.name(b), shots.name(b), 1);
   else figure.scrubShot(shots.name(a), shots.name(b), e);
   return turned;
+}
+
+/**
+ * Slides a section's parts (data-r) apart as it stands `p` screens off its
+ * place (--p, css). Set on the parts and not on the section: every block of
+ * sets in it would inherit it, and be restyled in every frame of a scroll.
+ */
+function slideParts(section, p) {
+  if (Math.abs(p) > 1.1) return;                 // hidden there
+  for (const el of section.querySelectorAll("[data-r]")) el.style.setProperty("--p", p.toFixed(4));
+}
+
+/**
+ * Sets custom properties on the ground's words and their twin in front
+ * (flow-front.js), the only ones that read them. Set on the page's root, as
+ * they once were, they restyled everything on it in every frame of a scroll.
+ */
+const grounds = document.getElementsByClassName("flow-ground");
+function setGround(vars) {
+  for (const el of grounds) for (const name in vars) el.style.setProperty(name, vars[name]);
 }
 
 function docFaceTo(f) {
@@ -496,9 +525,10 @@ function docFaceTo(f) {
 function docRoom(sub, doc) {
   let top = 0;
   for (let el = sub; el; el = el.offsetParent) top += el.offsetTop;
-  const ch = (docMount.clientHeight || innerHeight) / Stages.k, foot = Math.max(0, ch - top - sub.offsetHeight);
+  docH = docMount.clientHeight || innerHeight;
+  const ch = docH / Stages.k, foot = Math.max(0, ch - top - sub.offsetHeight);
   doc.style.bottom = -foot + "px";
-  doc.style.setProperty("--foot", foot + "px");
+  for (const el of doc.getElementsByClassName("ds")) el.style.setProperty("--foot", foot + "px");      // not on the page: every set in it would be styled again
   return { top, ch };
 }
 
@@ -761,7 +791,7 @@ selection.onChange(renderTargets);
 selection.onChange(() => {
   const empty = selection.isEmpty();
   // The first muscle chosen opens Training focus: the way on, now live, says so.
-  if (flow.wasEmpty && !empty && document.readyState !== "loading") {
+  if (flow.wasEmpty && !empty && "booted" in document.documentElement.dataset) {
     const next = $("foot-next");
     next.classList.remove("fresh"); void next.offsetWidth; next.classList.add("fresh");
   }
@@ -778,7 +808,7 @@ selection.onChange(() => {
   const added = names([...now].filter(id => !announcedIds.has(id)));
   const removed = names([...announcedIds].filter(id => !now.has(id)));
   announcedIds = now;
-  if (document.readyState === "loading") return;     // restoring a saved selection, not a change
+  if (!("booted" in document.documentElement.dataset)) return;     // restoring a saved selection, not a change
   if (!added.length && !removed.length) return;
   const list = l => l.length > 3 ? l.length + " muscle groups" : l.join(", ");
   announce([added.length ? list(added) + " added" : "", removed.length ? list(removed) + " removed" : "",
@@ -809,6 +839,7 @@ Stages.register("targets", {
   interactive: () => flow.sub !== "how",
   // A page takes the wheel while it can still move; at either end, the stages have it.
   wheel: () => { const doc = flowDoc(); return doc && doc.owns() ? false : undefined; },
+  follows: () => !!flowDoc(),
   focus() {
     const doc = flowDoc();
     return doc ? doc.focus() : $({ how: "how-title", focus: "targets-title", train: "train-title" }[flow.sub]);
@@ -844,4 +875,4 @@ Stages.register("targets", {
 });
 
 /* Crossing to a phone's layout (or back) turns the pages into panels (or back). */
-matchMedia(STAGE_NARROW).addEventListener("change", () => { if (Stages.current === "targets") paintDocs(); });
+matchMedia(STAGE_NARROW).addEventListener("change", () => { if (Stages.current === "targets") paintDocs(null, true); });

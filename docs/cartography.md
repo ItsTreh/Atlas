@@ -73,7 +73,13 @@ muscle: touch tolerance applies only outside the silhouette.
 
 ## How it is built
 
-**Sampling** (`js/anatomy-cartography.js`). `buildAnatomyCartography` takes
+The samples, frames and guides below depend on nothing but the sculpture, so
+the build works them out (`tools/anatomy/flow.js`) and ships them in the model
+as `flow`; the page unpacks them (`anatomyFlow`, `js/anatomy-cartography.js`).
+After changing them, run `npm run build:anatomy-authored`:
+`tests/cartography-packed.test.js` fails until then.
+
+**Sampling.** `buildAnatomyCartography` takes
 deterministic, area-weighted samples of the surface, each on one triangle of
 one region. Its random sequence is fixed and part of the output: each sample
 still makes two draws for a retired particle's resting point before the two
@@ -115,7 +121,7 @@ landmarks.
 in the overview it measures from the group's edge, not from every painted
 region's: a focused Forearms draws one outline, not one round each forearm
 muscle. `sculptureGroupSeams` works that distance out
-once when the sculpture loads (about 40 ms), from the regions'
+once, just after the body first draws, from the regions'
 `ANATOMY_REGIONS` groups, and keeps the baked seam byte wherever the group's
 edge is the region's own, so the edge sits exactly where the region seam
 put it. Detail mode, which names each region, measures from the region seams.

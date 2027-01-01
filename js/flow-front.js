@@ -49,7 +49,7 @@
     const restarted = new Set();
     for (const r of recs) {
       const el = r.type === "characterData" ? r.target.parentNode : r.target;
-      if (el === ground) { if (r.type === "attributes") rootAttrs(); else { full(); return; } continue; }
+      if (el === ground) { if (r.attributeName === "style") continue; if (r.type === "attributes") rootAttrs(); else { full(); return; } continue; }
       const p = pathOf(el), twin = p && twinAt(p);
       if (!twin || twin.nodeType !== 1) { full(); return; }
       if (r.type !== "attributes") { twin.innerHTML = el.innerHTML; continue; }

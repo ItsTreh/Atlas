@@ -559,14 +559,18 @@ class NutritionPlan {
   /**
    * The meal hours: spread evenly over the window, then any moved ones, none
    * later than latestMeal. The hours asked for are kept, so a later bedtime
-   * gives them back.
+   * gives them back. Another bedtime spreads the rest anew; where one would
+   * then reach a moved meal, it gives way and stays an hour off it.
    */
   get hours() {
     const n = this.mealsPerDay, late = this.latestMeal, last = Math.min(this.lastMeal, late);
     const spread = Array.from({ length: n }, (_, i) =>
       n === 1 ? this.firstMeal
               : Math.round(this.firstMeal + i * (last - this.firstMeal) / (n - 1)));
-    return spread.map((h, i) => Math.min(this.moved[i] ?? h, late - (n - 1 - i)));
+    const hours = spread.map((h, i) => Math.min(this.moved[i] ?? h, late - (n - 1 - i))), set = i => this.moved[i] !== undefined;
+    for (let i = n - 2; i >= 0; i--) if (!set(i)) hours[i] = Math.min(hours[i], hours[i + 1] - 1);
+    for (let i = 1; i < n; i++) if (!set(i)) hours[i] = Math.max(hours[i], hours[i - 1] + 1);
+    return hours;
   }
   /**
    * The hour of each meal in `meals`, without working out its calories: those

@@ -1,7 +1,14 @@
 /* Gathers the published site into dist/ (npm run build:site). Only what is
    listed here goes online: the repository also holds the Blender sculpture,
    tests and notes, and a new file must never be published by accident. The
-   page itself needs no build; it still opens straight from disk. */
+   page itself needs no build; it still opens straight from disk.
+
+   Here a script, a style or a font carries a mark of its contents in its name
+   (js/app.js → js/app.3f9c1e07ab.js), and the pages ask for it by that name.
+   So a browser may keep it for good (site/_headers) and a second visit asks for
+   nothing but the page: a changed file has another name. The contents are the
+   repository's, but for those names. */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,12 +29,29 @@ export function siteFiles(root = ROOT) {
   return files;
 }
 
+/** Kept for good by the browser, so named after its contents. A font's licence is not. */
+const KEPT = /\.(js|css|woff2)$/;
+
 export function buildSite(out = path.join(ROOT, "dist"), root = ROOT) {
-  const files = siteFiles(root);
+  const files = siteFiles(root), named = new Map();
+  const name = to => { const n = named.get(to); if (!n) throw new Error(to + " is asked for but not published"); return n; };
+  // What a file asks for by name is named before it: the fonts, then the styles, then the pages.
+  const points = {
+    ".css": s => s.replace(/url\("\.\.\/(fonts\/[^"]+)"\)/g, (_, f) => 'url("../' + name(f) + '")'),
+    ".html": s => s.replace(/(<(?:script|link)\b[^>]*?\s(?:src|href)=")([^":]+)"/g, (_, tag, f) => tag + name(f) + '"')
+  };
+  const order = f => Object.keys(points).indexOf(path.extname(f.to));
   fs.rmSync(out, { recursive: true, force: true });
-  for (const { from, to } of files) {
-    fs.mkdirSync(path.dirname(path.join(out, to)), { recursive: true });
-    fs.copyFileSync(path.join(root, from), path.join(out, to));
+  for (const f of [...files].sort((a, b) => order(a) - order(b))) {
+    const point = points[path.extname(f.to)], bytes = fs.readFileSync(path.join(root, f.from));
+    const data = point ? Buffer.from(point(bytes.toString("utf8"))) : bytes;
+    if (KEPT.test(f.to)) {
+      const mark = crypto.createHash("sha256").update(data).digest("hex").slice(0, 10);
+      named.set(f.to, f.to.replace(KEPT, "." + mark + "$&"));
+      f.to = named.get(f.to);
+    }
+    fs.mkdirSync(path.dirname(path.join(out, f.to)), { recursive: true });
+    fs.writeFileSync(path.join(out, f.to), data);
   }
   return files;
 }

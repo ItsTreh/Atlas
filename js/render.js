@@ -38,7 +38,7 @@ document.addEventListener("keydown", e => {
   const radio = e.target.closest && e.target.closest('[role="radio"]');
   const group = radio && radio.closest('[role="radiogroup"]');
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!group || !step) return;
+  if (!group || !step || e.metaKey || e.ctrlKey || e.altKey) return;
   const radios = [...group.querySelectorAll('[role="radio"]:not(:disabled)')];
   const to = radios[(radios.indexOf(radio) + step + radios.length) % radios.length];
   if (!to || to === radio) return;

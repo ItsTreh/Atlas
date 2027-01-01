@@ -122,7 +122,7 @@
     });
     page.innerHTML = introHTML() + fams.map(f => famHTML(f, N)).join("") + weekHTML();
     secEl = {};
-    for (const el of page.querySelectorAll(".ds")) secEl[el.dataset.s] = el;
+    for (const el of page.querySelectorAll(".ds")) { secEl[el.dataset.s] = el; el.style.visibility = "hidden"; }      // render() shows the near ones: hidden only then, every set in the others would be styled twice
     shownTotal = null;
   }
 
@@ -273,7 +273,7 @@
       el.style.transform = "translateY(" + d.toFixed(1) + "px)";
       el.style.opacity = Math.max(0, Math.min(1, 1.25 - a * 1.5)).toFixed(3);
       el.style.visibility = a > 1.1 ? "hidden" : "";
-      el.style.setProperty("--p", p.toFixed(4));
+      slideParts(el, p);
       if (s.extra) {
         const off = Math.max(0, Math.min(s.extra, y - s.a)), win = el.querySelector(".tf-win");
         win.firstChild.style.transform = "translateY(" + (-off).toFixed(1) + "px)";
@@ -431,7 +431,7 @@
     target = Math.max(0, Math.min(max, v));
     movedAt = performance.now();
     clearTimeout(snapTimer);
-    snapTimer = setTimeout(() => { target = snapOf(target); wake(); }, 200);
+    snapTimer = setTimeout(() => { if (Stages.held) return; target = snapOf(target); wake(); }, 200);
     wake();
   }
 
@@ -447,7 +447,7 @@
 
   addEventListener("keydown", e => {
     const el = e.target instanceof Element ? e.target : document.body;
-    if (!live() || Stages.busy || el.closest("input, textarea, select")) return;
+    if (!live() || Stages.busy || e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select")) return;
     const lvg = el.closest(".tdr-lv"), side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (lvg && side) {
       e.preventDefault();
@@ -472,11 +472,11 @@
 
   /* ------------------------------- the stage ------------------------------- */
   FLOW_DOCS.train = {
-    enter(from) {
+    enter(from, at) {
       if (builtKey !== keyOf()) build();
       paint(); measure();
       // From Your muscles (or a fresh arrival) the page opens at the top; back from a later stage, at the week.
-      y = target = from === "train" ? stop.week.a : 0;
+      y = target = KEYS.includes(at) ? stop[at].a : from === "train" ? stop.week.a : 0;
       cur = null; pointKey = ""; hoverRow = null;
       render(); settleFigure();
     },
@@ -485,6 +485,7 @@
       delete Stages.root.dataset.docAt;
     },
     shot: () => shots.name(nearestKey(y)).replace(/-front$/, ""),
+    at: () => nearestKey(target),
     owns: () => owns,
     atEnd: () => atEnd,
     hint: () => "Scroll down",

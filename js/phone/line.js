@@ -106,12 +106,11 @@ Line = (() => {
         || "Nothing could be placed without breaking a recovery window. Free up more hours, select more muscles, or shorten the session.";
     return r.placed > 0;
   }
-  /* Why a session can't go to a day, or null; and the hour there nearest to one asked for. */
+  /* Why a session can't go to a day, or null. */
   function whyNot(s, d) {
     const b = d === s.day ? null : routine.moveBlocker(s, d);
     return !b ? null : b.kind === "off" ? "Day off" : b.kind === "taken" ? "Has a session" : b.kind === "no-room" ? "No free time" : b.muscle.name + " still recovering";
   }
-  const startOn = (s, d, h = s.startHour) => routine.startsFor(s, d).reduce((a, b) => Math.abs(b - h) < Math.abs(a - h) ? b : a);
 
   /* ------------------------------------ the lines --------------------------------- */
   let words4 = 0;                                                      // how far down the words over the strings come
@@ -314,12 +313,12 @@ Line = (() => {
 
   /* -------------------------------------- words ------------------------------------ */
   /* The hours down the line: every third, and the ones a busy stretch starts and ends on. */
-  const hoursEl = document.createElement("div"); hoursEl.className = "wl-hrs"; hoursEl.innerHTML = Array.from({ length: HN + 1 }, (_, i) => "<span>" + HH(H0 + i) + "</span>").join(""); Scene.el.appendChild(hoursEl);
+  const hoursEl = document.createElement("div"); hoursEl.className = "wl-hrs"; hoursEl.ariaHidden = "true"; hoursEl.innerHTML = Array.from({ length: HN + 1 }, (_, i) => "<span>" + HH(H0 + i) + "</span>").join(""); Scene.el.appendChild(hoursEl);
   const ticks = document.createElement("div"); ticks.className = "fx-ticks wl-ticks"; ticks.style.opacity = 0; ticks.innerHTML = "<span>" + D.map(() => "<i></i>").join("") + "</span>"; Scene.el.appendChild(ticks);
 
   /* The day after the one in view stands at the edge, pale and cut off by it: there is more that way. */
-  const nextDays = D.map((d, i) => { const el = document.createElement("div"); el.className = "wl-tom"; el.textContent = NAME[d]; el.hidden = !i; Scene.el.appendChild(el); return el; });
-  const across = document.createElement("p"); across.className = "rm-across wl-across"; across.textContent = "Swipe across"; Scene.el.appendChild(across); let tomIn = 0;
+  const nextDays = D.map((d, i) => { const el = document.createElement("div"); el.className = "wl-tom"; el.ariaHidden = "true"; el.textContent = NAME[d]; el.hidden = !i; Scene.el.appendChild(el); return el; });
+  const across = document.createElement("p"); across.className = "rm-across wl-across"; across.ariaHidden = "true"; across.textContent = "Swipe across"; Scene.el.appendChild(across); let tomIn = 0;
   function tomorrow(on) {
     tomIn = near(tomIn, on ? 1 : 0, on ? 7 : 14, 1 / 60); nextDays.forEach((el, i) => { const d = i - t, a = tomIn * clamp(1.25 - Math.abs(d - 1) * 1.7, 0, 1); el.style.visibility = a < .01 ? "hidden" : ""; el.style.opacity = (a * .24).toFixed(3); el.style.transform = "translateX(" + ((d - 1) * Scene.W * .8).toFixed(1) + "px)"; });
     across.a = near(across.a || 0, on && !used.day && sel < 6 ? 1 : 0, 8, 1 / 60); across.style.opacity = across.a.toFixed(3);
@@ -380,7 +379,7 @@ Line = (() => {
   const weekHtml = () => '<div class="rm-flow"><h1 class="rm-t wl-title" data-fit="64"></h1><p class="nu-small wl-sum"></p></div>';
   function weekSay() {
     const g = routine.sessions, sets = g.reduce((a, s) => a + (s.workout ? s.workout.sets : 0), 0), often = { 1: "once", 2: "twice", 3: "three times" }, times = [...new Set(routine.weeklyVolume().rows.map(r => r.times).filter(Boolean))].sort((a, b) => a - b), hrs = Math.round(g.reduce((a, s) => a + minutesOf(s), 0) / 30) / 2;
-    return '<b class="wl-big">' + NUMBER_WORDS[g.length] + (g.length === 1 ? " session " : " sessions ") + wordsOf("win") + ", " + hoursIn(hrs) + " and " + sets + " hard sets.</b> " +
+    return '<b class="wl-big">' + NUMBER_WORDS[g.length] + (g.length === 1 ? " session" : " sessions") + (routine.keepsWindow() ? " " + wordsOf("win") : "") + ", " + hoursIn(hrs) + " and " + sets + " hard sets.</b> " +
       (times.length ? "Each muscle " + times.map(o => often[o] || low(o) + " times").join(", ").replace(/, ([^,]*)$/, " or $1") + " a week" + (food.inWeek ? ", on " + fmt(food.kcal) + " kcal and " + food.protein + " g of protein a day" : "") + ", by estimate. " : "") +
       (notes().length ? "Some targets fall short. " + act("notes", "Why") + " " : "") + (used.carry ? "" : "<em>Touch a day to read it, or carry its colour to another.</em>");
   }
@@ -551,6 +550,7 @@ Line = (() => {
       else if (D0 && D0.stripe != null && !flow[D0.stripe]) D0.dx = dx;
     },
     get undo() { return carry ? () => { carry = null; line(); } : undefined; },      // a flick that began on a session turns the page and leaves it where it is
+    cancel() { if (carry) { carry = null; line(); } else if (D0 && D0.range) { D0 = null; ACTS.undo(); } else touch.drop(0, 1e4); },
     pull() { if (G) { G.drop(); G = null; } }, up() {},
     drop(dx, ms) {
       if (G) { G.drop(); G = null; return line(); }

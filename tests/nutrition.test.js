@@ -501,3 +501,33 @@ describe("the weight from Measure", () => {
     expect(routine.nutrition.weightKg).toBe(70);
   });
 });
+
+/* Bedtime (the Week plan) holds the last meal, and spreads the others anew.
+   Meals the user moved must stay in order with them, and be there after a reload. */
+describe("moved meals and another bedtime", () => {
+  const cases = app.MEAL_COUNTS.flatMap(n => app.BED_HOURS.flatMap(a => app.BED_HOURS.map(b => [n, a, b])));
+  test("the meals keep their order, an hour apart, and none is after the latest hour", () => {
+    for (const [n, before, after] of cases) for (const first of [6, 8, 11]) for (let i = 0; i < n; i++) for (const end of [0, 1]) {
+      const r = new app.WeeklyRoutine(), plan = r.nutrition;
+      r.bedHour = before; plan.setMealCount(n); plan.setWindow(first, 22);
+      plan.moveMeal(i, plan.hourBounds(i)[end]);
+      const asked = plan.moved[i], other = (i + 2) % n;
+      if (other !== i) plan.moveMeal(other, plan.hourBounds(other)[1 - end]);
+      r.bedHour = after;
+      const h = plan.hours, why = [n, before, after, first, i, end, h].join(" ");
+      expect(h.every((x, k) => k === 0 || x > h[k - 1]), why).toBe(true);
+      expect(h[0] >= app.FIRST_HOUR && h[n - 1] <= plan.latestMeal, why).toBe(true);
+      expect(h[i], why).toBe(Math.min(asked, plan.latestMeal - (n - 1 - i)));
+    }
+  });
+
+  test("a reload keeps them, whatever the bedtime", () => {
+    for (const [n, before, after] of cases) for (let i = 0; i < n; i++) for (const end of [0, 1]) {
+      const r = new app.WeeklyRoutine(), again = new app.WeeklyRoutine();
+      r.bedHour = before; r.nutrition.setMealCount(n); r.nutrition.setWindow(8, 24); r.nutrition.moveMeal(i, r.nutrition.hourBounds(i)[end]);
+      r.bedHour = after;
+      again.restore(JSON.parse(JSON.stringify(r.snapshot())));
+      expect(again.nutrition.moved, [n, before, after, i].join(" ")).toEqual(r.nutrition.moved);
+    }
+  });
+});

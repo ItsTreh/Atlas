@@ -50,6 +50,10 @@ const STAGE_WHEEL = { threshold: 260, gap: 450, quiet: 450 };
    stage. css/styles.css uses the same query. */
 const STAGE_NARROW = "(max-width: 759px), (max-width: 999px) and (orientation: portrait)";
 
+/* A finger scrolls as a wheel does: after `slop` px it is a scroll, not a
+   tap, and as it lifts it goes on as far as it would in `glide` ms. */
+const STAGE_FINGER = { slop: 10, glide: 300 };
+
 const Stages = {
   current: "targets",
   phase: "idle",
@@ -58,6 +62,7 @@ const Stages = {
   queued: null,   // a relayout asked for while busy, run when the change lands
   from: null,     // the stage a change came from, as the new one arrives
   at: null,       // where in the stage the page opens (a saved place), as it arrives
+  held: false,    // while a finger scrolls (finger()): a page under it doesn't settle yet
   views: {},
 
   /**
@@ -77,6 +82,7 @@ const Stages = {
    *   footer()      { back, next, skip, hint }: each a label, or empty
    *   onBack(), onNext(), onSkip()   what those do, default the stages either side
    *   wheel()       false while the stage needs the wheel for itself
+   *   follows()     true while the page moves with the wheel, not a step a gesture
    *   focus()       the element to focus once it is shown
    */
   register(name, view) { this.views[name] = view; },
@@ -357,6 +363,56 @@ const Stages = {
   /* -------------------------------- input -------------------------------- */
 
   /**
+   * A finger on the page (a tablet, a laptop's touchscreen) as a wheel. The
+   * page never scrolls by itself here, so an upright drag is sent on as wheel
+   * events from where it began, and everything that takes the wheel answers
+   * it. A page that moves with the wheel follows the finger; elsewhere a drag
+   * is one gesture, sent as it lifts. Left alone: a second finger, a page
+   * pinched larger, a sideways drag (it turns the body), whatever is dragged
+   * by hand (touch-action: none) and a pane that scrolls.
+   */
+  finger() {
+    let f = null;
+    const send = dy => (f.el.isConnected ? f.el : document.body)
+      .dispatchEvent(new WheelEvent("wheel", { deltaY: dy, bubbles: true, cancelable: true }));
+    // The drag is over, with `rest` still to go. Never nothing: a page held still settles now.
+    const end = (rest = 0) => {
+      this.held = false;
+      if (f && f.on) send(rest || .1);
+      f = null;
+    };
+    const taken = el => {
+      for (; el instanceof Element; el = el.parentElement)
+        if (getComputedStyle(el).touchAction === "none" || (el.matches("[data-scroll]") && el.scrollHeight > el.clientHeight + 2)) return true;
+      return false;
+    };
+    addEventListener("touchstart", e => {
+      const t = e.touches[0];
+      end();
+      f = e.touches.length > 1 || this.narrow || this.opening || (window.visualViewport && visualViewport.scale > 1.01) || taken(e.target) ? null
+        : { el: e.target, x: t.clientX, y: t.clientY, sent: t.clientY, on: false, v: 0, at: e.timeStamp };
+    }, { passive: true });
+    addEventListener("touchmove", e => {
+      if (!f) return;
+      const t = e.touches[0], dx = t.clientX - f.x, dy = t.clientY - f.y;
+      if (!f.on) {
+        if (Math.hypot(dx, dy) < STAGE_FINGER.slop) return;
+        if (Math.abs(dx) >= Math.abs(dy)) { f = null; return; }
+        f.on = this.held = true;
+      }
+      if (e.cancelable) e.preventDefault();          // or the browser takes the drag for its own
+      const by = f.sent - t.clientY, ms = Math.max(1, e.timeStamp - f.at);
+      f.v += (by / ms - f.v) * Math.min(1, ms / 40);
+      f.at = e.timeStamp;
+      if (by && this.call("follows")) { f.sent = t.clientY; send(by); }
+    }, { passive: false });
+    addEventListener("touchend", e => {
+      end(f && f.sent - e.changedTouches[0].clientY + (e.timeStamp - f.at < 80 ? f.v * STAGE_FINGER.glide : 0));
+    }, { passive: true });
+    addEventListener("touchcancel", () => end(), { passive: true });
+  },
+
+  /**
    * An intentional scroll moves on a stage: deltaY adding up past the
    * threshold within a gesture. Anything that scrolls itself (marked
    * data-scroll) takes the wheel first, and keeps it for a moment after.
@@ -424,6 +480,7 @@ const Stages = {
     matchMedia(STAGE_NARROW).addEventListener("change", () => this.refresh());
     matchMedia("(min-width: 1240px)").addEventListener("change", () => this.paintFooter());
     routine.selection.onChange(() => { this.paintNav(); this.paintFooter(); });
+    this.finger();
   }
 };
 

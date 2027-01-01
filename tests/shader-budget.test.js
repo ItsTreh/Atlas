@@ -15,7 +15,7 @@
 import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
-const app = loadApp({ extra: ["js/anatomy-model-male-body.js", "js/anatomy-sculpture.js"],
+const app = loadApp({ extra: ["tools/anatomy/flow.js", "js/anatomy-model-male-body.js", "js/anatomy-sculpture.js"],
   exports: ["ANATOMY_MODEL_MALE_BODY", "buildAnatomyFlowGuides",
             "SCULPTURE_VERTEX", "SCULPTURE_FRAGMENT", "SCULPTURE_PICK", "SCULPTURE_DATA_ROWS"] });
 

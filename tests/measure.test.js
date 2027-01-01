@@ -114,6 +114,30 @@ describe("the resting-burn estimate", () => {
   });
 });
 
+test("a height typed in metres is taken as metres, one in cm as cm", () => {
+  const { typedHeight } = loadApp({ exports: ["typedHeight"] });
+  for (const [text, cm] of [["180", 180], ["180,5", 180.5], ["1.80", 180], ["1,80", 180], ["1.8", 180], ["1,8 m", 180], ["1.755", 175.5], ["2.3", 230], ["120", 120]])
+    expect(typedHeight(text), text).toBe(cm);
+  for (const text of ["1", "18", "1.1"]) expect(typedHeight(text), text).toBeLessThan(120);      // not a height yet: still being typed
+  for (const text of ["", "tall"]) expect(typedHeight(text), text).toBeNaN();
+});
+
+test("a height typed in the feet's place may bring its inches", () => {
+  const { typedFeet } = loadApp({ exports: ["typedFeet"] });
+  for (const [text, two] of [["5'11", [5, 11]], ["5’11”", [5, 11]], ["5 11", [5, 11]], ["5 ft 9.5 in", [5, 9.5]], ["5.11", [5, 11]], ["5,10", [5, 10]], ["6", [6, null]], ["5'", [5, null]], ["5.5", [5.5, 0]], ["5.1", [5.1, 0]]])
+    expect(typedFeet(text), text).toEqual(two);
+  expect(typedFeet("tall")[0]).toBeNaN();
+});
+
+test("a unit typed with the number wins over the one asked", () => {
+  const { typedHeight, typedFeetCm, typedWeight } = loadApp({ exports: ["typedHeight", "typedFeetCm", "typedWeight"] });
+  for (const text of ["5'11", "5 ft 11", "5’11”"]) expect(typedHeight(text), text).toBeCloseTo(180.34);
+  for (const [text, cm] of [["180", 180], ["1.80", 180], ["1,80 m", 180], ["6", 182.88], ["5'11", 180.34], ["5.5", 167.64]]) expect(typedFeetCm(text), text).toBeCloseTo(cm);
+  expect(typedFeetCm("5", 11)).toBeCloseTo(180.34);
+  for (const text of ["1", "18", "9"]) expect(typedFeetCm(text) >= 120 && typedFeetCm(text) <= 230, text).toBe(false);      // still being typed
+  for (const [text, imp, kg] of [["80", false, 80], ["80,5 kg", true, 80.5], ["154 lbs", false, 69.85], ["154", true, 69.85], ["176 lb", true, 79.83]]) expect(typedWeight(text, imp), text).toBeCloseTo(kg, 1);
+});
+
 /* The figures Measure, Nutrition and the Week plan print (render.js). */
 test("thousands writes a number as toLocaleString does in en-US and en-GB", () => {
   const { thousands } = loadApp({ extra: ["js/render.js"], exports: ["thousands"], globals: { document: { addEventListener() {} } } });

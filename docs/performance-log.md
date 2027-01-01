@@ -43,7 +43,7 @@ do, so a later run can rebuild them.
 - **Looks:** screenshots with reduced motion at the five openings and the
   four stages, `main` vs branch, pixel diff.
 - **Startup functions:** a page that loads only the logic scripts and the
-  model times `sculptureGroupSeams` and `buildAnatomyCartography` (first
+  model times `sculptureGroupSeams` (first
   call and median of 9) and hashes their output, which must not change.
 
 - **Load over a network** (every run, beside the `file://` load). ATLAS is
@@ -102,6 +102,125 @@ about a very slow machine than about a real one.
 
 ## Entries
 
+### 2026-12-25 · nightly run (PR "Nightly: a first visit is ready in 1.3 seconds instead of 3.3…")
+
+Method: a local server that waits 40 ms per request and paces all answers
+together at 10 (or 1.6) Mbit/s, brotli 9, fresh browser context each time,
+median of 3, `main` (18a6fd8) and the branch alternating. "Ready" is
+DOMContentLoaded, when the page has started. Slow CPU: CDP throttling, 4×.
+
+| Ready | `main` | Branch |
+|---|---|---|
+| First visit, Chromium, 10 Mbit/s, desktop / phone.html | 3.3 s / 4.9–5.25 s | 1.21–1.29 s / 1.27 s |
+| The same at 1.6 Mbit/s with a CPU 4× slower, desktop | 14.4 s | 7.9 s |
+| First visit, Firefox, desktop / phone.html | 1167 / 1569 ms | 1037 / 1070 ms |
+| First visit, WebKit, desktop | 1038 ms | 1029 ms |
+| Return visit, Chromium, desktop / phone.html | 2325 / 3844 ms, 46 requests | 138–149 / 132–139 ms, 1 request |
+| Return visit, Firefox, desktop | 478 ms | 228 ms |
+
+| Work, CPU 4× slower | `main` | Branch |
+|---|---|---|
+| Cartography at start | 160–175 ms | 0 |
+| `sculptureGroupSeams` | 220–234 ms | 117–123 ms |
+| Phone: the model's bytes unpacked | 175–218 ms | 93–95 ms |
+| Scrolling Training focus, 4 pages: frames drawn / median / worst | 45–51 / 117 / 250–333 ms | 149–196 / 17–33 / 100–117 ms |
+| Scrolling Your muscles: frames drawn / p95 / worst | 117–126 / 133 / 167–183 ms | 188–208 / 67–83 / 83–117 ms |
+
+Kept:
+- **`defer` on every script but `boot.js`, and a preload for the model.**
+  Chromium turns off its preload scanner after a Content-Security-Policy
+  `<meta>`, so its 41 scripts came strictly one after another. Firefox and
+  WebKit never had that, hence their small gains.
+- **Names marked by contents in `dist/`, kept for a year** (`site/_headers`).
+  Cloudflare's default asks the server about every file on every visit.
+  WebKit under Playwright doesn't use its disk cache, so not measured there.
+- **The traces' flow worked out by the build** (`tools/anatomy/flow.js`).
+- **Scrolling Targets restyles only what moves.** The figure's place was
+  written on the page's root and each section's slide on the section, and both
+  are inherited: 13,400 elements restyled in one PageDown, now 2,600. A value
+  written every frame belongs on the element that reads it.
+- **Nutrition asks for the number of meals, not for the meals, to count
+  them:** the week's key is worked out 24–47 times a frame, not 90–109.
+
+Looks: 15 screenshots with 0 pixels different before the scrolling change;
+after it, only the differences `main` shows against itself (text settling on
+another fraction of a pixel). Each part's slide checked against the old sum
+while scrolling, in the three engines: 1,741 values, none off.
+
+For Tred to decide, prototyped and not built (`docs/known-issues.md`):
+- Positions to 14 bits, normals to 11: model 891 → 718 KB; ready 1.21 → 1.08 s
+  at 10 Mbit/s, 7.0 → 6.2 s at 1.6.
+- Comments and spaces out of the published copy (esbuild): 438 → 297 KB;
+  ready 1.27 → 1.17 s at 10 Mbit/s.
+
+Ceilings measured, not worth building:
+- A tighter lossless packing of the model: wrong, see 2027-01-01. Meshopt's
+  level 3: 1 KB.
+- `marble-sole.js` later: 34 KB, 27 ms at 10 Mbit/s and 170 ms of 7 s at 1.6, and
+  Nutrition would have to wait for it.
+- Script at rest: 9 % of a core at most, on Nutrition (before the line above).
+- Opening Training focus freezes about 300 ms on a CPU 4× slower: the first
+  layout of the page. Classing the long lists in one go: no gain, dropped.
+- Entering Nutrition: about 320 ms there, the week worked out once.
+- Memory: 57 rounds of the four stages in 75 s, heap steady at 6.2–6.5 MB, no
+  listeners or GL objects left behind.
+
+A trap: headless WebKit's screenshots lose the body once the page is at rest.
+A real WebKit window shows it, on `main` too. It is not a bug.
+
+### 2027-01-01 · nightly run (PR "Nightly: the sculpture downloads a third smaller…")
+
+Built on the branch of PR #206, since both rebuild the model. Method as on
+2026-12-25; "before" is #206, alternating, at least three runs each.
+
+| The sculpture's file, compressed | Before | After |
+|---|---|---|
+| brotli 9 / brotli 11 / gzip | 917 / 891 / 921 KB | 651 / 617 / 647 KB |
+| On disk | 1.30 MB | 1.09 MB |
+
+| Ready, first visit | Before | After |
+|---|---|---|
+| Chromium, 10 Mbit/s, desktop / phone.html | 1.25 / 1.24 s | 1.06 / 1.05 s |
+| Chromium, 1.6 Mbit/s / the same with a CPU 4× slower | 6.91 / 7.05 s | 5.56 / 5.86 s |
+| phone.html, 10 Mbit/s, CPU 4× slower | 1.45 s | 1.36 s |
+| WebKit / Firefox, 10 Mbit/s | 1.30 / 1.35 s | 1.14 / 1.23 s |
+| **What it costs:** return visit, Chromium | 181–196 ms | 222 ms |
+| Unpacking, Chromium / CPU 4× slower | 34 / 115–134 ms | 58 / 215 ms |
+
+Kept:
+- **A packing of our own, without loss** (`tools/anatomy/pack.js`,
+  `js/anatomy-decode.js`). Each triangle and point is guessed from those
+  before it, and each normal from the faces round it; only how far off the
+  guess was is stored. It replaces meshoptimizer's codecs in the page. The
+  build and `tests/anatomy-decode.test.js` check every byte, and Chromium,
+  Firefox and WebKit unpack the same bytes. The 2026-12-25 estimate (80 to
+  140 KB at best) was too low: it is 266 KB.
+- **Training focus opens in two thirds of the time:** its longest task 303 →
+  193 ms on a CPU 4× slower. A value set on the page (`--foot`) and sections
+  hidden after they had been measured styled its 1,000 elements three times.
+  Eleven screenshots, 0 pixels different.
+
+The rounding Tred was asked about on 2026-12-25 now takes 144 KB more off, not
+173: 632 → 488 KB (positions alone 582, normals alone 539).
+
+Ceilings measured, not worth building:
+- The model is close to the floor without loss: 619 KB, of which shading
+  detail (the low bits) 256, positions 139, normals 97, triangles 59.
+  Arithmetic coding gains little over brotli; a better order of the triangles
+  would move the traces.
+- All other scripts and styles are about 360 KB. What is left to gain there
+  needs Tred's yes (comments out, words first).
+- `marble-sole.js` tighter: 15 KB, about 16 ms at 10 Mbit/s.
+- Unpacking while it downloads; leaving out the WebGL probe: nothing.
+- Nutrition's ground programs made ahead: no gain here, where the software GPU
+  takes 700 ms to draw the ground anyway. Time it on a real GPU.
+- The start screen's move, styled from a value on the root: 1 ms a frame on a
+  CPU 4× slower.
+- The phone's page turns: no task of script, style or layout over 64 ms on a
+  CPU 4× slower. Its double draw of the body happens only while the camera
+  moves, and needs a real phone to judge.
+- Memory: seven rounds of both pages, nodes and listeners steady.
+
 ### 2026-12-24 · a lighter sculpture, packed for the web (with Tred, not a nightly run)
 
 Found by loading ATLAS as a visitor would, at 10 Mbit/s with brotli, before
@@ -125,8 +244,8 @@ Kept:
 - **The procedural figure deleted** (Tred's call): 0.45 MB compressed that no
   visitor ever saw. The 2026-12-14 run had dropped the idea as "no
   measurable change", true only from disk.
-- **The geometry packed** by meshoptimizer's codecs, unpacked in the page by
-  `js/anatomy-decode.js`. Lossless: the build and
+- **The geometry packed** by meshoptimizer's codecs (our own since 2027-01-01),
+  unpacked in the page by `js/anatomy-decode.js`. Lossless: the build and
   `tests/anatomy-decode.test.js` check every byte. Raw geometry as base64
   hardly compresses, so on its own this halves the download.
 - **150,000 triangles** (`targetTriangles`), region borders locked. The

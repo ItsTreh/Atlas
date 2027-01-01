@@ -1,4 +1,4 @@
-/* The flow guides' layout (js/anatomy-cartography.js): which slot of the
+/* The flow guides' layout (tools/anatomy/flow.js): which slot of the
    guide rows each group takes, and the code each region gets for the shader.
    Nothing here names a slot by number: a group added, removed or moved in
    FLOW_GUIDE_GROUPS must still give every region its own guide. */
@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
-const app = loadApp({ extra: ["js/anatomy-sculpture.js"],
+const app = loadApp({ extra: ["tools/anatomy/flow.js", "js/anatomy-sculpture.js"],
   exports: ["buildAnatomyFlowGuides", "flowGuideSlots", "flowGuideDefines", "FLOW_GUIDE_GROUPS", "FLOW_GUIDE_KINDS"] });
 const slots = app.flowGuideSlots();
 const count = slots.reduce((n, g) => n + (g.paired ? 2 : 1), 0);

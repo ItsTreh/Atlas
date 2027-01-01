@@ -104,6 +104,40 @@ function restingBurn({ cm = null, kg = null, age = null, sex = null } = {}) {
            range: parts.every(p => p.own) ? [total * (1 - R.within), total * (1 + R.within)] : null };
 }
 
+/** A number as people type it, with a comma or a point; NaN when it isn't one. */
+function typedNumber(text) { return parseFloat(String(text).replace(",", ".")); }
+
+/** A height typed where cm are asked, in cm. Most people say theirs in metres: 1.80 is 180 cm, not too short to count. Feet that are marked as such (5'11) are feet. */
+function typedHeight(text) {
+  if (/['’′]|f/i.test(text)) { const [ft, inch] = typedFeet(text); return (ft * 12 + (inch || 0)) * 2.54; }
+  const n = typedNumber(text), [lo, hi] = MEASURE_LIMITS.cm;
+  return n * 100 >= lo && n * 100 <= hi ? Math.round(n * 1000) / 10 : n;
+}
+
+/**
+ * A height typed where feet are asked, as [feet, inches], or [feet, null] when
+ * it names no inches: 5'11, 5 11, and 5.11 too, which is never five feet and
+ * an inch. Any other 5.5 is five and a half feet, and no inches beside.
+ */
+function typedFeet(text) {
+  const t = String(text).trim(), two = t.match(/^(\d+)\s*(?:[^\d\s.,]+\s*|\s)(\d+(?:[.,]\d+)?)/) || t.match(/^(\d+)[.,](1[01])$/);
+  if (two) return [Number(two[1]), typedNumber(two[2])];
+  const ft = typedNumber(t);
+  return [ft, ft % 1 ? 0 : null];
+}
+
+/** A height typed where feet are asked, in cm; `inches` are those already there. One that only makes sense in cm or metres (180, 1.80) is taken so. */
+function typedFeetCm(text, inches = 0) {
+  const [ft, own] = typedFeet(text), cm = (ft * 12 + (own ?? inches)) * 2.54, other = typedHeight(text), [lo, hi] = MEASURE_LIMITS.cm;
+  return !(cm >= lo && cm <= hi) && other >= lo && other <= hi ? other : cm;
+}
+
+/** A weight typed where pounds (`imp`) or kg are asked, in kg. A unit typed with it wins. */
+function typedWeight(text, imp) {
+  const n = typedNumber(text), lb = /lb|pound/i.test(text) || imp && !/k/i.test(text);
+  return lb ? n * KG_PER_LB : Math.round(n * 10) / 10;
+}
+
 /** A height in cm as [feet, inches], to the nearest inch. */
 function feetInches(cm) {
   const t = Math.round(cm / 2.54);

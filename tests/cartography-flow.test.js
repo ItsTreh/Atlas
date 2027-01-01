@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { loadApp } from "./load-app.js";
 
 const { buildAnatomyFlowFrames, buildAnatomyFlowGuides, AnatomySculpture, flowGuideSlots, FLOW_GUIDE_KINDS } = loadApp({
-  extra: ["js/anatomy-sculpture.js"],
+  extra: ["tools/anatomy/flow.js", "js/anatomy-sculpture.js"],
   exports: ["buildAnatomyFlowFrames", "buildAnatomyFlowGuides", "AnatomySculpture", "flowGuideSlots", "FLOW_GUIDE_KINDS"] });
 
 /* A region's guide, as the layout places it: never a slot number written

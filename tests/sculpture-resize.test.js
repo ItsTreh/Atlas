@@ -3,11 +3,13 @@ import { loadApp } from "./load-app.js";
 
 // The renderer reads the clock and sets timers through these, so the fake
 // timers below drive it. Bound late, after vi.useFakeTimers has run.
+const screen = { devicePixelRatio: 1 };
+let frameDue = null;
 const { AnatomySculpture, SCULPTURE_VIEWS, SCULPTURE_RESIZE_QUIET_MS: QUIET } = loadApp({
   extra: ["js/anatomy-sculpture.js"], exports: ["AnatomySculpture", "SCULPTURE_VIEWS", "SCULPTURE_RESIZE_QUIET_MS"],
   globals: {
     setTimeout: (...a) => setTimeout(...a), clearTimeout: (...a) => clearTimeout(...a),
-    performance: { now: () => Date.now() }, window: { devicePixelRatio: 1 }, cancelAnimationFrame: () => {}, requestAnimationFrame: () => 0
+    performance: { now: () => Date.now() }, window: screen, cancelAnimationFrame: () => {}, requestAnimationFrame: fn => { frameDue = fn; return 0; }
   } });
 
 /**
@@ -275,5 +277,17 @@ describe("the live buffer is current only while it really is", () => {
     expect(r.moveRemaining()).toBe(r.tween.ms);
     r.stepCamera(r.tween.ms);
     expect(r.moveRemaining()).toBe(0);
+  });
+});
+
+describe("a window carried to a screen with finer dots", () => {
+  test("is laid out for it on the next frame, though no resize is told", () => {
+    const r = Object.assign(renderer(), { schedule: AnatomySculpture.prototype.schedule, stepCamera: () => false, ease: () => false, flowing: () => false, draw() {} });
+    r.schedule(true); frameDue(0);
+    expect(r.canvas.width).toBe(400);
+    screen.devicePixelRatio = 2;
+    r.schedule(); frameDue(16);
+    screen.devicePixelRatio = 1;
+    expect(r.canvas.width).toBe(800);
   });
 });

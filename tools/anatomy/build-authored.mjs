@@ -16,8 +16,9 @@
    the manifest and ANATOMY_REGIONS → simplify, keeping region borders and
    the shading →
    seam distances (mesh.mjs) → ray-cast occlusion (occlusion.mjs) → bind the
-   landmarks to triangles → region anchors → pack (js/anatomy-decode.js
-   unpacks it, checked here byte for byte), with the states as morph deltas.
+   landmarks to triangles → region anchors → pack (pack.js; js/anatomy-decode.js
+   unpacks it, checked here byte for byte), with the states as morph deltas →
+   the cartography's flow (flow.js).
 
    Fails loudly on: an unknown region or landmark, a region the asset lacks,
    a region with too few triangles, a manifest region pointing at an ATLAS
@@ -381,14 +382,7 @@ const bytes = new Uint8Array(vbuf.byteLength + ibuf.byteLength);
 bytes.set(new Uint8Array(vbuf), 0);
 bytes.set(new Uint8Array(ibuf.buffer, ibuf.byteOffset, ibuf.byteLength), vbuf.byteLength);
 
-// Packed for the download: the codec takes vertices in fours of bytes, so each is padded.
-const PACKED_STRIDE = Math.ceil(VERTEX_BYTES / 4) * 4;
-const padded = new Uint8Array(unique * PACKED_STRIDE);
-for (let v = 0; v < unique; v++) padded.set(bytes.subarray(v * VERTEX_BYTES, (v + 1) * VERTEX_BYTES), v * PACKED_STRIDE);
 const base64 = b => Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("base64");
-const packed = { stride: PACKED_STRIDE,
-                 vertices: base64(MeshoptEncoder.encodeVertexBuffer(padded, unique, PACKED_STRIDE)),
-                 indices: base64(MeshoptEncoder.encodeIndexBuffer(asBytes(Uint32Array.from(indices)), indices.length, 4)) };
 
 const packedStates = morphNames.map((name, j) => {
   const d = states[j];
@@ -413,17 +407,26 @@ const model = {
   vertexBytes: VERTEX_BYTES,
   wideIndices: wide,
   seamMax: SEAM_CAP,
-  packed,
+  unpackedSha256: crypto.createHash("sha256").update(bytes).digest("hex"),
+  packed: null,
   landmarks,
   regionAnchors,
   ...(sided ? { regionSources: Object.fromEntries(emitted.map(e => [e.name, e.sources])) } : {}),
   morphs: packedStates
 };
-{ // What the page unpacks must be what was packed, to the byte.
-  const ctx = vm.createContext({ atob });
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/anatomy-decode.js"), "utf8"), ctx);
+{ // Packed for the download (pack.js); what the page unpacks must be what was packed, to the byte.
+  const ctx = vm.createContext({ atob, btoa });
+  for (const f of ["js/anatomy-decode.js", "tools/anatomy/pack.js"])
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+  model.packed = vm.runInContext("packSculpture", ctx)(model, bytes);
   if (!Buffer.from(vm.runInContext("anatomyModelBytes", ctx)(model)).equals(Buffer.from(bytes)))
     fail("js/anatomy-decode.js does not give back the packed geometry");
+}
+{ // How the surface traces run, worked out here so the page need not.
+  const ctx = vm.createContext({});
+  for (const f of ["js/anatomy-cartography.js", "tools/anatomy/flow.js"])
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+  model.flow = base64(vm.runInContext("buildAnatomyFlow", ctx)(model, bytes));
 }
 const name = manifest.global;
 const js = `/* ===========================================================================
@@ -451,6 +454,8 @@ const js = `/* =================================================================
                     Blender materials: one per side, as the manifest
                     authors them; the anchors follow those sides)` : ""}
      morphs         authored states: per-vertex deltas, int16 × scale (cm)
+     flow           how the surface traces run (tools/anatomy/flow.js), unpacked
+                    by anatomyFlow (js/anatomy-cartography.js)
    ========================================================================= */
 
 const ${name} = Object.freeze(${JSON.stringify(model)});

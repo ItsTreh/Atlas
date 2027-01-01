@@ -31,9 +31,6 @@ code, and Nutrition leaves out its footprints.
 
 ## Third-party files
 
-`js/anatomy-decode.js` holds parts of meshoptimizer's reference decoder,
-© 2016-2026 Arseny Kapoulkine, under the MIT License, printed in the file.
-
 `fonts/cormorant-garamond/` holds Cormorant Garamond, © 2015 the Cormorant
 Project Authors, under the SIL Open Font License 1.1 (`OFL.txt` there). It is
 neither all rights reserved nor AGPL: the OFL lets it ship inside ATLAS and its
