@@ -122,7 +122,7 @@
     });
     page.innerHTML = introHTML() + fams.map(f => famHTML(f, N)).join("") + weekHTML();
     secEl = {};
-    for (const el of page.querySelectorAll(".ds")) secEl[el.dataset.s] = el;
+    for (const el of page.querySelectorAll(".ds")) { secEl[el.dataset.s] = el; el.style.visibility = "hidden"; }      // render() shows the near ones: hidden only then, every set in the others would be styled twice
     shownTotal = null;
   }
 

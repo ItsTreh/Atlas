@@ -528,7 +528,7 @@ function docRoom(sub, doc) {
   docH = docMount.clientHeight || innerHeight;
   const ch = docH / Stages.k, foot = Math.max(0, ch - top - sub.offsetHeight);
   doc.style.bottom = -foot + "px";
-  doc.style.setProperty("--foot", foot + "px");
+  for (const el of doc.getElementsByClassName("ds")) el.style.setProperty("--foot", foot + "px");      // not on the page: every set in it would be styled again
   return { top, ch };
 }
 

@@ -1089,7 +1089,8 @@ h1[tabindex]:focus-visible { outline: none; }   /* the heading focus lands on af
   mask-image: linear-gradient(transparent, #000 4%, #000 calc(100% - 6px), transparent);
 }
 .doc-page { position: absolute; inset: 0; }
-.ds { position: absolute; left: 0; right: 0; top: 0; box-sizing: border-box; padding-bottom: var(--foot, 100px); will-change: transform, opacity; }
+@property --foot { syntax: "<length>"; inherits: false; initial-value: 100px; }
+.ds { position: absolute; left: 0; right: 0; top: 0; box-sizing: border-box; padding-bottom: var(--foot); will-change: transform, opacity; }
 .ds :is(button, .cb-mix) { pointer-events: auto; }
 /* Depth: each line drifts at its own pace as the page moves, so a section
    gathers as it arrives and comes apart as it leaves. */
