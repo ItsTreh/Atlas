@@ -33,12 +33,12 @@ looks a little is brought to Tred, not dropped.
   doesn't react? Tred (2026-12-15): it shows in Firefox. *Nightly
   2026-12-16:* not checked, as no Firefox is installed in the run's
   container.
+  *Nightly 2027-01-01:* not reproduced at Windows' usual scales (125 % and
+  150 %) in Firefox, Chromium or WebKit either.
   *Nightly 2026-12-18:* not reproduced in Firefox 1543 (headed, WebGL on)
   or WebKit 26.6 either: 160 real clicks each at random points across both
   words, at 1440 × 900, 1280 × 800, 1920 × 1080 and 1180 × 800, all turned
   the body. Still open: does it show on Tred's own Firefox, and where?
-  *Nightly 2027-01-01:* not reproduced at Windows' usual scales (125 % and
-  150 %) in Firefox, Chromium or WebKit either.
 - **Your week, to start: the bars don't all react to hover** (Tred,
   2026-12-13). On Targets' "Your week, to start" (`.tw-band` in
   `js/targets-train.js`), the Push, Legs and Core bars show their hover
