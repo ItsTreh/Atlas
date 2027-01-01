@@ -514,7 +514,7 @@
     const t = ro.querySelector(".nr-total"); if (t) t.textContent = "0";
     render(); Stages.paintFooter(); Stages.remember();
     const n = nutrition(), i = mealAt(s), m = i >= 0 ? dishes(n)[i] : null;
-    announce(m ? m.name + " at " + HH(m.hour) + ": " + tell(n, m) : s === MOVE ? "How much you move" : s === 0 ? "The goal" : s === 1 ? "The meals" : "The day: " + fmtK(n.kcal) + " kcal and " + n.protein + " g protein");
+    announce(m ? m.name + " at " + HH(m.hour) + ": " + tell(n, m) : s === MOVE ? "How much you move" : s === 0 ? "The goal" : s === 1 ? "The meals" : "The day: about " + fmtK(n.kcal) + " kcal and " + Math.round(n.menu.totals.protein) + " g protein");
   }
   /* A meal's dish and numbers, spoken. */
   const tell = (n, m) => (m.idea ? m.idea.name + ", " : "") + "about " + (n.showsMealKcal ? fmtK(m.kcal) + " kcal and " : "") + m.protein + " g protein";
