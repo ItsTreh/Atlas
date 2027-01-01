@@ -550,7 +550,7 @@
   addEventListener("keydown", e => {
     const el = e.target instanceof Element ? e.target : document.body;
     // A radio group keeps its arrows (below), but not the page keys.
-    if (!live() || Stages.busy || el.closest("input, textarea, select") || (el.closest("[role=radiogroup]") && !/^Page(Up|Down)$/.test(e.key))) return;
+    if (!live() || Stages.busy || e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select") || (el.closest("[role=radiogroup]") && !/^Page(Up|Down)$/.test(e.key))) return;
     const side = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 }[e.key], up = { ArrowUp: 1, ArrowDown: -1 }[e.key], K = KEYS[ui.step];
     if (side) { e.preventDefault(); room.go(ui.step + side); }
     else if (up && K) { e.preventDefault(); room.stepBy(K, up * (e.shiftKey && K !== "physis" ? 10 : 1)); }
@@ -578,7 +578,7 @@
       return;
     }
     const grp = t.closest("[role=radiogroup]"), side = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[k];
-    if (grp && side) {
+    if (grp && side && !(e.metaKey || e.ctrlKey || e.altKey)) {
       e.preventDefault();
       const bs = [...grp.querySelectorAll("[role=radio]")], i = Math.max(0, bs.findIndex(b => b.getAttribute("aria-checked") === "true"));
       bs[(i + side + bs.length) % bs.length].click();

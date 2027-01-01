@@ -279,7 +279,7 @@ programsEl.addEventListener("click", e => {
    end, as a tab list should. */
 programsEl.addEventListener("keydown", e => {
   const tab = e.target.closest(".tab[data-group]");
-  if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  if (!tab || e.metaKey || e.ctrlKey || e.altKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
   e.preventDefault();
   const tabs = [...programsEl.querySelectorAll(".tab[data-group]")], i = tabs.indexOf(tab);
   const to = e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] :

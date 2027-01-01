@@ -447,7 +447,7 @@
 
   addEventListener("keydown", e => {
     const el = e.target instanceof Element ? e.target : document.body;
-    if (!live() || Stages.busy || el.closest("input, textarea, select")) return;
+    if (!live() || Stages.busy || e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select")) return;
     const lvg = el.closest(".tdr-lv"), side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (lvg && side) {
       e.preventDefault();

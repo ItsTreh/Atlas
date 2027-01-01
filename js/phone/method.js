@@ -618,6 +618,7 @@ addEventListener("wheel", e => {
   wheelAt = now; go(e.deltaY > 0 ? 1 : -1);
 }, { passive: false });
 addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;      // the browser's own: Alt or Cmd with an arrow goes back a page
   if (document.activeElement.type === "range" && /^Arrow|Home|End/.test(e.key)) return;      // a muscle's own level
   if (/^(input|textarea)$/i.test(document.activeElement.tagName) && document.activeElement.type !== "range") return;      // a number being typed
   const r = room();

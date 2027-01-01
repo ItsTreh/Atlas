@@ -538,7 +538,7 @@
 
   addEventListener("keydown", e => {
     const el = e.target instanceof Element ? e.target : document.body;
-    if (!live() || Stages.busy || el.closest("input, textarea, select")) return;
+    if (!live() || Stages.busy || e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select")) return;
     const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (side && cur === "refine") { e.preventDefault(); turnTo(docFace === "back" ? "front" : "back"); return; }
     const dir = { PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1 }[e.key];
