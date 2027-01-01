@@ -113,6 +113,18 @@ function typedHeight(text) {
   return n * 100 >= lo && n * 100 <= hi ? Math.round(n * 1000) / 10 : n;
 }
 
+/**
+ * A height typed where feet are asked, as [feet, inches], or [feet, null] when
+ * it names no inches: 5'11, 5 11, and 5.11 too, which is never five feet and
+ * an inch. Any other 5.5 is five and a half feet, and no inches beside.
+ */
+function typedFeet(text) {
+  const t = String(text).trim(), two = t.match(/^(\d+)\s*(?:[^\d\s.,]+\s*|\s)(\d+(?:[.,]\d+)?)/) || t.match(/^(\d+)[.,](1[01])$/);
+  if (two) return [Number(two[1]), typedNumber(two[2])];
+  const ft = typedNumber(t);
+  return [ft, ft % 1 ? 0 : null];
+}
+
 /** A height in cm as [feet, inches], to the nearest inch. */
 function feetInches(cm) {
   const t = Math.round(cm / 2.54);

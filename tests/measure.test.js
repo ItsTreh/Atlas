@@ -122,6 +122,13 @@ test("a height typed in metres is taken as metres, one in cm as cm", () => {
   for (const text of ["", "tall"]) expect(typedHeight(text), text).toBeNaN();
 });
 
+test("a height typed in the feet's place may bring its inches", () => {
+  const { typedFeet } = loadApp({ exports: ["typedFeet"] });
+  for (const [text, two] of [["5'11", [5, 11]], ["5’11”", [5, 11]], ["5 11", [5, 11]], ["5 ft 9.5 in", [5, 9.5]], ["5.11", [5, 11]], ["5,10", [5, 10]], ["6", [6, null]], ["5'", [5, null]], ["5.5", [5.5, 0]], ["5.1", [5.1, 0]]])
+    expect(typedFeet(text), text).toEqual(two);
+  expect(typedFeet("tall")[0]).toBeNaN();
+});
+
 /* The figures Measure, Nutrition and the Week plan print (render.js). */
 test("thousands writes a number as toLocaleString does in en-US and en-GB", () => {
   const { thousands } = loadApp({ extra: ["js/render.js"], exports: ["thousands"], globals: { document: { addEventListener() {} } } });
